@@ -9,21 +9,27 @@ import {
   EMPTY_BLOCK,
   LEAF_VALUE_UNSUPPORTED,
   MB_LIB_PATH_MISSING,
+  MB_LIB_PATH_MESSAGE,
   PRESET_TARGET_OPEN,
   errorOutput,
 } from "./diagnostics.js";
 import { renderLeafFile } from "./leaf.js";
-import type { ManifestationMapping } from "./naming.js";
-import type { MachineBlocksTargetOptions } from "./options.js";
 import { plannedOutputPath, presetTarget } from "./preset-target.js";
 import { renderPresetFile } from "./presets.js";
 import { renderSetFile } from "./set-file.js";
 import { BLOCK_FQN, BLOCK_PRESETS_FQN, CONFIG_SET_FQN, NATIVE_BLOCK_FQN, SET_FQN } from "./version.js";
 
-/** Reads options captured for the current render call. */
+/** Values resolved for the current render call. */
+export interface RenderState {
+  mbLibPath?: string;
+  configSet?: string;
+  /** Source folder of the package that owns the host file. */
+  sourceRoot?: string;
+}
+
+/** Reads the state captured for the current render call. */
 export interface OptionSlot {
-  current: MachineBlocksTargetOptions;
-  mapping: ManifestationMapping;
+  current: RenderState;
 }
 
 export class ScadSetProcessor implements BlockProcessor {
@@ -41,7 +47,7 @@ export class ScadSetProcessor implements BlockProcessor {
     }
     const mbLibPath = this.options.current.mbLibPath;
     if (!mbLibPath) {
-      return errorOutput(MB_LIB_PATH_MISSING, "targetOptions.machineblocks-v3-scad.mbLibPath is required.", blockSource(block));
+      return errorOutput(MB_LIB_PATH_MISSING, MB_LIB_PATH_MESSAGE, blockSource(block));
     }
     if (hasDirectives(block)) {
       return errorOutput(DIRECTIVE_DEFERRED, "bml:each, bml:if, and bml:with are not expanded for a Set.", blockSource(block));
@@ -51,7 +57,7 @@ export class ScadSetProcessor implements BlockProcessor {
       context.outputRelativePath,
       context.session.outputBasePath,
       mbLibPath,
-      this.options.mapping,
+      this.options.current.sourceRoot,
       context.session.typeRegistry,
       this.options.current.configSet,
     );
@@ -71,7 +77,7 @@ export class ScadConfigSetProcessor implements BlockProcessor {
     if (!isDefinition(block)) {
       return errorOutput(LEAF_VALUE_UNSUPPORTED, "ScadConfigSetProcessor compiles a block definition.", blockSource(block));
     }
-    return renderConfigSetFile(block, context.outputRelativePath, context.session.typeRegistry, this.options.mapping);
+    return renderConfigSetFile(block, context.outputRelativePath, context.session.typeRegistry);
   }
 }
 
@@ -93,7 +99,7 @@ export class ScadBlockPresetsProcessor implements BlockProcessor {
     if (target.kind !== "closed") {
       return errorOutput(PRESET_TARGET_OPEN, `${block.type} leaves BlockPresets parameter T open.`, blockSource(block));
     }
-    const output = plannedOutputPath(block, registry, this.options.mapping);
+    const output = plannedOutputPath(block, registry);
     if (!output.ok) {
       return errorOutput(output.code, output.message, blockSource(block));
     }
@@ -116,7 +122,7 @@ export class ScadBlockProcessor implements BlockProcessor {
     }
     const mbLibPath = this.options.current.mbLibPath;
     if (!mbLibPath) {
-      return errorOutput(MB_LIB_PATH_MISSING, "targetOptions.machineblocks-v3-scad.mbLibPath is required.", blockSource(block));
+      return errorOutput(MB_LIB_PATH_MISSING, MB_LIB_PATH_MESSAGE, blockSource(block));
     }
     const parts = compositionChildren(block, "parts");
     if (parts.length === 0) {
@@ -130,7 +136,7 @@ export class ScadBlockProcessor implements BlockProcessor {
         context.session.outputBasePath,
         mbLibPath,
         context.session.typeRegistry,
-        this.options.mapping,
+        this.options.current.sourceRoot,
         this.options.current.configSet,
       );
     }
@@ -140,7 +146,7 @@ export class ScadBlockProcessor implements BlockProcessor {
       context.session.outputBasePath,
       mbLibPath,
       context.session.typeRegistry,
-      this.options.mapping,
+      this.options.current.sourceRoot,
       this.options.current.configSet,
     );
   }

@@ -1,11 +1,15 @@
 import type { RenderContext, RenderOutput } from "@blockml/compiler";
 import type { BlockProcessor, CompileBlock, RenderEngine } from "@blockml/block-render-engine";
-import type { ManifestationMapping } from "./naming.js";
-import type { MachineBlocksTargetOptions } from "./options.js";
-/** Reads options captured for the current render call. */
+/** Values resolved for the current render call. */
+export interface RenderState {
+    mbLibPath?: string;
+    configSet?: string;
+    /** Source folder of the package that owns the host file. */
+    sourceRoot?: string;
+}
+/** Reads the state captured for the current render call. */
 export interface OptionSlot {
-    current: MachineBlocksTargetOptions;
-    mapping: ManifestationMapping;
+    current: RenderState;
 }
 export declare class ScadSetProcessor implements BlockProcessor {
     private readonly options;

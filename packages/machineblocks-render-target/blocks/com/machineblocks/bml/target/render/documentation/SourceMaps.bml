@@ -22,9 +22,9 @@
 
     Source Map V3 is the language-agnostic format (version 3, sources, mappings).
     Each generated SCAD line is one mappings group. This implementation points
-    every line at the block definition's BML position. The map is the optional
-    sourceMap field on the RenderOutput file. The host writes Wall.scad.map
-    when that field is present.
+    every line at the block definition's BML position. render returns the map
+    as its own entry in output.files with path Wall.scad.map, so any host that
+    writes path and content writes it. There is no sourceMap field.
 
   </documentation>
   <references>

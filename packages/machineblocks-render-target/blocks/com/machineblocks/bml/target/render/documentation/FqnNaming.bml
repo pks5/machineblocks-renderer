@@ -11,47 +11,25 @@
     FQN to SCAD module name and file path
   </is>
   <documentation>
-    Every MBOM block class is identified by its definition FQN. This target
-    maps that FQN to a manifestation FQN, then to a module name and a file path.
-    The mapping is a MachineBlocks convention, not a BlockML platform rule.
-    Other targets do not replace a bml segment and do not emit one file per block.
+    Every MBOM block class is identified by its definition FQN. The output
+    path and the SCAD module name follow that FQN unchanged. No package
+    segment is replaced and there is no package mapping option. Split the FQN
+    on "." to get the path segments and the module name segments:
 
-    Automatic mapping applies when targetOptions omit sourcePackage and
-    targetPackage. Split the FQN on "." and replace the one segment whose text
-    is exactly bml with scad. The match is case-sensitive and segment-wide.
-    mybml and bmlmodels are not bml. The replacement is not a substring search
-    and does not prefer the first or last segment.
+        Definition FQN: com.acme.bml.bricks.Brick
+        Source file:    blocks/com/acme/bml/bricks/Brick.bml
+        SCAD module:    mb__com__acme__bml__bricks__Brick
+        Output file:    {outputDir}/com/acme/bml/bricks/Brick.scad
 
-        Definition FQN:    com.machineblocks.bml.examples.Cross
-        Manifestation FQN: com.machineblocks.scad.examples.Cross
-        SCAD module:       mb__com__machineblocks__scad__examples__Cross
-        Output file:       {srcDir}/com/machineblocks/scad/examples/Cross.scad
+    The output directory mirrors the BML package structure, like a Java src
+    and target pair. It is separate from the source folder. Its default is
+    scad under the project root; see TargetRegistration for how it is chosen.
+    Nothing is written into the source folder.
 
-    Zero bml segments: MB_TARGET_PACKAGE_UNDETERMINED. The message names the
-    source FQN and tells the caller to pass --target-package and, if needed,
-    --source-package. More than one bml segment: MB_TARGET_PACKAGE_AMBIGUOUS.
-    The message names the source FQN. Neither case writes a file.
-
-    Explicit mapping applies when both sourcePackage and targetPackage are set.
-    A definition FQN equal to the source package, or starting with that package
-    plus a dot, keeps the remainder and swaps the root:
-
-        sourcePackage com.example.models
-        targetPackage com.example.scad
-        com.example.models.bricks.MyBrick
-          -> com.example.scad.bricks.MyBrick
-
-    The bml-to-scad replacement is not applied on top. A selected block outside
-    the source package is MB_SOURCE_OUTSIDE_ROOT. A referenced FQN outside the
-    source package (an import or a child module) uses automatic mapping instead.
-    If that automatic mapping fails, the compile fails and the host writes nothing.
-
-    A closed BlockPresets(T) writes customizer JSON at the manifestation of T
-    with extension .json, beside T's .scad file. The catalog block's own FQN
+    A closed BlockPresets(T) writes customizer JSON at the path of T with
+    extension .json, beside T's .scad file. The catalog block's own FQN
     is not that file name. An open T is BML_PRESET_TARGET_OPEN. Two catalogs
     closed on the same T share the JSON path and are MB_TARGET_COLLISION.
-    The output root is the configured blocks directory (srcDir), not a guessed
-    dist, build, or scad directory.
 
     Name rules:
 
@@ -65,16 +43,16 @@
     Examples:
 
         com.machineblocks.bml.bricks.Standard
-          -> mb__com__machineblocks__scad__bricks__Standard
+          -> mb__com__machineblocks__bml__bricks__Standard
 
-        subclass Bottom of a manifested Wall
-          -> mb__com__example__scad__Wall__Bottom
+        subclass Bottom of com.example.bml.Wall
+          -> mb__com__example__bml__Wall__Bottom
 
         private helper
-          -> mb__com__example__scad__Wall__help__myHelper
+          -> mb__com__example__bml__Wall__help__myHelper
 
         private function
-          -> mb__com__example__scad__Wall__func__myFunc
+          -> mb__com__example__bml__Wall__func__myFunc
 
     The names help and func are reserved and cannot be subclass names.
 
@@ -115,7 +93,7 @@
     between the two.
 
     Multiple block classes may share one SCAD file. The file is named after the
-    primary class. The output root is srcDir.
+    primary class. The output root is the output directory.
 
   </documentation>
   <references>

@@ -20,10 +20,10 @@ size = [4, 2, 1];
 studs = true;
 
 /* [Hidden] */
-hlp_config = mb__com__machineblocks__scad__renderer__workspace__playground__PlaygroundConfigSet__func__config(configProfile);
+hlp_config = mb__com__machineblocks__bml__renderer__workspace__playground__PlaygroundConfigSet__func__config(configProfile);
 
 /* Main Module Call */
-mb__com__machineblocks__scad__renderer__workspace__playground__Plate(
+mb__com__machineblocks__bml__renderer__workspace__playground__Plate(
     config = hlp_config,
     settings = [
         ["size", size],
@@ -32,7 +32,7 @@ mb__com__machineblocks__scad__renderer__workspace__playground__Plate(
 );
 
 /* Main Module Definition */
-module mb__com__machineblocks__scad__renderer__workspace__playground__Plate(config = undef, settings = undef) {
+module mb__com__machineblocks__bml__renderer__workspace__playground__Plate(config = undef, settings = undef) {
     size = mb_param_size(config, settings, [4, 2, 1]);
     studs = mb_param_studs(config, settings, true);
     align = mb_param_align(config, settings);

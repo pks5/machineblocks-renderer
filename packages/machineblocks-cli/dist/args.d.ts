@@ -7,9 +7,9 @@ export interface ValidateArgs {
 export interface CompileArgs {
     command: "compile";
     selector: string;
-    sourcePackage?: string;
-    targetPackage?: string;
     configSet?: string;
+    /** Output directory for this run, relative to the project root. */
+    out?: string;
 }
 export interface InitArgs {
     command: "init";
@@ -30,6 +30,4 @@ export type HostCommand = {
     topic?: HelpTopic;
 };
 export declare function parseArgs(argv: readonly string[]): HostCommand;
-/** A final .* or .** segment denotes a package. An exact type FQN does not. */
-export declare function sourcePackageFromSelector(selector: string): string | undefined;
 //# sourceMappingURL=args.d.ts.map

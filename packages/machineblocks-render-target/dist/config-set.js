@@ -1,8 +1,9 @@
 import { artifactExtension, compositionChildren } from "./composition.js";
 import { CONFIG_PROFILE_INCOMPLETE, CONFIG_SET_MISSING, CONFIG_SET_UNKNOWN, errorOutput, } from "./diagnostics.js";
 import { isConfigSet, isRenderBlock } from "./dispatch.js";
-import { hiddenCustomizer, mapManifestation, moduleNameForManifestation, pathForManifestation, } from "./naming.js";
+import { hiddenCustomizer, moduleNameForManifestation } from "./naming.js";
 import { dirnamePosix, joinPosix, relativePosix } from "./paths.js";
+import { generatedFilePath, isInside, normalize } from "./project.js";
 import { isIdentifier, serializeLiteral } from "./serialize.js";
 import { withSourceMap } from "./source-map.js";
 import { CONFIG_SET_FQN, RENDER_TARGET_VERSION } from "./version.js";
@@ -13,8 +14,8 @@ export function needsConfigSet(block, registry) {
     }
     return artifactExtension(block, registry) !== "json";
 }
-export function resolveConfigSet(registry, projectRoot) {
-    const project = firstConcrete(registry, projectRoot);
+export function resolveConfigSet(registry, sourceRoot) {
+    const project = firstConcrete(registry, sourceRoot);
     if (project) {
         return { ok: true, fqn: project };
     }
@@ -40,18 +41,13 @@ export function requireConfigSet(registry, fqn) {
     }
     return { ok: true, fqn };
 }
-export function renderConfigSetFile(block, outputRelativePath, registry, mapping) {
-    const source = block.source ?? { file: "", line: 1, column: 1 };
+export function renderConfigSetFile(block, outputRelativePath, registry) {
     const profiles = readProfiles(block, registry);
     if (!profiles.ok) {
         return errorOutput(profiles.code, profiles.message, profiles.source);
     }
-    const manifested = mapManifestation(block.type, mapping, "selected");
-    if (!manifested.ok) {
-        return errorOutput(manifested.code, manifested.message, source);
-    }
     const filename = outputRelativePath.split("/").pop() ?? `${block.name}.scad`;
-    const moduleBase = moduleNameForManifestation(manifested.fqn);
+    const moduleBase = moduleNameForManifestation(block.type);
     const functions = [
         configFunction(moduleBase, profiles.profiles),
         ...profiles.profiles.map((profile) => profileFunction(moduleBase, profile)),
@@ -61,9 +57,9 @@ export function renderConfigSetFile(block, outputRelativePath, registry, mapping
 /* Optional Global Functions */
 ${functions.join("\n\n")}
 `;
-    return { files: [withSourceMap(block, { path: outputRelativePath, content })] };
+    return { files: withSourceMap(block, { path: outputRelativePath, content }) };
 }
-export function loadConfigPrelude(registry, configSetFqn, outputRelativePath, outputBasePath, mbLibPath, mapping) {
+export function loadConfigPrelude(registry, configSetFqn, outputRelativePath, outputBasePath, sourceRoot) {
     if (!configSetFqn) {
         return { ok: false, output: errorOutput(CONFIG_SET_MISSING, "No ConfigSet was selected for this compile.") };
     }
@@ -79,12 +75,8 @@ export function loadConfigPrelude(registry, configSetFqn, outputRelativePath, ou
     if (!profiles.ok) {
         return { ok: false, output: errorOutput(profiles.code, profiles.message, profiles.source) };
     }
-    const manifested = manifestConfigSet(document, outputBasePath, mapping);
-    if (!manifested.ok) {
-        return { ok: false, output: errorOutput(manifested.code, manifested.message, document.block.source) };
-    }
     const outputDir = dirnamePosix(joinPosix(outputBasePath, outputRelativePath));
-    const target = configSetScadPath(document, outputBasePath, mbLibPath, manifested.fqn, registry);
+    const target = generatedFilePath({ fqn: document.block.type, filePath: document.source.filePath }, "scad", outputBasePath, sourceRoot);
     const options = profiles.profiles.map((profile) => `${profile.id}:${profile.name}`).join(", ");
     const first = profiles.profiles[0];
     if (!first) {
@@ -93,7 +85,7 @@ export function loadConfigPrelude(registry, configSetFqn, outputRelativePath, ou
             output: errorOutput(CONFIG_PROFILE_INCOMPLETE, "A ConfigSet needs at least one profile.", document.block.source),
         };
     }
-    const functionName = `${moduleNameForManifestation(manifested.fqn)}__func__config`;
+    const functionName = `${moduleNameForManifestation(document.block.type)}__func__config`;
     return {
         ok: true,
         prelude: {
@@ -104,25 +96,6 @@ configProfile = "${first.id}"; // [${options}]`,
             hidden: `${hiddenCustomizer("config")} = ${functionName}(configProfile);`,
         },
     };
-}
-function manifestConfigSet(document, outputBasePath, mapping) {
-    if (!isInside(document.source.filePath, outputBasePath)) {
-        return mapManifestation(document.block.type, { kind: "automatic" }, "reference");
-    }
-    return mapManifestation(document.block.type, mapping, "reference");
-}
-function configSetScadPath(document, outputBasePath, mbLibPath, manifestationFqn, registry) {
-    const relative = pathForManifestation(manifestationFqn, "scad");
-    const file = normalize(document.source.filePath);
-    if (isInside(file, outputBasePath)) {
-        return joinPosix(outputBasePath, relative);
-    }
-    const coreRoot = coreBlocksRoot(registry);
-    if (coreRoot !== undefined && isInside(file, coreRoot)) {
-        return joinPosix(mbLibPath, joinPosix("blocks", relative));
-    }
-    const blocksRoot = blocksRootFromFile(file, document.block.type);
-    return joinPosix(blocksRoot ?? outputBasePath, relative);
 }
 function readProfiles(block, registry) {
     const source = block.source ?? { file: "", line: 1, column: 1 };
@@ -267,23 +240,7 @@ function coreBlocksRoot(registry) {
     }
     return file.slice(0, index);
 }
-function blocksRootFromFile(file, fqn) {
-    const suffix = `/${fqn.split(".").join("/")}.bml`;
-    const normalized = normalize(file);
-    if (!normalized.endsWith(suffix)) {
-        return undefined;
-    }
-    return normalized.slice(0, normalized.length - suffix.length);
-}
-function isInside(file, root) {
-    const normalizedFile = normalize(file);
-    const normalizedRoot = normalize(root);
-    return normalizedRoot.length > 0 && normalizedFile.startsWith(`${normalizedRoot}/`);
-}
 function relativeTo(file, root) {
     return normalize(file).slice(normalize(root).length + 1);
-}
-function normalize(file) {
-    return file.replace(/\\/g, "/").replace(/\/+$/, "");
 }
 //# sourceMappingURL=config-set.js.map

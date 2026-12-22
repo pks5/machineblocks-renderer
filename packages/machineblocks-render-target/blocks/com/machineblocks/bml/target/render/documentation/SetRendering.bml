@@ -92,7 +92,7 @@
     __Instance reads instanceId and dispatches with if / else if to
     ...__Instance_00001. Those modules are templates. They read id, size,
     direction, offset, baseColor, and assembly from the settings of that call
-    and forward them to the part manifestation. config is forwarded unchanged.
+    and forward them to the part type module. config is forwarded unchanged.
     The part's mb_block applies offset and direction. The same template can
     be called from several gen_STEPS rows. Instance mode forwards the caller
     settings and does not copy a gen_STEPS row. A customizer instance view then

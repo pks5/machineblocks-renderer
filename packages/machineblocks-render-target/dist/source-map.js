@@ -34,8 +34,9 @@ export function sourceMapFor(content, filename, block) {
         mappings,
     }, null, 2);
 }
+/** The generated file followed by its .map file. Hosts write only path and content. */
 export function withSourceMap(block, file) {
     const filename = file.path.split("/").pop() ?? file.path;
-    return { ...file, sourceMap: sourceMapFor(file.content, filename, block) };
+    return [file, { path: `${file.path}.map`, content: sourceMapFor(file.content, filename, block) }];
 }
 //# sourceMappingURL=source-map.js.map

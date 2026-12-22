@@ -5,14 +5,8 @@ import { loadConfigPrelude } from "./config-set.js";
 import { compositionChildren } from "./composition.js";
 import { SET_PART_INCOMPLETE, errorOutput } from "./diagnostics.js";
 import { dirnamePosix, joinPosix, relativePosix } from "./paths.js";
-import {
-  generatedLocal,
-  hiddenCustomizer,
-  mapManifestation,
-  moduleNameForManifestation,
-  pathForManifestation,
-  type ManifestationMapping,
-} from "./naming.js";
+import { generatedLocal, hiddenCustomizer, moduleNameForManifestation } from "./naming.js";
+import { generatedFilePath } from "./project.js";
 import { serializeLiteral, serializeTyped } from "./serialize.js";
 import { withSourceMap } from "./source-map.js";
 import { RENDER_TARGET_VERSION } from "./version.js";
@@ -36,7 +30,7 @@ export function renderSetFile(
   outputRelativePath: string,
   outputBasePath: string,
   mbLibPath: string,
-  mapping: ManifestationMapping,
+  sourceRoot: string | undefined,
   registry: Registry,
   configSet: string | undefined,
 ): RenderOutput {
@@ -53,32 +47,17 @@ export function renderSetFile(
     placements.push(placement);
   }
   const ordered = orderBySteps(block, placements);
-  const root = mapManifestation(block.type, mapping, "selected");
-  if (!root.ok) {
-    return errorOutput(root.code, root.message, source);
-  }
-  const moduleName = moduleNameForManifestation(root.fqn);
+  const moduleName = moduleNameForManifestation(block.type);
   const filename = outputRelativePath.split("/").pop() ?? `${block.name}.scad`;
   const outputDir = dirnamePosix(joinPosix(outputBasePath, outputRelativePath));
-  const typeManifestations = new Map<string, string>();
-  for (const placement of ordered) {
-    if (typeManifestations.has(placement.typeFqn)) {
-      continue;
-    }
-    const manifested = mapManifestation(placement.typeFqn, mapping, "reference");
-    if (!manifested.ok) {
-      return errorOutput(manifested.code, manifested.message, source);
-    }
-    typeManifestations.set(placement.typeFqn, manifested.fqn);
-  }
-  const config = loadConfigPrelude(registry, configSet, outputRelativePath, outputBasePath, mbLibPath, mapping);
+  const config = loadConfigPrelude(registry, configSet, outputRelativePath, outputBasePath, sourceRoot);
   if (!config.ok) {
     return config.output;
   }
   const imports = [
     `use <${relativePosix(outputDir, joinPosix(mbLibPath, "lib/block.scad"))}>;`,
     config.prelude.useLine,
-    ...distinctTypeImports(ordered, outputDir, outputBasePath, typeManifestations),
+    ...distinctTypeImports(ordered, outputDir, outputBasePath, sourceRoot, registry),
   ];
   const instances = distinctById(ordered);
   const firstId = escapeScad(ordered[0]?.id ?? "00001");
@@ -98,7 +77,7 @@ export function renderSetFile(
     })
     .join("\n");
   const instanceModules = instances
-    .map((placement) => instanceModule(moduleName, placement, typeManifestations))
+    .map((placement) => instanceModule(moduleName, placement))
     .join("\n\n");
   const viewId = escapeScad(block.type);
   const stepsLocal = generatedLocal("STEPS");
@@ -300,15 +279,11 @@ ${instanceModules}
 /* Optional Global Functions */
 `;
 
-  return { files: [withSourceMap(block, { path: outputRelativePath, content })] };
+  return { files: withSourceMap(block, { path: outputRelativePath, content }) };
 }
 
-function instanceModule(
-  moduleName: string,
-  placement: Placement,
-  typeManifestations: ReadonlyMap<string, string>,
-): string {
-  const part = moduleNameForManifestation(manifestedType(placement.typeFqn, typeManifestations));
+function instanceModule(moduleName: string, placement: Placement): string {
+  const part = moduleNameForManifestation(placement.typeFqn);
   const blockIdLocal = generatedLocal("blockId");
   return `module ${moduleName}__Instance_${placement.id}(config = undef, settings = undef) {
     ${blockIdLocal} = mb_param_id(config, settings);
@@ -496,19 +471,12 @@ function orderBySteps(block: BlockDefinition, placements: readonly Placement[]):
   return ordered;
 }
 
-function manifestedType(typeFqn: string, typeManifestations: ReadonlyMap<string, string>): string {
-  const manifestation = typeManifestations.get(typeFqn);
-  if (!manifestation) {
-    throw new Error(`Missing manifestation for ${typeFqn}`);
-  }
-  return manifestation;
-}
-
 function distinctTypeImports(
   placements: readonly Placement[],
   outputDir: string,
   outputBasePath: string,
-  typeManifestations: ReadonlyMap<string, string>,
+  sourceRoot: string | undefined,
+  registry: Registry,
 ): string[] {
   const seen = new Set<string>();
   const lines: string[] = [];
@@ -517,11 +485,8 @@ function distinctTypeImports(
       continue;
     }
     seen.add(placement.typeFqn);
-    const manifestation = typeManifestations.get(placement.typeFqn);
-    if (!manifestation) {
-      continue;
-    }
-    const target = joinPosix(outputBasePath, pathForManifestation(manifestation, "scad"));
+    const filePath = registry.get(placement.typeFqn)?.source.filePath ?? "";
+    const target = generatedFilePath({ fqn: placement.typeFqn, filePath }, "scad", outputBasePath, sourceRoot);
     lines.push(`use <${relativePosix(outputDir, target)}>;`);
   }
   return lines;

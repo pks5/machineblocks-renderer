@@ -26,12 +26,14 @@
         Does not call updateProject from @blockml/cli. Version source is this
         host's own package.json, the same source init uses when it first adds
         the MachineBlocks pins. @machineblocks/cli becomes ^ plus this host's
-        version. @machineblocks/core, @blockml/cli, and @blockml/core become
-        the ranges this host declares in dependencies.
+        version. @machineblocks/render-target, @machineblocks/core,
+        @blockml/cli, and @blockml/core become the ranges this host declares in
+        dependencies.
 
         Each pin is updated in the dependency field that already holds it
         (dependencies, devDependencies, peerDependencies, optionalDependencies).
-        A missing @machineblocks/cli or @blockml/cli is added to devDependencies.
+        A missing @machineblocks/cli, @machineblocks/render-target, or
+        @blockml/cli is added to devDependencies.
         A missing @machineblocks/core or @blockml/core is added to dependencies.
         A specifier that contains ":" (workspace:, file:, npm:, git, http, and
         the like) stays as authored. When every registry range already matches,
@@ -41,7 +43,7 @@
         successful check. npm install still runs when the ranges were already
         current. --no-install skips that install and, when package.json changed,
         prints Next: npm install. Writes package.json only. Leaves BML files,
-        AGENTS.md, and CLAUDE.md unchanged. Does not load blockml.config.json.
+        AGENTS.md, and CLAUDE.md unchanged.
 
         Exit 0 when the ranges are written or already match, including when
         npm install succeeds. Exit 1 when package.json cannot be written or
@@ -55,14 +57,15 @@
 
     When: point an existing BlockML project at the versions of this CLI.
 
-    Rewrites @machineblocks/cli, @machineblocks/core, @blockml/cli, and @blockml/core
-    in package.json, then runs npm install.
+    Rewrites @machineblocks/cli, @machineblocks/render-target, @machineblocks/core,
+    @blockml/cli, and @blockml/core in package.json, then runs npm install.
     A project is BlockML when package.json has a blockml key. Otherwise exit 2
     and nothing is written.
 
-    @machineblocks/cli becomes ^<this CLI version>. @machineblocks/core, @blockml/cli,
-    and @blockml/core become the ranges this CLI depends on. A missing
-    @machineblocks/cli or @blockml/cli is added in devDependencies. A missing
+    @machineblocks/cli becomes ^<this CLI version>. @machineblocks/render-target,
+    @machineblocks/core, @blockml/cli, and @blockml/core become the ranges this CLI
+    depends on. A missing @machineblocks/cli, @machineblocks/render-target, or
+    @blockml/cli is added in devDependencies. A missing
     @machineblocks/core or @blockml/core is added in dependencies. An entry that
     already lives in another dependency field is updated there. A specifier that
     contains ":" (workspace:, file:, npm:, git, http, …) stays as authored.

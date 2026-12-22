@@ -5,11 +5,11 @@ import { formatCustomizer, formatHidden, projectionsOf, readCustomizerRules, } f
 import { CUSTOMIZER_RULE_INVALID, DIRECTIVE_DEFERRED, FUNCTION_NO_RUNTIME, LEAF_VALUE_UNSUPPORTED, errorOutput } from "./diagnostics.js";
 import { lowerExpression, propertyTypesOf } from "./lower.js";
 import { dirnamePosix, joinPosix, relativePosix } from "./paths.js";
-import { generatedLocal, hiddenCustomizer, mapManifestation, moduleNameForManifestation } from "./naming.js";
+import { generatedLocal, hiddenCustomizer, moduleNameForManifestation } from "./naming.js";
 import { isIdentifier, serializeLiteral } from "./serialize.js";
 import { withSourceMap } from "./source-map.js";
 import { NATIVE_BLOCK_FQN, RENDER_TARGET_VERSION } from "./version.js";
-export function renderCompositeFile(block, outputRelativePath, outputBasePath, mbLibPath, registry, mapping, configSet) {
+export function renderCompositeFile(block, outputRelativePath, outputBasePath, mbLibPath, registry, sourceRoot, configSet) {
     const source = block.source ?? { file: "", line: 1, column: 1 };
     const template = partsTemplate(block);
     const children = compositionChildren(block, "parts").flatMap((child) => child.kind === "blockInstance" ? [child.instance] : []);
@@ -24,15 +24,11 @@ export function renderCompositeFile(block, outputRelativePath, outputBasePath, m
         return errorOutput(CUSTOMIZER_RULE_INVALID, rules.message, source);
     }
     const projections = projectionsOf(block, rules.rules, registry);
-    const root = mapManifestation(block.type, mapping, "selected");
-    if (!root.ok) {
-        return errorOutput(root.code, root.message, source);
-    }
-    const moduleName = moduleNameForManifestation(root.fqn);
+    const moduleName = moduleNameForManifestation(block.type);
     const filename = outputRelativePath.split("/").pop() ?? `${block.name}.scad`;
     const outputDir = dirnamePosix(joinPosix(outputBasePath, outputRelativePath));
     const blockImport = relativePosix(outputDir, joinPosix(mbLibPath, "lib/block.scad"));
-    const config = loadConfigPrelude(registry, configSet, outputRelativePath, outputBasePath, mbLibPath, mapping);
+    const config = loadConfigPrelude(registry, configSet, outputRelativePath, outputBasePath, sourceRoot);
     if (!config.ok) {
         return config.output;
     }
@@ -120,7 +116,7 @@ ${rendered}
 /* Optional Helper Modules */
 /* Optional Global Functions */
 `;
-    return { files: [withSourceMap(block, { path: outputRelativePath, content })] };
+    return { files: withSourceMap(block, { path: outputRelativePath, content }) };
 }
 function renderWrapped(directives, nodes, scope, indent) {
     return applyDirectives(directives, scope, indent, (inner, innerIndent) => renderNodes(nodes, inner, innerIndent));

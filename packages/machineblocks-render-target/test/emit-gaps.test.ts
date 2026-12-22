@@ -5,7 +5,7 @@ import { buildRenderSession, createRenderContext } from "@blockml/compiler";
 import type { BomDocument } from "@blockml/bom";
 import { BlockRenderEngine } from "@blockml/block-render-engine";
 import { MachineBlocksRenderTarget } from "@machineblocks/render-target";
-import { SHOP_OPTIONS, shopDocument } from "./shop-fixture.js";
+import { SHOP_OPTIONS, shopDocument, OUT, at } from "./shop-fixture.js";
 
 const LIB = SHOP_OPTIONS;
 
@@ -100,7 +100,7 @@ const BRICK = `<bricks:Brick xmlns="http://blockml.org/bml" xmlns:bricks="com.ma
 </bricks:Brick>`;
 
 function document(source: string, filePath: string): BomDocument {
-  const parsed = parse(source, { filePath });
+  const parsed = parse(source, { filePath: at(filePath) });
   if (!parsed.document) {
     throw new Error(parsed.diagnostics.map((diagnostic) => diagnostic.message).join("\n"));
   }
@@ -118,8 +118,8 @@ function render(source: string, filePath: string, extras: BomDocument[] = []) {
     typeRegistry: registry,
     targetName: "machineblocks-v3-scad",
     scopeKind: "document",
-    sourceFilePath: filePath,
-    outputBasePath: "/out",
+    sourceFilePath: at(filePath),
+    outputBasePath: OUT,
   });
   const target = new MachineBlocksRenderTarget(new BlockRenderEngine());
   return target.render({ scope: { kind: "document" }, targetOptions: LIB }, createRenderContext(session));
@@ -362,7 +362,7 @@ describe("emit gaps", () => {
     expect(content).toContain('["00002", [4, 2, 3], "west", [0, 0, 0]]');
     expect(content).toContain('["size", gen_STEPS[gen_i][1]]');
     expect(content).toContain('["direction", gen_STEPS[gen_i][2]]');
-    expect(content).toContain(`mb__com__machineblocks__scad__bricks__Brick(
+    expect(content).toContain(`mb__com__machineblocks__bml__bricks__Brick(
         config = config,
         settings = [
             ["id", gen_blockId],

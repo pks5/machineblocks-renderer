@@ -20,8 +20,9 @@
         A file argument parses that file and runs compileBmlToBom against the
         full project registry.
         Default (no file, no --all): semantic-validate project sources only
-        (this package srcDir plus local packages/*). npm libraries stay on the
-        registry for resolve.
+        (package.json blockml.srcDir, default blocks, plus local packages/*).
+        npm libraries stay on the registry for resolve. The output directory
+        (default scad) is not a source and is not validated.
         --all semantic-validates every document in the registry, including npm.
         file and --all together exit 2.
         Exit 0 success, 1 diagnostics, 2 config or usage.
@@ -35,7 +36,7 @@
 
     When: check the model after edits. Ordinary project work.
 
-    Default (no file, no --all): semantic-validate project sources only (this package srcDir plus local packages/*). npm libraries stay on the registry for resolve.
+    Default (no file, no --all): semantic-validate project sources only (package.json blockml.srcDir plus local packages/*). npm libraries stay on the registry for resolve.
     --all: semantic-validate every document in the registry, including npm. Do not use --all as the default after every edit.
     Single file: parse + compileBmlToBom against the full project registry.
     file and --all together exit 2.

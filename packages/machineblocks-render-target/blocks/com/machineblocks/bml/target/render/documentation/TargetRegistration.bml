@@ -10,18 +10,38 @@
   <is>
     Registry name and how a host constructs the target
   </is>
-  <documentation>
+  <documentation><![CDATA[
     Registry / CLI target name: machineblocks-v3-scad
     npm package: @machineblocks/render-target
-    TypeScript class (when implemented): MachineBlocksRenderTarget
+    TypeScript class: MachineBlocksRenderTarget
 
-    Host wiring:
+    Discovery:
 
-        import { registerTarget } from "@blockml/compiler";
-        import { BlockRenderEngine } from "@blockml/block-render-engine";
-        import { MachineBlocksRenderTarget } from "@machineblocks/render-target";
+    The target is a regular BlockML target. A project that lists
+    @machineblocks/render-target in dependencies, devDependencies, or
+    optionalDependencies gets it from target discovery. The package.json of
+    the render target declares:
 
-        registerTarget(new MachineBlocksRenderTarget(new BlockRenderEngine()));
+        "blockml": {
+          "target": {
+            "name": "machineblocks-v3-scad",
+            "entry": "./dist/index.js",
+            "options": { "outputDir": "scad", "requiresHostFile": true }
+          }
+        }
+
+    The entry module's default export is a factory with no arguments:
+
+        export default () => new MachineBlocksRenderTarget(new BlockRenderEngine());
+
+    The factory's instance name equals blockml.target.name. The entry is the
+    built dist, so the package must be built before discovery loads it.
+
+        npx blockml compile machineblocks-v3-scad <file>
+
+    produces the full result. The machineblocks CLI is only a convenience
+    layer over this target. Tests and browser callers may also call
+    registerTarget with the same factory.
 
     Shape:
 
@@ -40,23 +60,63 @@
     delegates stays empty. Other domain targets may list this target as a
     delegate and ship no processors of their own.
 
-    @blockml/cli does not register this name. @machineblocks/cli does.
-    Tests and browser callers call registerTarget directly.
-
     Stage-3 RenderTarget also carries accepts scopes
     (document, library, corpus, auto) and render(request, ctx). This product
     target is a document target: one BML file in, one or more SCAD files out.
-    The host requires a file argument unless --all loops srcDir.
+    requiresHostFile makes the host demand a file argument.
 
     render finds the BomDocument whose source.filePath equals the session
     sourceFilePath. No match returns files: [] and diagnostic
     BML_RENDER_DOCUMENT_NOT_FOUND.
 
-    targetOptions.machineblocks-v3-scad carries mbLibPath, settingsFormat
-    (pseudo-map or object), and configSet. configSet is the resolved ConfigSet
-    FQN for a geometry block or a set. A ConfigSet compile omits it.
+    Options:
 
-  </documentation>
+    Options are flat. The host merges blockml.target.options with the project's
+    package.json blockml.targets["machineblocks-v3-scad"]; project keys win.
+    request.targetOptions is that merged object, not nested under the target
+    name. Host keys: outputDir and requiresHostFile. Render keys:
+
+    - mbLibPath: directory that holds lib/block.scad.
+    - configSet: ConfigSet FQN for a geometry block or a set.
+    - settingsFormat: pseudo-map (default) or object.
+
+    Output directory:
+
+    Order: --out for one run, then blockml.targets["machineblocks-v3-scad"].outputDir,
+    then the target default scad. The host passes it as the absolute
+    RenderSession.outputBasePath. Every output path is relative to it.
+
+    mbLibPath default:
+
+    A relative mbLibPath resolves against RenderSession.rootDir. When the
+    option is missing, the target uses the project root if that project is
+    @machineblocks/core and has lib/block.scad. Otherwise it uses the installed
+    @machineblocks/core, resolved from the project root first and from the
+    target package second. When none exists: BML_MB_LIB_PATH_MISSING.
+
+    ConfigSet:
+
+    A geometry block or a set needs a ConfigSet; a BlockPresets catalog and a
+    ConfigSet do not. An explicit configSet option wins and must name a
+    concrete ConfigSet (MB_CONFIG_SET_UNKNOWN otherwise). Without it the target
+    takes the first concrete ConfigSet under the host package's source folder,
+    ordered by relative path. Otherwise the first concrete ConfigSet in
+    @machineblocks/core. Otherwise MB_CONFIG_SET_MISSING.
+
+    Output checks:
+
+    Before render returns, every emitted path is checked against the output
+    directory. An empty, absolute, or .. path, or a path that resolves outside
+    the output directory (also through a symlink), is MB_OUTPUT_ESCAPES_OUT.
+    A path that would overwrite an existing .bml file, also through a symlink,
+    is MB_OUTPUT_OVERWRITES_BML; that guards an outputDir pointed at the source
+    folder. Either check returns files: [] and an error diagnostic.
+
+    Source maps:
+
+    render returns each .map file as its own entry in output.files, beside its
+    .scad file. The host writes only path and content.
+  ]]></documentation>
   <references>
     <see type="rdoc:RendererPipeline" relation="ReadNext" />
   </references>

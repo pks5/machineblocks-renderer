@@ -1,5 +1,5 @@
 import { PRESET_TARGET_OPEN } from "./diagnostics.js";
-import { mapManifestation, pathForManifestation } from "./naming.js";
+import { pathForManifestation } from "./naming.js";
 import { BLOCK_PRESETS_FQN } from "./version.js";
 /** Closed T on BlockPresets, walking a catalog that binds T through an intermediate generic. */
 export function presetTarget(block, registry) {
@@ -29,7 +29,7 @@ export function presetTarget(block, registry) {
     }
     return { kind: "none" };
 }
-export function plannedOutputPath(block, registry, mapping) {
+export function plannedOutputPath(block, registry) {
     const target = presetTarget(block, registry);
     if (target.kind === "open") {
         return {
@@ -38,12 +38,10 @@ export function plannedOutputPath(block, registry, mapping) {
             message: `${block.type} leaves BlockPresets parameter T open.`,
         };
     }
-    const fqn = target.kind === "closed" ? target.fqn : block.type;
-    const manifested = mapManifestation(fqn, mapping, target.kind === "closed" ? "reference" : "selected");
-    if (!manifested.ok) {
-        return manifested;
+    if (target.kind === "closed") {
+        return { ok: true, path: pathForManifestation(target.fqn, "json") };
     }
-    return { ok: true, path: pathForManifestation(manifested.fqn, target.kind === "closed" ? "json" : "scad") };
+    return { ok: true, path: pathForManifestation(block.type, "scad") };
 }
 function presetApplication(block) {
     const expr = block.baseTypeExpression;

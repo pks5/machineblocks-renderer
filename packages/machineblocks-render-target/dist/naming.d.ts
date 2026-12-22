@@ -1,22 +1,3 @@
-export type ManifestationRole = "selected" | "reference";
-export type ManifestationMapping = {
-    kind: "automatic";
-} | {
-    kind: "explicit";
-    sourcePackage: string;
-    targetPackage: string;
-};
-export type ManifestationSuccess = {
-    ok: true;
-    fqn: string;
-};
-export type ManifestationFailure = {
-    ok: false;
-    code: string;
-    message: string;
-};
-export type ManifestationResult = ManifestationSuccess | ManifestationFailure;
-export declare const AUTOMATIC_MAPPING: ManifestationMapping;
 /**
  * Prefix for SCAD locals the generator invents.
  * Property locals and customizer parameters stay unprefixed.
@@ -32,13 +13,12 @@ export declare function generatedLocal(name: string): string;
  */
 export declare const HIDDEN_CUSTOMIZER_PREFIX = "hlp_";
 export declare function hiddenCustomizer(name: string): string;
-export declare function mappingFromPackages(sourcePackage: string | undefined, targetPackage: string | undefined): ManifestationMapping | ManifestationFailure;
-export declare function isMappingFailure(value: ManifestationMapping | ManifestationFailure): value is ManifestationFailure;
-export declare function mapManifestation(definitionFqn: string, mapping?: ManifestationMapping, role?: ManifestationRole): ManifestationResult;
-export declare function moduleNameForManifestation(manifestationFqn: string): string;
-export declare function pathForManifestation(manifestationFqn: string, extension: "scad" | "json"): string;
-export declare function scadModuleName(definitionFqn: string, mapping?: ManifestationMapping): string;
-/** Path relative to srcDir. The class name is the file, not an extra directory. */
-export declare function scadOutputPath(definitionFqn: string, mapping?: ManifestationMapping): string;
-export declare function jsonOutputPath(definitionFqn: string, mapping?: ManifestationMapping): string;
+/** mb__ plus the FQN segments joined by double underscores. */
+export declare function moduleNameForManifestation(fqn: string): string;
+/** The FQN segments as a path, relative to the output directory. */
+export declare function pathForManifestation(fqn: string, extension: "scad" | "json"): string;
+export declare function scadModuleName(definitionFqn: string): string;
+/** Path relative to the output directory. The class name is the file, not an extra directory. */
+export declare function scadOutputPath(definitionFqn: string): string;
+export declare function jsonOutputPath(definitionFqn: string): string;
 //# sourceMappingURL=naming.d.ts.map

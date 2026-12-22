@@ -18,8 +18,9 @@
         npx machineblocks compile com.example.bml.bricks.MyBrick
 
     init calls the universal project scaffold, then records @machineblocks/core
-    in dependencies beside @blockml/core, records @machineblocks/cli as a
-    devDependency, and adds com.machineblocks.bml.Library to the project
+    in dependencies beside @blockml/core, records @machineblocks/cli and
+    @machineblocks/render-target as devDependencies, and adds
+    com.machineblocks.bml.Library to the project
     library. It also writes DefaultConfigSet.bml in that package when the file
     is absent: one ConfigProfile whose bml:id and name are default, with no
     other properties. Preflight runs inside that scaffold before any write. A BlockML
@@ -36,16 +37,18 @@
 
         npx @machineblocks/cli update
 
-    update rewrites @machineblocks/cli, @machineblocks/core, @blockml/cli, and
-    @blockml/core to the versions of the invoked CLI, then runs npm install.
-    It writes package.json only. --no-install skips npm install. A directory
-    whose package.json has no blockml key exits 2 and writes nothing.
+    update rewrites @machineblocks/cli, @machineblocks/render-target,
+    @machineblocks/core, @blockml/cli, and @blockml/core to the versions of the
+    invoked CLI, then runs npm install. It writes package.json only.
+    --no-install skips npm install. A directory whose package.json has no
+    blockml key exits 2 and writes nothing.
 
-    That install brings @machineblocks/render-target and
-    @blockml/block-render-engine, plus the BlockML compiler packages.
-    The render target peers @machineblocks/core, so the project dependency
-    selects the installed core version. A bml segment in the package FQN lets
-    compile map the output package to scad.
+    That install brings @blockml/block-render-engine plus the BlockML compiler
+    packages. The direct @machineblocks/render-target entry lets
+    npx blockml compile machineblocks-v3-scad discover the target. The render
+    target peers @machineblocks/core, so the project dependency selects the
+    installed core version. Generated SCAD lands in scad/, mirroring the BML
+    package path.
 
     From this monorepo while the bin is not published:
 

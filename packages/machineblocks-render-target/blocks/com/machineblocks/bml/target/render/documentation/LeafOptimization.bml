@@ -20,7 +20,7 @@
     forwards them to mb_block(), so a Set can call the same module with size,
     offset, and direction. Customizer variables are the block properties:
 
-        mb__com__machineblocks__scad__bricks__Standard(
+        mb__com__machineblocks__bml__bricks__Standard(
             config = hlp_config,
             settings = [
                 ["size", size],
@@ -28,7 +28,7 @@
             ]
         );
 
-        module mb__com__machineblocks__scad__bricks__Standard(config = undef, settings = undef) {
+        module mb__com__machineblocks__bml__bricks__Standard(config = undef, settings = undef) {
             size = mb_param_size(config, settings, [4, 2, 3]);
             studs = mb_param_studs(config, settings, true);
             mb_block(

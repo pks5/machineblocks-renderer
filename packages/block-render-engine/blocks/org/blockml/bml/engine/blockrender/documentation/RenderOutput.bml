@@ -18,13 +18,14 @@
     File-based targets conventionally use:
 
         interface FilesRenderOutput {
-          files: { path: string; content: string; sourceMap?: string }[]
+          files: { path: string; content: string }[]
           sideEffects?: RenderSideEffect[]
         }
 
     files may be empty when the only result is a side effect. The side-effect
-    shape is target-defined. This package does not invent a MachineBlocks file
-    layout; the SCAD target specifies .scad paths and optional .scad.map entries.
+    shape is target-defined. Hosts write only path and content, so a source map
+    is its own file entry. This package does not invent a MachineBlocks file
+    layout; the SCAD target specifies .scad paths and their .scad.map entries.
 
     copyTemplate's output is the copied file recorded in files (or an equivalent
     side effect the host writes). renderTemplate's output is the substituted

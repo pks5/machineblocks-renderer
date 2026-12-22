@@ -20,10 +20,13 @@
         RenderSession
           typeRegistry
           sourceFilePath
-          outputBasePath
+          outputBasePath   absolute output directory
+          rootDir          optional — absolute project root
           targetName
           documentKind
-          mbLibPath        optional — domain library root for relative imports
+
+    Domain settings such as a library root are target options, not session
+    fields.
 
     Per-node fields:
 

@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 const CLI_PACKAGE = "@machineblocks/cli";
 const MACHINEBLOCKS_CORE = "@machineblocks/core";
+const RENDER_TARGET = "@machineblocks/render-target";
 const BLOCKML_CLI = "@blockml/cli";
 const BLOCKML_CORE = "@blockml/core";
 const DEP_FIELDS = ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"];
@@ -89,10 +90,14 @@ export function runUpdate(noInstall, rootDir) {
 function profilePins() {
     const pkg = ownPackageJson();
     const machineblocksCore = pkg.dependencies?.[MACHINEBLOCKS_CORE];
+    const renderTarget = pkg.dependencies?.[RENDER_TARGET];
     const blockmlCli = pkg.dependencies?.[BLOCKML_CLI];
     const blockmlCore = pkg.dependencies?.[BLOCKML_CORE];
     if (machineblocksCore === undefined) {
         return `This host does not declare a dependency range for ${MACHINEBLOCKS_CORE}.`;
+    }
+    if (renderTarget === undefined) {
+        return `This host does not declare a dependency range for ${RENDER_TARGET}.`;
     }
     if (blockmlCli === undefined) {
         return `This host does not declare a dependency range for ${BLOCKML_CLI}.`;
@@ -102,6 +107,7 @@ function profilePins() {
     }
     return [
         { name: CLI_PACKAGE, range: `^${pkg.version ?? "0.0.0"}`, defaultField: "devDependencies" },
+        { name: RENDER_TARGET, range: renderTarget, defaultField: "devDependencies" },
         { name: MACHINEBLOCKS_CORE, range: machineblocksCore, defaultField: "dependencies" },
         { name: BLOCKML_CLI, range: blockmlCli, defaultField: "devDependencies" },
         { name: BLOCKML_CORE, range: blockmlCore, defaultField: "dependencies" },

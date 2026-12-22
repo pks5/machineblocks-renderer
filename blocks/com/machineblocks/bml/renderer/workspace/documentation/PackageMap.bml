@@ -23,8 +23,8 @@
     - @machineblocks/core (external) — com.machineblocks.bml.Library
       node_modules/@machineblocks/core/blocks/com/machineblocks/bml/Library.bml
       Domain model, SCAD library, and example BML with matching .scad files.
-      Examples: com.machineblocks.bml.examples.Cross and
-      com.machineblocks.scad.examples.Cross.
+      Example: com.machineblocks.bml.examples.Cross and its generated
+      scad/com/machineblocks/bml/examples/Cross.scad in that package.
 
     - @blockml/block-render-engine — org.blockml.bml.engine.blockrender.Library
       packages/block-render-engine/blocks/org/blockml/bml/engine/blockrender/Library.bml
@@ -33,14 +33,21 @@
     - @machineblocks/render-target — com.machineblocks.bml.target.render.Library
       packages/machineblocks-render-target/blocks/com/machineblocks/bml/target/render/Library.bml
       Registry name machineblocks-v3-scad. Formerly machineblocks-v3-scad-target.
+      Declared as a BlockML target in package.json blockml.target, so
+      blockml compile machineblocks-v3-scad discovers it.
 
     - @machineblocks/cli — com.machineblocks.bml.cli.Library
       packages/machineblocks-cli/blocks/com/machineblocks/bml/cli/Library.bml
-      Thin host. Recommended entry for MachineBlocks users.
+      Convenience layer over the target. Recommended entry for MachineBlocks users.
 
     This hub — com.machineblocks.bml.renderer.workspace.Library
       blocks/com/machineblocks/bml/renderer/workspace/Library.bml
       Monorepo orientation only. Not a publishable product library.
+
+    Project settings live in package.json: blockml.library, blockml.srcDir
+    (default blocks), blockml.extraLibraries, and per-target options under
+    blockml.targets. blockml.config.json is not read. Generated SCAD of the
+    playground blocks goes to scad/ at the repository root.
 
   </documentation>
   <references>

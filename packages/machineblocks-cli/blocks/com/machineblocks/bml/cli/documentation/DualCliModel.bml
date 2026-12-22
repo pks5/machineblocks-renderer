@@ -14,23 +14,29 @@
     Two commands, one compiler.
 
     @blockml/cli (command: blockml), library org.blockml.bml.cli.*:
-    - Universal toolchain: validate, compile blockdoc or xsd or fatblock, search,
-      graph, inspect, transform, new, init, update.
-    - Domain-agnostic. No MachineBlocks paths, no machineblocks-v3-scad built-in.
-    - Reads blockml.config.json targets[] for toolchain targets.
-    - Scope exclusions in that library list machineblocks-v3-scad registration
-      as out of scope on purpose.
+    - Universal toolchain: validate, compile, search, graph, inspect,
+      transform, new, init, update.
+    - Domain-agnostic. No built-in targets. compile discovers every target the
+      project depends on through package.json blockml.target, including
+      machineblocks-v3-scad from @machineblocks/render-target.
+    - npx blockml compile machineblocks-v3-scad followed by a BML file
+      produces the complete, correct result for one block.
 
     @machineblocks/cli (this package), library com.machineblocks.bml.cli.*:
-    - Thin host. Recommended entry for MachineBlocks users.
-    - Registers machineblocks-v3-scad by constructing the render target with a
-      BlockRenderEngine.
-    - Same validate and compile facade underneath. Defaults differ.
-    - Does not reimplement parse, validate, or emit.
+    - A convenience layer over that target. Recommended entry for
+      MachineBlocks users.
+    - Adds block selectors, batch runs, and short flags (--config-set, --out).
+      It writes the same files blockml compile writes for the same block.
+    - Registers machineblocks-v3-scad with the same factory the target
+      package exports.
+    - Does not reimplement parse, validate, or emit, and holds no rendering
+      rule of its own: mbLibPath default, ConfigSet choice, output checks, and
+      source maps live in the target.
     - init calls initProject from @blockml/cli with noInstall. That call runs
       preflight before any write, including the foreign AGENTS.md rename.
       Then this host adds dependency @machineblocks/core beside @blockml/core,
-      devDependency @machineblocks/cli, and library dependency
+      devDependencies @machineblocks/cli and @machineblocks/render-target, and
+      library dependency
       com.machineblocks.bml.Library. It writes DefaultConfigSet.bml in the
       package when that file is absent: one ConfigProfile named default, with
       no other properties. Unless --no-install, it then
@@ -38,22 +44,24 @@
       Profile first, then the same install and AGENTS.md step as initProject.
       --no-install does not skip preflight. The universal init stays
       domain-agnostic.
-    - update rewrites @machineblocks/cli, @machineblocks/core, @blockml/cli, and
-      @blockml/core in an existing project's package.json to the versions of
-      this host, then runs npm install. It does not call updateProject. A
-      specifier that contains ":" stays. BML files, AGENTS.md, and CLAUDE.md
-      stay. --no-install skips npm install. The universal update stays on
-      blockml and pins only @blockml/cli and @blockml/core.
+    - update rewrites @machineblocks/cli, @machineblocks/render-target,
+      @machineblocks/core, @blockml/cli, and @blockml/core in an existing
+      project's package.json to the versions of this host, then runs npm
+      install. It does not call updateProject. A specifier that contains ":"
+      stays. BML files, AGENTS.md, and CLAUDE.md stay. --no-install skips npm
+      install. The universal update stays on blockml and pins only
+      @blockml/cli and @blockml/core.
 
-    Interop: a later plugin load (targetPackages in blockml.config.json mapping
-    machineblocks-v3-scad to @machineblocks/render-target) may let the universal
-    CLI see the target. Product UX stays on this host either way. The universal
-    CLI must keep working for projects that never install MachineBlocks.
+    The universal CLI must keep working for projects that never install
+    MachineBlocks; such projects simply do not discover this target.
 
     Ownership:
-    - This package owns the host bin, MachineBlocks defaults, and target registration.
-    - @blockml/compiler owns compileToOutput, CompileRequest, and the registry API.
-    - @machineblocks/render-target owns processors and SCAD emit.
+    - This package owns the host bin, selectors, batch runs, and short flags.
+    - @blockml/compiler owns compileToOutput, CompileRequest, target discovery,
+      and the registry API.
+    - @machineblocks/render-target owns processors, SCAD emit, the blockml.target
+      registration, flat options and their defaults, ConfigSet choice, output
+      checks, and source maps.
     - @blockml/block-render-engine owns strategy infrastructure.
     - Thumbnail generation (OpenSCAD plus image tooling) is a host concern when
       it is built; it is not part of @blockml/cli V1.

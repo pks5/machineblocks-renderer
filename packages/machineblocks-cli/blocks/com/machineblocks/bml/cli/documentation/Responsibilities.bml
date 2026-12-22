@@ -16,38 +16,37 @@
     - Bootstrap a TypeRegistry from @blockml/core (org.blockml.bml.*) plus
       @machineblocks/core (com.machineblocks.bml.*), using the same project
       bootstrap the universal CLI uses.
-    - Register the render target before compile. The universal bootstrapTargets
-      path is not used for this name. validate does not need the target registry;
-      compile does.
-    - Pass mbLibPath so generated SCAD can import lib/block.scad and, for a
-      core ConfigSet, that set's manifestation under the core blocks folder.
+    - Register the render target before compile, with the factory the target
+      package exports. validate does not need the target registry; compile does.
     - Default the compile target to machineblocks-v3-scad. The command does not
       take a target name.
-    - Resolve the type selector with the framework scan, keep blocks whose
-      baseType chain includes Block or Set, and pass the resolved mapping
-      (automatic, or sourcePackage plus targetPackage) on targetOptions.
-    - Resolve the ConfigSet for a geometry block or set. --config-set names it.
-      Otherwise the first concrete ConfigSet under srcDir wins, ordered by
-      relative path, otherwise the first concrete ConfigSet in the
-      @machineblocks/core blocks folder. The FQN is passed as configSet.
-    - Compute every target FQN and output path before writing. One failure
-      writes nothing.
-    - Write .scad files, preset JSON, and source maps under the configured
-      srcDir. The published writer does not enforce that root; this host checks
-      the resolved real paths, then calls it with cleaning disabled.
-    - Rewrite package.json pins for @machineblocks/cli, @machineblocks/core,
-      @blockml/cli, and @blockml/core to this host's versions. Leaves BML,
-      AGENTS.md, and CLAUDE.md unchanged.
+    - Resolve the type selector with the framework scan and keep blocks whose
+      baseType chain includes Block or Set. Compile them in one batch.
+    - Read package.json blockml.targets["machineblocks-v3-scad"] and pass it
+      flat as targetOptions. --config-set replaces configSet for one run.
+    - Choose the output directory (--out, else outputDir, else scad) and pass
+      it as the absolute outputBasePath, with rootDir.
+    - Compute every output path before compiling and every returned file path
+      after compiling. A preset catalog and a block may resolve to the same
+      file; that is MB_TARGET_COLLISION. One failure writes nothing.
+    - Write every file the target returned under the output directory with
+      cleaning disabled.
+    - Rewrite package.json pins for @machineblocks/cli,
+      @machineblocks/render-target, @machineblocks/core, @blockml/cli, and
+      @blockml/core to this host's versions. Leaves BML, AGENTS.md, and
+      CLAUDE.md unchanged.
 
     This host does not:
 
     - Parse or validate with its own code.
+    - Hold any rule that decides the generated files. The mbLibPath default,
+      ConfigSet choice, output path checks, and source maps live in the render
+      target, so blockml compile machineblocks-v3-scad gives the same result.
     - Register blockdoc, xsd, or fatblock. Users who need those run blockml.
     - Hardcode MBOM property lists. Those stay in NativeBlock.bml.
-    - Ship the SCAD library. That is @machineblocks/core lib/ and blocks/.
+    - Ship the SCAD library. That is @machineblocks/core lib/.
 
-    Node.js 20 or newer. The host bin is Node-only. The render target and the
-    engine remain browser-capable; only this package may use Node file APIs.
+    Node.js 20 or newer. The host bin is Node-only.
 
   </documentation>
   <references>

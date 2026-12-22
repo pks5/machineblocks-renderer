@@ -75,7 +75,7 @@ bevel2 = [0, 0]; // [0:0.25:128]
 bevel3 = [0, 0]; // [0:0.25:128]
 
 /* [Hidden] */
-hlp_config = mb__com__machineblocks__scad__renderer__workspace__playground__PlaygroundConfigSet__func__config(configProfile);
+hlp_config = mb__com__machineblocks__bml__renderer__workspace__playground__PlaygroundConfigSet__func__config(configProfile);
 hlp_bevel = [bevel0, bevel1, bevel2, bevel3];
 hlp_holeXYZType = [holeXYZTypeX, holeXYZTypeY, holeXYZTypeZ];
 hlp_holeXYZShift = [holeXYZShiftX, holeXYZShiftY, holeXYZShiftZ];
@@ -85,7 +85,7 @@ hlp_surfacePatternResolved = surfacePatternOn ? surfacePattern : false;
 hlp_studIconResolved = studIconOn ? studIcon : false;
 
 /* Main Module Call */
-mb__com__machineblocks__scad__renderer__workspace__playground__Standard(
+mb__com__machineblocks__bml__renderer__workspace__playground__Standard(
     config = hlp_config,
     settings = [
         ["size", size],
@@ -132,7 +132,7 @@ mb__com__machineblocks__scad__renderer__workspace__playground__Standard(
 );
 
 /* Main Module Definition */
-module mb__com__machineblocks__scad__renderer__workspace__playground__Standard(config = undef, settings = undef) {
+module mb__com__machineblocks__bml__renderer__workspace__playground__Standard(config = undef, settings = undef) {
     size = mb_param_size(config, settings, [4, 2, 3]);
     baseCutoutType = mb_param_baseCutoutType(config, settings, "standard");
     pillars = mb_param_pillars(config, settings, true);

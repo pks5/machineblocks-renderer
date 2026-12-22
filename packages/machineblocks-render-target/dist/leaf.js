@@ -5,20 +5,16 @@ import { formatCustomizer, formatHidden, projectionsOf, readCustomizerRules, } f
 import { CUSTOMIZER_RULE_INVALID, LEAF_VALUE_UNSUPPORTED, errorOutput } from "./diagnostics.js";
 import { lowerExpression, propertyTypesOf } from "./lower.js";
 import { joinPosix, relativePosix, dirnamePosix } from "./paths.js";
-import { hiddenCustomizer, mapManifestation, moduleNameForManifestation } from "./naming.js";
+import { hiddenCustomizer, moduleNameForManifestation } from "./naming.js";
 import { isIdentifier, serializeLiteral } from "./serialize.js";
 import { withSourceMap } from "./source-map.js";
 import { NATIVE_BLOCK_FQN, RENDER_TARGET_VERSION } from "./version.js";
 const FIXED = ["size", "align", "offset", "direction"];
-export function renderLeafFile(block, outputRelativePath, outputBasePath, mbLibPath, registry, mapping, configSet) {
+export function renderLeafFile(block, outputRelativePath, outputBasePath, mbLibPath, registry, sourceRoot, configSet) {
     const source = block.source ?? { file: "", line: 1, column: 1 };
     const child = singleNativeBlock(block);
     if (!child) {
         return errorOutput(LEAF_VALUE_UNSUPPORTED, "A leaf block needs exactly one NativeBlock child.", source);
-    }
-    const root = mapManifestation(block.type, mapping, "selected");
-    if (!root.ok) {
-        return errorOutput(root.code, root.message, source);
     }
     const properties = block.members.filter((member) => member.kind === "property");
     const nativeNames = nativeNamesOf(registry);
@@ -63,7 +59,7 @@ export function renderLeafFile(block, outputRelativePath, outputBasePath, mbLibP
     }
     const outputDir = dirnamePosix(joinPosix(outputBasePath, outputRelativePath));
     const blockImport = relativePosix(outputDir, joinPosix(mbLibPath, "lib/block.scad"));
-    const config = loadConfigPrelude(registry, configSet, outputRelativePath, outputBasePath, mbLibPath, mapping);
+    const config = loadConfigPrelude(registry, configSet, outputRelativePath, outputBasePath, sourceRoot);
     if (!config.ok) {
         return config.output;
     }
@@ -73,15 +69,13 @@ export function renderLeafFile(block, outputRelativePath, outputBasePath, mbLibP
     }
     const projections = projectionsOf(block, rules.rules, registry);
     const filename = outputRelativePath.split("/").pop() ?? `${block.name}.scad`;
-    const moduleName = moduleNameForManifestation(root.fqn);
+    const moduleName = moduleNameForManifestation(block.type);
     const ordered = [...slots.values()];
     return {
-        files: [
-            withSourceMap(block, {
-                path: outputRelativePath,
-                content: fileText(block, filename, moduleName, blockImport, config.prelude, ordered, childScad, projections, registry),
-            }),
-        ],
+        files: withSourceMap(block, {
+            path: outputRelativePath,
+            content: fileText(block, filename, moduleName, blockImport, config.prelude, ordered, childScad, projections, registry),
+        }),
     };
 }
 function lowerValue(member, parameterType, scope) {

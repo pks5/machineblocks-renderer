@@ -11,11 +11,11 @@
   },
   "dependencies": {
     "@blockml/core": "^1.4.6",
-    "@machineblocks/core": "^3.0.0-A9"
+    "@machineblocks/core": "^3.0.0-A10"
   },
   "devDependencies": {
     "@blockml/block-render-engine": "workspace:*",
-    "@blockml/cli": "^0.9.19",
+    "@blockml/cli": "^0.9.21",
     "@machineblocks/cli": "workspace:*",
     "@machineblocks/render-target": "workspace:*",
     "typescript": "^5.7.3",

@@ -1,4 +1,4 @@
-import { type CompileArgs } from "./args.js";
+import type { CompileArgs } from "./args.js";
 export interface HostResult {
     code: number;
     lines: string[];

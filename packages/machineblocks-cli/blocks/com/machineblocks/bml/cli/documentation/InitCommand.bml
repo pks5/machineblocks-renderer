@@ -19,8 +19,8 @@
         with noInstall true, then records the MachineBlocks profile. It does not
         spawn blockml init. The profile is recorded before npm install so the
         installed corpus is the project this command just wrote.
-        PACKAGE-FQN is a dotted package identifier, not ….Library. A bml segment
-        after the domain is recommended. Compile maps a bml segment to scad.
+        PACKAGE-FQN is a dotted package identifier, not ….Library. Generated
+        SCAD follows the package path unchanged under the output directory.
         --src changes the source directory (default blocks).
         Preflight runs inside that initProject call, before any write, including
         the profile. --no-install does not skip it. A project is BlockML when
@@ -50,6 +50,11 @@
         The profile adds @machineblocks/cli to devDependencies when that package
         is absent from dependencies and devDependencies. The range is the caret
         range of this host. An existing dependencies entry stays put.
+        The profile adds @machineblocks/render-target to devDependencies when
+        that package is absent from dependencies and devDependencies, so
+        blockml compile discovers target machineblocks-v3-scad. The range is
+        this host's dependency range for @machineblocks/render-target. An
+        existing entry stays put.
         The project Library.bml gains a dependencies composition child
         com.machineblocks.bml.Library. An existing child is left in place.
         The package gains DefaultConfigSet.bml beside Library.bml when that
@@ -59,8 +64,6 @@
         stays put.
         Existing BML files and CLAUDE.md are not replaced. AGENTS.md is the
         generated artifact described above.
-        A package FQN without a bml segment still exits 0 and warns:
-        Package FQN has no bml segment. Compile maps a bml segment to scad.
         Exit codes match initProject: 0 success, 1 write, rename, or install
         failure, 2 usage, an invalid package FQN, or a failed preflight.
 
@@ -71,9 +74,8 @@
     When: turn a directory into a MachineBlocks project. Scaffolds a BlockML project,
     then records the MachineBlocks profile and writes a default ConfigSet.
 
-    PACKAGE-FQN is a dotted package identifier (not …Library). A bml segment after
-    the domain is recommended. Compile maps a bml segment to scad.
-    A package FQN without a bml segment still exits 0 and warns.
+    PACKAGE-FQN is a dotted package identifier (not …Library).
+    Generated SCAD follows the package path unchanged under scad/.
     Does not spawn blockml init. Calls initProject from @blockml/cli with noInstall
     true, then records the profile before npm install.
 
@@ -90,6 +92,10 @@
     The profile adds @machineblocks/cli to devDependencies when that package is
     absent from dependencies and devDependencies. The range is the caret range of
     this host. An existing dependencies entry stays put.
+    The profile adds @machineblocks/render-target to devDependencies when that
+    package is absent from dependencies and devDependencies, so blockml compile
+    discovers target machineblocks-v3-scad. The range is this host's dependency
+    range for @machineblocks/render-target. An existing entry stays put.
     The project Library.bml gains com.machineblocks.bml.Library.
     The package gains DefaultConfigSet.bml beside Library.bml when that file
     is absent. The block extends com.machineblocks.bml.core.ConfigSet and

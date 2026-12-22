@@ -13,9 +13,12 @@
   <documentation><![CDATA[
     Every generated geometry file imports the MachineBlocks V3 library and the
     selected ConfigSet. Paths are relative to the output file. The library path
-    uses mbLibPath from targetOptions under the key machineblocks-v3-scad. The
-    compiler RenderSession has no mbLibPath field. When mbLibPath is absent this
-    slice returns files: [] and diagnostic BML_MB_LIB_PATH_MISSING.
+    uses the flat target option mbLibPath. The compiler RenderSession has no
+    mbLibPath field. When the option is absent the target picks a default (see
+    TargetRegistration). When no default exists either, the target returns
+    files: [] and diagnostic BML_MB_LIB_PATH_MISSING. lib/block.scad under
+    mbLibPath is a hand-written library, not generated output, so it is not
+    looked up in an output directory.
 
     A ConfigSet file exports functions only. It imports neither the library nor
     another ConfigSet.
@@ -24,12 +27,24 @@
     SCAD include syntax):
 
         use <{relative_path_to_scad_lib}/lib/block.scad>;
-        use <{relative_path_to_the_ConfigSet_manifestation}>;
+        use <{relative_path_to_the_generated_ConfigSet_file}>;
 
-    The ConfigSet path is the output path under srcDir when the set lives in
-    the project, using the same package mapping as the compile. A core set is
-    mbLibPath/blocks/ plus the automatic manifestation, for example
-    blocks/com/machineblocks/scad/config/DefaultConfigSet.scad.
+    References to generated SCAD files (a ConfigSet, or a part type placed by
+    a Set) resolve by where the referenced definition lives:
+
+    - Inside the source folder of the package that owns the host file: the
+      file is under this compile's output directory, at the FQN path. The
+      source folder is package.json blockml.srcDir of the nearest package.json
+      above the host file, default blocks.
+    - In any other package, including @machineblocks/core: the file is under
+      that package's root plus that package's own output directory, at the FQN
+      path. The output directory is the package's package.json
+      blockml.targets["machineblocks-v3-scad"].outputDir, otherwise scad.
+      Example: node_modules/@machineblocks/core/scad/com/machineblocks/bml/config/DefaultConfigSet.scad.
+
+    The package root is the nearest directory above the definition's .bml file
+    that holds a package.json. A dependency must therefore ship its generated
+    output directory.
 
     The customizer dropdown is built from that set's profiles, in profile
     order. The default is the bml:id of the first profile. Each option is
@@ -49,7 +64,8 @@
     Sets (com.machineblocks.bml.core.Set) reference typed block modules by the
     placed part's type FQN. The set processor emits a use import for each
     distinct type file, for example use <../wall/Wall.scad>, and each instance
-    module calls that type's manifestation module.
+    module calls that type's module. The type file path follows the same
+    reference rule as a ConfigSet.
 
     When expressions reference a #built-in call that is not a native SCAD
     mapping, the processor adds a use import for that service file, and only

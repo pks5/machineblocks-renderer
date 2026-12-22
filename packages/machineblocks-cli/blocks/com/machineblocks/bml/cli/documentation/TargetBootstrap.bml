@@ -11,7 +11,10 @@
     How the host registers machineblocks-v3-scad
   </is>
   <documentation>
-    Before compile, the host performs the equivalent of:
+    @blockml/cli discovers machineblocks-v3-scad from the project's
+    dependencies through the render target's package.json blockml.target
+    entry (see rdoc:TargetRegistration). This host does not depend on that
+    discovery. Before compile it registers the same factory directly:
 
         import { registerTarget } from "@blockml/compiler";
         import { BlockRenderEngine } from "@blockml/block-render-engine";
@@ -22,22 +25,14 @@
     The target name property is the string machineblocks-v3-scad.
     Registration is idempotent for the process.
 
-    The universal CLI's bootstrapTargets loads blockdoc, xsd, and fatblock only.
-    It throws on an unknown name in targets[]. This host must not add
-    machineblocks-v3-scad to that built-in list inside @blockml/cli. It calls
-    registerTarget directly (or registerTargetFactory from the host API).
-
     validate and inspect do not register the target.
 
-    Browser callers and tests that use the render target without this CLI call
-    registerTarget themselves with the same constructor pair.
-
-    CompileOptions passed into the compiler set outputBasePath to the real path
-    of srcDir. targetOptions["machineblocks-v3-scad"] carries mbLibPath,
-    settingsFormat when set, configSet when the selection includes a geometry
-    block or a set, and, for an explicit mapping, sourcePackage and
-    targetPackage. Automatic mapping omits those two keys. configSet is the
-    resolved ConfigSet FQN. A compile of only ConfigSet types omits it.
+    CompileOptions passed into the compiler set rootDir to the project root
+    and outputBasePath to the absolute output directory (--out, else
+    blockml.targets["machineblocks-v3-scad"].outputDir, else scad).
+    targetOptions is flat: the project's blockml.targets["machineblocks-v3-scad"]
+    object, with configSet replaced by --config-set when that flag is given.
+    The host resolves neither mbLibPath nor a ConfigSet; the target does.
 
   </documentation>
   <references>

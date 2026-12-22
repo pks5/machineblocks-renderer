@@ -1,5 +1,4 @@
 import type { BlockDefinition } from "@blockml/bom";
-import { type ManifestationMapping } from "./naming.js";
 interface BlockLookup {
     get(fqn: string): {
         block: BlockDefinition;
@@ -15,7 +14,7 @@ export type PresetTarget = {
 };
 /** Closed T on BlockPresets, walking a catalog that binds T through an intermediate generic. */
 export declare function presetTarget(block: BlockDefinition, registry: BlockLookup): PresetTarget;
-export declare function plannedOutputPath(block: BlockDefinition, registry: BlockLookup, mapping: ManifestationMapping): {
+export declare function plannedOutputPath(block: BlockDefinition, registry: BlockLookup): {
     ok: true;
     path: string;
 } | {

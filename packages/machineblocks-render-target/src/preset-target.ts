@@ -1,6 +1,6 @@
 import type { BlockDefinition, TypeExpression } from "@blockml/bom";
 import { PRESET_TARGET_OPEN } from "./diagnostics.js";
-import { mapManifestation, pathForManifestation, type ManifestationMapping } from "./naming.js";
+import { pathForManifestation } from "./naming.js";
 import { BLOCK_PRESETS_FQN } from "./version.js";
 
 interface BlockLookup {
@@ -41,7 +41,6 @@ export function presetTarget(block: BlockDefinition, registry: BlockLookup): Pre
 export function plannedOutputPath(
   block: BlockDefinition,
   registry: BlockLookup,
-  mapping: ManifestationMapping,
 ): { ok: true; path: string } | { ok: false; code: string; message: string } {
   const target = presetTarget(block, registry);
   if (target.kind === "open") {
@@ -51,12 +50,10 @@ export function plannedOutputPath(
       message: `${block.type} leaves BlockPresets parameter T open.`,
     };
   }
-  const fqn = target.kind === "closed" ? target.fqn : block.type;
-  const manifested = mapManifestation(fqn, mapping, target.kind === "closed" ? "reference" : "selected");
-  if (!manifested.ok) {
-    return manifested;
+  if (target.kind === "closed") {
+    return { ok: true, path: pathForManifestation(target.fqn, "json") };
   }
-  return { ok: true, path: pathForManifestation(manifested.fqn, target.kind === "closed" ? "json" : "scad") };
+  return { ok: true, path: pathForManifestation(block.type, "scad") };
 }
 
 function presetApplication(block: BlockDefinition): TypeExpression | "missing" | undefined {

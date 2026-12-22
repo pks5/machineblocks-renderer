@@ -43,10 +43,11 @@ export function sourceMapFor(content: string, filename: string, block: BlockDefi
   );
 }
 
+/** The generated file followed by its .map file. Hosts write only path and content. */
 export function withSourceMap(
   block: BlockDefinition,
   file: { path: string; content: string },
-): { path: string; content: string; sourceMap: string } {
+): { path: string; content: string }[] {
   const filename = file.path.split("/").pop() ?? file.path;
-  return { ...file, sourceMap: sourceMapFor(file.content, filename, block) };
+  return [file, { path: `${file.path}.map`, content: sourceMapFor(file.content, filename, block) }];
 }

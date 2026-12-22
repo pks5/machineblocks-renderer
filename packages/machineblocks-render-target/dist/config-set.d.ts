@@ -1,6 +1,5 @@
 import type { BlockDefinition } from "@blockml/bom";
 import type { RenderContext, RenderOutput } from "@blockml/compiler";
-import { type ManifestationMapping } from "./naming.js";
 type Registry = RenderContext["session"]["typeRegistry"];
 export interface ConfigPrelude {
     useLine: string;
@@ -10,7 +9,7 @@ export interface ConfigPrelude {
     hidden: string;
 }
 export declare function needsConfigSet(block: BlockDefinition, registry: Registry): boolean;
-export declare function resolveConfigSet(registry: Registry, projectRoot: string): {
+export declare function resolveConfigSet(registry: Registry, sourceRoot: string): {
     ok: true;
     fqn: string;
 } | {
@@ -26,8 +25,8 @@ export declare function requireConfigSet(registry: Registry, fqn: string): {
     code: string;
     message: string;
 };
-export declare function renderConfigSetFile(block: BlockDefinition, outputRelativePath: string, registry: Registry, mapping: ManifestationMapping): RenderOutput;
-export declare function loadConfigPrelude(registry: Registry, configSetFqn: string | undefined, outputRelativePath: string, outputBasePath: string, mbLibPath: string, mapping: ManifestationMapping): {
+export declare function renderConfigSetFile(block: BlockDefinition, outputRelativePath: string, registry: Registry): RenderOutput;
+export declare function loadConfigPrelude(registry: Registry, configSetFqn: string | undefined, outputRelativePath: string, outputBasePath: string, sourceRoot: string | undefined): {
     ok: true;
     prelude: ConfigPrelude;
 } | {

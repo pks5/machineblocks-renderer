@@ -9,9 +9,9 @@ export interface ValidateArgs {
 export interface CompileArgs {
   command: "compile";
   selector: string;
-  sourcePackage?: string;
-  targetPackage?: string;
   configSet?: string;
+  /** Output directory for this run, relative to the project root. */
+  out?: string;
 }
 
 export interface InitArgs {
@@ -84,26 +84,23 @@ function parseCompile(args: readonly string[]): HostCommand {
     return { command: "help", topic: "compile" };
   }
   let selector: string | undefined;
-  let sourcePackage: string | undefined;
-  let targetPackage: string | undefined;
   let configSet: string | undefined;
+  let out: string | undefined;
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index];
     if (arg === undefined) {
       continue;
     }
-    if (arg === "--source-package" || arg === "--target-package" || arg === "--config-set") {
+    if (arg === "--config-set" || arg === "--out") {
       const value = args[index + 1];
       if (value === undefined || value.startsWith("--")) {
-        const noun = arg === "--config-set" ? "ConfigSet FQN" : "package FQN";
+        const noun = arg === "--config-set" ? "ConfigSet FQN" : "directory";
         return { command: "usage", message: `${arg} requires a ${noun}.`, topic: "compile" };
       }
-      if (arg === "--source-package") {
-        sourcePackage = value;
-      } else if (arg === "--target-package") {
-        targetPackage = value;
-      } else {
+      if (arg === "--config-set") {
         configSet = value;
+      } else {
+        out = value;
       }
       index += 1;
       continue;
@@ -120,14 +117,11 @@ function parseCompile(args: readonly string[]): HostCommand {
     return { command: "usage", message: "compile requires a source selector.", topic: "compile" };
   }
   const parsed: CompileArgs = { command: "compile", selector };
-  if (sourcePackage !== undefined) {
-    parsed.sourcePackage = sourcePackage;
-  }
-  if (targetPackage !== undefined) {
-    parsed.targetPackage = targetPackage;
-  }
   if (configSet !== undefined) {
     parsed.configSet = configSet;
+  }
+  if (out !== undefined) {
+    parsed.out = out;
   }
   return parsed;
 }
@@ -191,14 +185,4 @@ function parseUpdate(args: readonly string[]): HostCommand {
     return { command: "usage", message: `Unexpected argument: ${arg}`, topic: "update" };
   }
   return { command: "update", noInstall };
-}
-
-/** A final .* or .** segment denotes a package. An exact type FQN does not. */
-export function sourcePackageFromSelector(selector: string): string | undefined {
-  const parts = selector.split(".");
-  const last = parts[parts.length - 1];
-  if ((last !== "*" && last !== "**") || parts.length < 2) {
-    return undefined;
-  }
-  return parts.slice(0, -1).join(".");
 }

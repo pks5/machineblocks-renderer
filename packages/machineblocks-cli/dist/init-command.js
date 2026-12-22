@@ -8,6 +8,7 @@ import { parse } from "@blockml/parser";
 import { serialize } from "@blockml/serializer";
 const CLI_PACKAGE = "@machineblocks/cli";
 const MACHINEBLOCKS_CORE = "@machineblocks/core";
+const RENDER_TARGET = "@machineblocks/render-target";
 const BLOCKML_CORE = "@blockml/core";
 const MACHINEBLOCKS_LIBRARY = "com.machineblocks.bml.Library";
 const MACHINEBLOCKS_NAMESPACE = "com.machineblocks.bml";
@@ -38,6 +39,11 @@ export function runInit(args, rootDir) {
     if (core.code !== 0) {
         return { code: core.code, lines };
     }
+    const target = ensureRenderTargetDevDependency(rootDir);
+    lines.push(...target.lines);
+    if (target.code !== 0) {
+        return { code: target.code, lines };
+    }
     const library = ensureLibraryDependency(rootDir, srcDir, args.packageFqn);
     lines.push(...library.lines);
     if (library.code !== 0) {
@@ -47,9 +53,6 @@ export function runInit(args, rootDir) {
     lines.push(...configSet.lines);
     if (configSet.code !== 0) {
         return { code: configSet.code, lines };
-    }
-    if (!args.packageFqn.split(".").includes("bml")) {
-        lines.push("Package FQN has no bml segment. Compile maps a bml segment to scad.");
     }
     if (args.noInstall) {
         return { code: 0, lines };
@@ -84,6 +87,22 @@ function ensureCliDevDependency(rootDir) {
     pkg.devDependencies = { ...pkg.devDependencies, [CLI_PACKAGE]: `^${ownVersion()}` };
     writeFileSync(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`, "utf8");
     return { code: 0, lines: [`Recorded devDependency ${CLI_PACKAGE}`] };
+}
+function ensureRenderTargetDevDependency(rootDir) {
+    const pkgPath = join(rootDir, "package.json");
+    let pkg;
+    try {
+        pkg = JSON.parse(readFileSync(pkgPath, "utf8"));
+    }
+    catch {
+        return { code: 2, lines: ["Could not parse package.json."] };
+    }
+    if (pkg.dependencies?.[RENDER_TARGET] !== undefined || pkg.devDependencies?.[RENDER_TARGET] !== undefined) {
+        return { code: 0, lines: [`Skipped existing ${RENDER_TARGET}`] };
+    }
+    pkg.devDependencies = { ...pkg.devDependencies, [RENDER_TARGET]: ownRange(RENDER_TARGET) };
+    writeFileSync(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`, "utf8");
+    return { code: 0, lines: [`Recorded devDependency ${RENDER_TARGET}`] };
 }
 function ensureCoreDependency(rootDir) {
     const pkgPath = join(rootDir, "package.json");
@@ -200,7 +219,10 @@ function ownVersion() {
     return ownPackageJson().version ?? "0.0.0";
 }
 function ownCoreRange() {
-    return ownPackageJson().dependencies?.[MACHINEBLOCKS_CORE] ?? "^0.0.0";
+    return ownRange(MACHINEBLOCKS_CORE);
+}
+function ownRange(name) {
+    return ownPackageJson().dependencies?.[name] ?? "^0.0.0";
 }
 function displayPath(file, rootDir) {
     const rel = relative(rootDir, file);

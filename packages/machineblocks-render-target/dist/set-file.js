@@ -3,13 +3,14 @@ import { loadConfigPrelude } from "./config-set.js";
 import { compositionChildren } from "./composition.js";
 import { SET_PART_INCOMPLETE, errorOutput } from "./diagnostics.js";
 import { dirnamePosix, joinPosix, relativePosix } from "./paths.js";
-import { generatedLocal, hiddenCustomizer, mapManifestation, moduleNameForManifestation, pathForManifestation, } from "./naming.js";
+import { generatedLocal, hiddenCustomizer, moduleNameForManifestation } from "./naming.js";
+import { generatedFilePath } from "./project.js";
 import { serializeLiteral, serializeTyped } from "./serialize.js";
 import { withSourceMap } from "./source-map.js";
 import { RENDER_TARGET_VERSION } from "./version.js";
 /** MachineBlocks customizer palette, shared by baseColor and highlightColor. */
 const COLOR_DROPDOWN = "[#58B99D:Turquoise, #4A9E86:Green Sea, #65C97A:Emerald, #55AB68:Nephritis, #5296D5:Peter River, #437EB4:Belize Hole, #925CB1:Amethyst, #8548A8:Wisteria, #38485C:Wet Asphalt, #303D4E:Midnight Blue, #EAC645:Sun Flower, #E7A03C:Orange, #D4813A:Carrot, #C05A23:Pumpkin, #D65745:Alizarin, #B14434:Pomegranate, #EDF0F1:Clouds, #BEC3C6:Silver, #98A4A6:Concrete, #98A4A6:Asbestos]";
-export function renderSetFile(block, outputRelativePath, outputBasePath, mbLibPath, mapping, registry, configSet) {
+export function renderSetFile(block, outputRelativePath, outputBasePath, mbLibPath, sourceRoot, registry, configSet) {
     const source = block.source ?? { file: "", line: 1, column: 1 };
     const placements = [];
     for (const child of compositionChildren(block, "parts")) {
@@ -23,32 +24,17 @@ export function renderSetFile(block, outputRelativePath, outputBasePath, mbLibPa
         placements.push(placement);
     }
     const ordered = orderBySteps(block, placements);
-    const root = mapManifestation(block.type, mapping, "selected");
-    if (!root.ok) {
-        return errorOutput(root.code, root.message, source);
-    }
-    const moduleName = moduleNameForManifestation(root.fqn);
+    const moduleName = moduleNameForManifestation(block.type);
     const filename = outputRelativePath.split("/").pop() ?? `${block.name}.scad`;
     const outputDir = dirnamePosix(joinPosix(outputBasePath, outputRelativePath));
-    const typeManifestations = new Map();
-    for (const placement of ordered) {
-        if (typeManifestations.has(placement.typeFqn)) {
-            continue;
-        }
-        const manifested = mapManifestation(placement.typeFqn, mapping, "reference");
-        if (!manifested.ok) {
-            return errorOutput(manifested.code, manifested.message, source);
-        }
-        typeManifestations.set(placement.typeFqn, manifested.fqn);
-    }
-    const config = loadConfigPrelude(registry, configSet, outputRelativePath, outputBasePath, mbLibPath, mapping);
+    const config = loadConfigPrelude(registry, configSet, outputRelativePath, outputBasePath, sourceRoot);
     if (!config.ok) {
         return config.output;
     }
     const imports = [
         `use <${relativePosix(outputDir, joinPosix(mbLibPath, "lib/block.scad"))}>;`,
         config.prelude.useLine,
-        ...distinctTypeImports(ordered, outputDir, outputBasePath, typeManifestations),
+        ...distinctTypeImports(ordered, outputDir, outputBasePath, sourceRoot, registry),
     ];
     const instances = distinctById(ordered);
     const firstId = escapeScad(ordered[0]?.id ?? "00001");
@@ -65,7 +51,7 @@ export function renderSetFile(block, outputRelativePath, outputBasePath, mbLibPa
     })
         .join("\n");
     const instanceModules = instances
-        .map((placement) => instanceModule(moduleName, placement, typeManifestations))
+        .map((placement) => instanceModule(moduleName, placement))
         .join("\n\n");
     const viewId = escapeScad(block.type);
     const stepsLocal = generatedLocal("STEPS");
@@ -265,10 +251,10 @@ ${instanceModules}
 /* Optional Helper Modules */
 /* Optional Global Functions */
 `;
-    return { files: [withSourceMap(block, { path: outputRelativePath, content })] };
+    return { files: withSourceMap(block, { path: outputRelativePath, content }) };
 }
-function instanceModule(moduleName, placement, typeManifestations) {
-    const part = moduleNameForManifestation(manifestedType(placement.typeFqn, typeManifestations));
+function instanceModule(moduleName, placement) {
+    const part = moduleNameForManifestation(placement.typeFqn);
     const blockIdLocal = generatedLocal("blockId");
     return `module ${moduleName}__Instance_${placement.id}(config = undef, settings = undef) {
     ${blockIdLocal} = mb_param_id(config, settings);
@@ -440,14 +426,7 @@ function orderBySteps(block, placements) {
     }
     return ordered;
 }
-function manifestedType(typeFqn, typeManifestations) {
-    const manifestation = typeManifestations.get(typeFqn);
-    if (!manifestation) {
-        throw new Error(`Missing manifestation for ${typeFqn}`);
-    }
-    return manifestation;
-}
-function distinctTypeImports(placements, outputDir, outputBasePath, typeManifestations) {
+function distinctTypeImports(placements, outputDir, outputBasePath, sourceRoot, registry) {
     const seen = new Set();
     const lines = [];
     for (const placement of placements) {
@@ -455,11 +434,8 @@ function distinctTypeImports(placements, outputDir, outputBasePath, typeManifest
             continue;
         }
         seen.add(placement.typeFqn);
-        const manifestation = typeManifestations.get(placement.typeFqn);
-        if (!manifestation) {
-            continue;
-        }
-        const target = joinPosix(outputBasePath, pathForManifestation(manifestation, "scad"));
+        const filePath = registry.get(placement.typeFqn)?.source.filePath ?? "";
+        const target = generatedFilePath({ fqn: placement.typeFqn, filePath }, "scad", outputBasePath, sourceRoot);
         lines.push(`use <${relativePosix(outputDir, target)}>;`);
     }
     return lines;

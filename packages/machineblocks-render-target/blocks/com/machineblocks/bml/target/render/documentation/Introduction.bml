@@ -18,8 +18,8 @@
     @machineblocks/core holds the domain BML, documentation, the SCAD runtime
     (lib/block.scad and related files), and example pairs such as
     com.machineblocks.bml.examples.Cross with
-    blocks/com/machineblocks/scad/examples/Cross.scad. This package reads that
-    library; it does not vendor it.
+    its generated Cross.scad under the core package's output directory. This
+    package reads that library; it does not vendor it.
 
     Output is MachineBlocks World interpretation: SCAD mb_block() calls. That is
     not a BlockML platform rule. Other targets may emit React, KiCad, or Python
@@ -33,8 +33,12 @@
     All MBOM-to-SCAD mappings are declarative. Processors do not hardcode
     parameter inventories. Native parameters come from NativeBlock.bml.
 
-    The target is browser and Node compatible. No Node-only APIs.
-    Host entry for users is @machineblocks/cli.
+    SCAD generation is browser compatible. Project lookups (the mbLibPath
+    default, the source folder, other packages' output directories, and the
+    output checks) read the file system and need Node; a browser caller passes
+    mbLibPath and configSet explicitly.
+    The target is discovered by blockml compile machineblocks-v3-scad.
+    @machineblocks/cli is a convenience layer over it.
 
   </documentation>
   <references>

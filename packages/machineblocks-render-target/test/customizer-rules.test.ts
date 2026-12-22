@@ -8,7 +8,7 @@ import { buildRenderSession, createRenderContext } from "@blockml/compiler";
 import type { BomDocument } from "@blockml/bom";
 import { BlockRenderEngine } from "@blockml/block-render-engine";
 import { MachineBlocksRenderTarget } from "@machineblocks/render-target";
-import { SHOP_OPTIONS, shopDocument } from "./shop-fixture.js";
+import { SHOP_OPTIONS, shopDocument, OUT, at } from "./shop-fixture.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const RULES = join(HERE, "../blocks/com/machineblocks/bml/target/render");
@@ -132,7 +132,7 @@ const SAMPLE = `<bricks:Sample xmlns="http://blockml.org/bml"
 `;
 
 function document(source: string, filePath: string): BomDocument {
-  const parsed = parse(source, { filePath });
+  const parsed = parse(source, { filePath: at(filePath) });
   if (!parsed.document) {
     throw new Error(parsed.diagnostics.map((diagnostic) => diagnostic.message).join("\n"));
   }
@@ -158,8 +158,8 @@ function render(): string {
     typeRegistry: registry,
     targetName: "machineblocks-v3-scad",
     scopeKind: "document",
-    sourceFilePath: "sample.bml",
-    outputBasePath: "/out",
+    sourceFilePath: at("sample.bml"),
+    outputBasePath: OUT,
   });
   const target = new MachineBlocksRenderTarget(new BlockRenderEngine());
   const result = target.render({ scope: { kind: "document" }, targetOptions: SHOP_OPTIONS }, createRenderContext(session));

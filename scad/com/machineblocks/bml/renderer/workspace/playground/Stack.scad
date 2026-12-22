@@ -19,10 +19,10 @@ configProfile = "preview"; // [preview:Preview, print:Print]
 baseColor = "#EAC645";
 
 /* [Hidden] */
-hlp_config = mb__com__machineblocks__scad__renderer__workspace__playground__PlaygroundConfigSet__func__config(configProfile);
+hlp_config = mb__com__machineblocks__bml__renderer__workspace__playground__PlaygroundConfigSet__func__config(configProfile);
 
 /* Main Module Call */
-mb__com__machineblocks__scad__renderer__workspace__playground__Stack(
+mb__com__machineblocks__bml__renderer__workspace__playground__Stack(
     config = hlp_config,
     settings = [
         ["baseColor", baseColor]
@@ -30,7 +30,7 @@ mb__com__machineblocks__scad__renderer__workspace__playground__Stack(
 );
 
 /* Main Module Definition */
-module mb__com__machineblocks__scad__renderer__workspace__playground__Stack(config = undef, settings = undef) {
+module mb__com__machineblocks__bml__renderer__workspace__playground__Stack(config = undef, settings = undef) {
     baseColor = mb_param_baseColor(config, settings, "#EAC645");
     gen_blockId = mb_param_id(config, settings, "com.machineblocks.bml.renderer.workspace.playground.Stack");
     align = mb_param_align(config, settings);

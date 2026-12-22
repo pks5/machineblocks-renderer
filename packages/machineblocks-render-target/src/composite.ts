@@ -21,7 +21,7 @@ import {
 import { CUSTOMIZER_RULE_INVALID, DIRECTIVE_DEFERRED, FUNCTION_NO_RUNTIME, LEAF_VALUE_UNSUPPORTED, errorOutput } from "./diagnostics.js";
 import { lowerExpression, propertyTypesOf, type LowerScope, type PropertyType } from "./lower.js";
 import { dirnamePosix, joinPosix, relativePosix } from "./paths.js";
-import { generatedLocal, hiddenCustomizer, mapManifestation, moduleNameForManifestation, type ManifestationMapping } from "./naming.js";
+import { generatedLocal, hiddenCustomizer, moduleNameForManifestation } from "./naming.js";
 import { isIdentifier, serializeLiteral } from "./serialize.js";
 import { withSourceMap } from "./source-map.js";
 import { NATIVE_BLOCK_FQN, RENDER_TARGET_VERSION } from "./version.js";
@@ -56,7 +56,7 @@ export function renderCompositeFile(
   outputBasePath: string,
   mbLibPath: string,
   registry: Registry,
-  mapping: ManifestationMapping,
+  sourceRoot: string | undefined,
   configSet: string | undefined,
 ): RenderOutput {
   const source = block.source ?? { file: "", line: 1, column: 1 };
@@ -75,15 +75,11 @@ export function renderCompositeFile(
     return errorOutput(CUSTOMIZER_RULE_INVALID, rules.message, source);
   }
   const projections = projectionsOf(block, rules.rules, registry);
-  const root = mapManifestation(block.type, mapping, "selected");
-  if (!root.ok) {
-    return errorOutput(root.code, root.message, source);
-  }
-  const moduleName = moduleNameForManifestation(root.fqn);
+  const moduleName = moduleNameForManifestation(block.type);
   const filename = outputRelativePath.split("/").pop() ?? `${block.name}.scad`;
   const outputDir = dirnamePosix(joinPosix(outputBasePath, outputRelativePath));
   const blockImport = relativePosix(outputDir, joinPosix(mbLibPath, "lib/block.scad"));
-  const config = loadConfigPrelude(registry, configSet, outputRelativePath, outputBasePath, mbLibPath, mapping);
+  const config = loadConfigPrelude(registry, configSet, outputRelativePath, outputBasePath, sourceRoot);
   if (!config.ok) {
     return config.output;
   }
@@ -174,7 +170,7 @@ ${rendered}
 /* Optional Global Functions */
 `;
 
-  return { files: [withSourceMap(block, { path: outputRelativePath, content })] };
+  return { files: withSourceMap(block, { path: outputRelativePath, content }) };
 }
 
 function renderWrapped(

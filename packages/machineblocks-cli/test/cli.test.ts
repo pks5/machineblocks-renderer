@@ -59,7 +59,7 @@ afterEach(() => {
 });
 
 describe("machineblocks compile", () => {
-  it("maps a recursive bml selector and keeps the package hierarchy", () => {
+  it("mirrors the package hierarchy of a recursive selector under scad", () => {
     const root = project();
     writeBlock(root, "com.example.bml.bricks.Brick");
     writeBlock(root, "com.example.bml.wheels.Wheel");
@@ -67,9 +67,9 @@ describe("machineblocks compile", () => {
     const result = execute(["compile", "com.example.bml.**"], root);
 
     expect(result.code).toBe(0);
-    expect(existsSync(scad(root, "com/example/scad/bricks/Brick.scad"))).toBe(true);
-    expect(existsSync(scad(root, "com/example/scad/wheels/Wheel.scad"))).toBe(true);
-    const map = JSON.parse(readFileSync(scad(root, "com/example/scad/bricks/Brick.scad.map"), "utf8")) as {
+    expect(existsSync(scad(root, "com/example/bml/bricks/Brick.scad"))).toBe(true);
+    expect(existsSync(scad(root, "com/example/bml/wheels/Wheel.scad"))).toBe(true);
+    const map = JSON.parse(readFileSync(scad(root, "com/example/bml/bricks/Brick.scad.map"), "utf8")) as {
       version?: number;
     };
     expect(map.version).toBe(3);
@@ -82,7 +82,7 @@ describe("machineblocks compile", () => {
     const result = execute(["compile", "com.example.bml.bricks.Stack"], root);
 
     expect(result.code).toBe(0);
-    const text = readFileSync(scad(root, "com/example/scad/bricks/Stack.scad"), "utf8");
+    const text = readFileSync(scad(root, "com/example/bml/bricks/Stack.scad"), "utf8");
     expect(text).toContain("size = mb_parts_total_size(gen_parts);");
     expect(text).not.toContain("size = mb_param_size");
     expect(text.match(/^\s*size = .*$/gm)).toEqual(["    size = mb_parts_total_size(gen_parts);"]);
@@ -97,17 +97,17 @@ describe("machineblocks compile", () => {
 
     const chosen = execute(["compile", "com.example.bml.bricks.Brick"], root);
     expect(chosen.code).toBe(0);
-    const first = readFileSync(scad(root, "com/example/scad/bricks/Brick.scad"), "utf8");
+    const first = readFileSync(scad(root, "com/example/bml/bricks/Brick.scad"), "utf8");
     expect(first).toContain('configProfile = "alpha"; // [alpha:Alpha]');
     expect(first).toContain("use <../config/First.scad>;");
-    expect(first).toContain("mb__com__example__scad__config__First__func__config(configProfile);");
+    expect(first).toContain("mb__com__example__bml__config__First__func__config(configProfile);");
     expect(first).not.toContain("DefaultConfigSet");
 
     const named = execute(["compile", "com.example.bml.bricks.Brick", "--config-set", "com.example.bml.config.Later"], root);
     expect(named.code).toBe(0);
-    const later = readFileSync(scad(root, "com/example/scad/bricks/Brick.scad"), "utf8");
+    const later = readFileSync(scad(root, "com/example/bml/bricks/Brick.scad"), "utf8");
     expect(later).toContain('configProfile = "beta"; // [beta:Beta]');
-    expect(later).toContain("mb__com__example__scad__config__Later__func__config(configProfile);");
+    expect(later).toContain("mb__com__example__bml__config__Later__func__config(configProfile);");
   });
 
   it("falls back to the first ConfigSet in @machineblocks/core", () => {
@@ -117,9 +117,9 @@ describe("machineblocks compile", () => {
     const result = execute(["compile", "com.example.bml.bricks.Brick"], root);
 
     expect(result.code).toBe(0);
-    const text = readFileSync(scad(root, "com/example/scad/bricks/Brick.scad"), "utf8");
+    const text = readFileSync(scad(root, "com/example/bml/bricks/Brick.scad"), "utf8");
     expect(text).toContain('configProfile = "fine"; // [fine:Fine, standard:Standard]');
-    expect(text).toContain("mb__com__machineblocks__scad__config__DefaultConfigSet__func__config(configProfile);");
+    expect(text).toContain("mb__com__machineblocks__bml__config__DefaultConfigSet__func__config(configProfile);");
     expect(text).toContain("DefaultConfigSet.scad");
   });
 
@@ -130,7 +130,7 @@ describe("machineblocks compile", () => {
     const result = execute(["compile", "com.example.bml.bricks.Brick"], root);
 
     expect(result.code).toBe(0);
-    const text = readFileSync(scad(root, "com/example/scad/bricks/Brick.scad"), "utf8");
+    const text = readFileSync(scad(root, "com/example/bml/bricks/Brick.scad"), "utf8");
     expect(text).toContain("use <../../../../../lib/block.scad>;");
   });
 
@@ -141,7 +141,7 @@ describe("machineblocks compile", () => {
     const result = execute(["compile", "com.example.bml.bricks.Brick"], root);
 
     expect(result.code).toBe(0);
-    const text = readFileSync(scad(root, "com/example/scad/bricks/Brick.scad"), "utf8");
+    const text = readFileSync(scad(root, "com/example/bml/bricks/Brick.scad"), "utf8");
     expect(text).toContain("mb/lib/block.scad");
     expect(text).not.toContain("use <../../../../../lib/block.scad>;");
   });
@@ -153,7 +153,7 @@ describe("machineblocks compile", () => {
     const result = execute(["compile", "com.example.bml.bricks.Brick"], root);
 
     expect(result.code).toBe(0);
-    const text = readFileSync(scad(root, "com/example/scad/bricks/Brick.scad"), "utf8");
+    const text = readFileSync(scad(root, "com/example/bml/bricks/Brick.scad"), "utf8");
     expect(text).toContain("node_modules/@machineblocks/core/lib/block.scad");
   });
 
@@ -164,7 +164,7 @@ describe("machineblocks compile", () => {
     const result = execute(["compile", "com.example.bml.bricks.Brick"], root);
 
     expect(result.code).toBe(0);
-    const text = readFileSync(scad(root, "com/example/scad/bricks/Brick.scad"), "utf8");
+    const text = readFileSync(scad(root, "com/example/bml/bricks/Brick.scad"), "utf8");
     expect(text).toContain("node_modules/@machineblocks/core/lib/block.scad");
   });
 
@@ -178,12 +178,12 @@ describe("machineblocks compile", () => {
     );
     expect(blocked.code).toBe(1);
     expect(blocked.lines.join("\n")).toContain("MB_CONFIG_SET_UNEXPECTED");
-    expect(existsSync(scad(root, "com/example/scad/config/First.scad"))).toBe(false);
+    expect(existsSync(scad(root, "com/example/bml/config/First.scad"))).toBe(false);
 
     const compiled = execute(["compile", "com.example.bml.config.First"], root);
     expect(compiled.code).toBe(0);
-    const text = readFileSync(scad(root, "com/example/scad/config/First.scad"), "utf8");
-    expect(text).toContain("mb__com__example__scad__config__First__func__config(profile)");
+    const text = readFileSync(scad(root, "com/example/bml/config/First.scad"), "utf8");
+    expect(text).toContain("mb__com__example__bml__config__First__func__config(profile)");
     expect(text).toContain('["printerLayerHeight", 0.2]');
     expect(text).not.toContain("configProfile");
   });
@@ -196,29 +196,19 @@ describe("machineblocks compile", () => {
 
     expect(result.code).toBe(1);
     expect(result.lines.join("\n")).toContain("MB_CONFIG_SET_UNKNOWN");
-    expect(existsSync(scad(root, "com/example/scad/bricks/Brick.scad"))).toBe(false);
+    expect(existsSync(scad(root, "com/example/bml/bricks/Brick.scad"))).toBe(false);
   });
 
-  it("derives the source package from a package selector", () => {
-    const root = project();
-    writeBlock(root, "com.example.models.bricks.Brick");
-
-    const result = execute(["compile", "com.example.models.**", "--target-package", "com.example.scad"], root);
-
-    expect(result.code).toBe(0);
-    expect(existsSync(scad(root, "com/example/scad/bricks/Brick.scad"))).toBe(true);
-    expect(existsSync(scad(root, "com/example/models/bricks/Brick.scad"))).toBe(false);
-  });
-
-  it("rejects one block with --target-package and writes nothing", () => {
+  it("rejects the removed mapping flags", () => {
     const root = project();
     writeBlock(root, "com.example.models.Brick");
 
-    const result = execute(["compile", "com.example.models.Brick", "--target-package", "com.example.scad"], root);
-
-    expect(result.code).toBe(2);
-    expect(result.lines.join("\n")).toContain("--source-package");
-    expect(existsSync(scad(root, "com/example/scad/Brick.scad"))).toBe(false);
+    for (const flag of ["--source-package", "--target-package"]) {
+      const result = execute(["compile", "com.example.models.Brick", flag, "com.example.scad"], root);
+      expect(result.code).toBe(2);
+      expect(result.lines[0]).toBe(`Unknown option: ${flag}`);
+    }
+    expect(existsSync(join(root, "scad"))).toBe(false);
   });
 
   it("writes a BlockPresets catalog beside the target block", () => {
@@ -227,10 +217,10 @@ describe("machineblocks compile", () => {
     const result = execute(["compile", "com.machineblocks.bml.bricks.StandardPresets"], root);
 
     expect(result.code).toBe(0, result.lines.join("\n"));
-    const jsonPath = scad(root, "com/machineblocks/scad/bricks/Standard.json");
+    const jsonPath = scad(root, "com/machineblocks/bml/bricks/Standard.json");
     expect(existsSync(jsonPath)).toBe(true);
-    expect(existsSync(scad(root, "com/machineblocks/scad/bricks/StandardPresets.json"))).toBe(false);
-    expect(existsSync(scad(root, "com/machineblocks/scad/bricks/StandardPresets.scad"))).toBe(false);
+    expect(existsSync(scad(root, "com/machineblocks/bml/bricks/StandardPresets.json"))).toBe(false);
+    expect(existsSync(scad(root, "com/machineblocks/bml/bricks/StandardPresets.scad"))).toBe(false);
     const json = JSON.parse(readFileSync(jsonPath, "utf8")) as {
       fileFormatVersion: string;
       parameterSets: Record<string, Record<string, string>>;
@@ -255,22 +245,10 @@ describe("machineblocks compile", () => {
     expect(result.code).toBe(1);
     expect(result.lines.join("\n")).toContain("MB_TARGET_COLLISION");
     expect(result.lines.join("\n")).toContain("Standard.json");
-    expect(existsSync(scad(root, "com/machineblocks/scad/bricks/Standard.json"))).toBe(false);
+    expect(existsSync(scad(root, "com/machineblocks/bml/bricks/Standard.json"))).toBe(false);
   });
 
-  it("stops before writing when two blocks share a target", () => {
-    const root = project();
-    writeBlock(root, "com.example.bml.scad.Brick");
-    writeBlock(root, "com.example.scad.bml.Brick");
-
-    const result = execute(["compile", "com.example.**"], root);
-
-    expect(result.code).toBe(1);
-    expect(result.lines.join("\n")).toContain("MB_TARGET_COLLISION");
-    expect(existsSync(scad(root, "com/example/scad/scad/Brick.scad"))).toBe(false);
-  });
-
-  it("maps independent bml trees in one selector", () => {
+  it("keeps independent package trees in one selector", () => {
     const root = project();
     writeBlock(root, "com.alpha.demo.bml.Brick");
     writeBlock(root, "org.beta.demo.bml.Wheel");
@@ -278,8 +256,8 @@ describe("machineblocks compile", () => {
     const result = execute(["compile", "*.*.demo.bml.*"], root);
 
     expect(result.code).toBe(0);
-    expect(existsSync(scad(root, "com/alpha/demo/scad/Brick.scad"))).toBe(true);
-    expect(existsSync(scad(root, "org/beta/demo/scad/Wheel.scad"))).toBe(true);
+    expect(existsSync(scad(root, "com/alpha/demo/bml/Brick.scad"))).toBe(true);
+    expect(existsSync(scad(root, "org/beta/demo/bml/Wheel.scad"))).toBe(true);
   });
 
   it("skips documentation and fails when no block remains", () => {
@@ -289,8 +267,8 @@ describe("machineblocks compile", () => {
 
     const compiled = execute(["compile", "com.example.bml.**"], root);
     expect(compiled.code).toBe(0);
-    expect(existsSync(scad(root, "com/example/scad/bricks/Brick.scad"))).toBe(true);
-    expect(existsSync(scad(root, "com/example/scad/bricks/Notes.scad"))).toBe(false);
+    expect(existsSync(scad(root, "com/example/bml/bricks/Brick.scad"))).toBe(true);
+    expect(existsSync(scad(root, "com/example/bml/bricks/Notes.scad"))).toBe(false);
 
     const notesOnly = project();
     writeNotes(notesOnly, "com.example.bml.bricks.Notes");
@@ -299,16 +277,62 @@ describe("machineblocks compile", () => {
     expect(empty.lines.join("\n")).toContain("MB_SELECTOR_EMPTY");
   });
 
-  it("writes nothing when one selected block has no target", () => {
+  it("compiles packages with any number of bml segments under their FQN path", () => {
     const root = project();
+    writeBlock(root, "net.example.plain.Brick");
+    writeBlock(root, "net.bml.example.bml.Brick");
+
+    const result = execute(["compile", "net.**"], root);
+
+    expect(result.code).toBe(0);
+    const plain = readFileSync(scad(root, "net/example/plain/Brick.scad"), "utf8");
+    expect(plain).toContain("module mb__net__example__plain__Brick(");
+    expect(existsSync(scad(root, "net/bml/example/bml/Brick.scad"))).toBe(true);
+    expect(existsSync(join(root, "blocks/net/example/plain/Brick.scad"))).toBe(false);
+  });
+
+  it("writes to --out, else to blockml.targets outputDir, and never into the source folder", () => {
+    const configured = project({ target: { outputDir: "generated" } });
+    writeBlock(configured, "com.example.bml.Brick");
+    const byPackage = execute(["compile", "com.example.bml.Brick"], configured);
+    expect(byPackage.code).toBe(0);
+    expect(byPackage.lines).toEqual([`Wrote 2 file(s) to ${join(configured, "generated")}`]);
+    expect(existsSync(join(configured, "generated/com/example/bml/Brick.scad"))).toBe(true);
+    expect(existsSync(join(configured, "generated/com/example/bml/Brick.scad.map"))).toBe(true);
+
+    const byFlag = execute(["compile", "com.example.bml.Brick", "--out", "dist/scad"], configured);
+    expect(byFlag.code).toBe(0);
+    expect(existsSync(join(configured, "dist/scad/com/example/bml/Brick.scad"))).toBe(true);
+    expect(existsSync(join(configured, "scad"))).toBe(false);
+    expect(existsSync(join(configured, "blocks/com/example/bml/Brick.scad"))).toBe(false);
+
+    const missing = execute(["compile", "com.example.bml.Brick", "--out"], configured);
+    expect(missing.code).toBe(2);
+    expect(missing.lines[0]).toBe("--out requires a directory.");
+  });
+
+  it("resolves a relative mbLibPath from package.json against the project root", () => {
+    const root = project({ mbLibPath: "vendor/mb" });
     writeBlock(root, "com.example.bml.Brick");
-    writeBlock(root, "com.example.plain.Brick");
 
-    const result = execute(["compile", "com.example.**"], root);
+    const result = execute(["compile", "com.example.bml.Brick"], root);
 
-    expect(result.code).toBe(1);
-    expect(result.lines.join("\n")).toContain("MB_TARGET_PACKAGE_UNDETERMINED");
-    expect(existsSync(scad(root, "com/example/scad/Brick.scad"))).toBe(false);
+    expect(result.code).toBe(0);
+    expect(readFileSync(scad(root, "com/example/bml/Brick.scad"), "utf8")).toContain(
+      "use <../../../../vendor/mb/lib/block.scad>;",
+    );
+  });
+
+  it("ignores blockml.config.json", () => {
+    const root = project();
+    writeFileSync(join(root, "blockml.config.json"), JSON.stringify({ srcDir: "elsewhere", outDir: "nope" }));
+    writeBlock(root, "com.example.bml.Brick");
+
+    const result = execute(["compile", "com.example.bml.Brick"], root);
+
+    expect(result.code).toBe(0);
+    expect(existsSync(scad(root, "com/example/bml/Brick.scad"))).toBe(true);
+    expect(existsSync(join(root, "nope"))).toBe(false);
   });
 
   it("validates a project without registering a write", () => {
@@ -318,7 +342,7 @@ describe("machineblocks compile", () => {
     const result = execute(["validate"], root);
 
     expect(result.code).toBe(0);
-    expect(existsSync(scad(root, "com/example/scad/Brick.scad"))).toBe(false);
+    expect(existsSync(scad(root, "com/example/bml/Brick.scad"))).toBe(false);
   });
 });
 
@@ -337,6 +361,7 @@ describe("machineblocks init", () => {
     expect(dependencyNames.indexOf("@machineblocks/core")).toBe(dependencyNames.indexOf("@blockml/core") + 1);
     expect(pkg.devDependencies?.["@blockml/cli"]).toBeDefined();
     expect(pkg.devDependencies?.["@machineblocks/cli"]).toBe(cliRange());
+    expect(pkg.devDependencies?.["@machineblocks/render-target"]).toBe(renderTargetRange());
     const library = readFileSync(join(root, "blocks/com/example/bml/Library.bml"), "utf8");
     expect(library).toContain("org.blockml.bml");
     expect(library).toContain('xmlns:mb="com.machineblocks.bml"');
@@ -359,6 +384,7 @@ describe("machineblocks init", () => {
     expect(again.code).toBe(0);
     expect(again.lines.join("\n")).toContain("Skipped existing @machineblocks/cli");
     expect(again.lines.join("\n")).toContain("Skipped existing @machineblocks/core");
+    expect(again.lines.join("\n")).toContain("Skipped existing @machineblocks/render-target");
     expect(again.lines.join("\n")).toContain("Skipped existing com.machineblocks.bml.Library");
     expect(again.lines.join("\n")).toContain("Skipped existing blocks/com/example/bml/DefaultConfigSet.bml");
     expect(readFileSync(join(root, "blocks/com/example/bml/Library.bml"), "utf8")).toBe(library);
@@ -444,13 +470,13 @@ describe("machineblocks init", () => {
     expect(existsSync(join(root, "blocks"))).toBe(false);
   });
 
-  it("warns when the package FQN has no bml segment", () => {
+  it("accepts a package FQN without a bml segment and does not warn", () => {
     const root = emptyDir();
 
     const result = execute(["init", "com.example.models"], root);
 
     expect(result.code).toBe(0);
-    expect(result.lines.join("\n")).toContain("no bml segment");
+    expect(result.lines.join("\n")).not.toContain("bml segment");
     expect(readFileSync(join(root, "blocks/com/example/models/Library.bml"), "utf8")).toContain("<mb:Library");
   });
 
@@ -469,7 +495,8 @@ describe("machineblocks init", () => {
       "Use `machineblocks` for `validate`, `compile`, `init`, and `update`. Use `blockml` for model discovery, inspection, transformations, and other generic operations.",
     );
     expect(agents).toContain("## Validation and Compilation");
-    expect(agents).toContain("Do not use `blockml compile` for MachineBlocks SCAD generation");
+    expect(agents).toContain("`npx blockml compile machineblocks-v3-scad <file>` writes the same files for one block.");
+    expect(agents).not.toContain("Do not use `blockml compile`");
     expect(agents.indexOf("# MachineBlocks CLI")).toBeGreaterThan(agents.indexOf("# Tools"));
     expect(agents.indexOf("# Rules")).toBeGreaterThan(agents.indexOf("# MachineBlocks CLI"));
     expect(result.lines.join("\n")).toContain("Created AGENTS.md");
@@ -587,6 +614,7 @@ describe("machineblocks update", () => {
     expect(pkg.dependencies?.["@machineblocks/core"]).toBe(coreRange());
     expect(pkg.devDependencies?.["@blockml/cli"]).toBe(blockmlCliRange());
     expect(pkg.devDependencies?.["@machineblocks/cli"]).toBe(cliRange());
+    expect(pkg.devDependencies?.["@machineblocks/render-target"]).toBe(renderTargetRange());
     expect(result.lines.join("\n")).toContain(`Updated devDependencies.@machineblocks/cli from ^0.0.1 to ${cliRange()}`);
     expect(result.lines.join("\n")).toContain("Next: npm install");
     expect(existsSync(join(root, "node_modules"))).toBe(false);
@@ -607,6 +635,7 @@ describe("machineblocks update", () => {
     expect(pkg.devDependencies?.["@blockml/cli"]).toBe(blockmlCliRange());
     expect(pkg.devDependencies?.["@machineblocks/cli"]).toBe(cliRange());
     expect(result.lines.join("\n")).toContain(`Added devDependencies.@machineblocks/cli ${cliRange()}`);
+    expect(result.lines.join("\n")).toContain(`Added devDependencies.@machineblocks/render-target ${renderTargetRange()}`);
     expect(result.lines.join("\n")).toContain(`Added dependencies.@machineblocks/core ${coreRange()}`);
   });
 
@@ -632,7 +661,11 @@ describe("machineblocks update", () => {
   it("leaves a specifier that contains a colon", () => {
     const root = blockmlProject({
       dependencies: { "@blockml/core": blockmlCoreRange(), "@machineblocks/core": "workspace:*" },
-      devDependencies: { "@blockml/cli": blockmlCliRange(), "@machineblocks/cli": cliRange() },
+      devDependencies: {
+        "@blockml/cli": blockmlCliRange(),
+        "@machineblocks/cli": cliRange(),
+        "@machineblocks/render-target": renderTargetRange(),
+      },
     });
 
     const result = execute(["update", "--no-install"], root);
@@ -646,7 +679,11 @@ describe("machineblocks update", () => {
   it("leaves package.json byte for byte when the ranges already match", () => {
     const root = blockmlProject({
       dependencies: { "@blockml/core": blockmlCoreRange(), "@machineblocks/core": coreRange() },
-      devDependencies: { "@blockml/cli": blockmlCliRange(), "@machineblocks/cli": cliRange() },
+      devDependencies: {
+        "@blockml/cli": blockmlCliRange(),
+        "@machineblocks/cli": cliRange(),
+        "@machineblocks/render-target": renderTargetRange(),
+      },
     });
     const before = readFileSync(join(root, "package.json"), "utf8");
 
@@ -730,6 +767,10 @@ function coreRange(): string {
   return hostPackage().dependencies?.["@machineblocks/core"] ?? "";
 }
 
+function renderTargetRange(): string {
+  return hostPackage().dependencies?.["@machineblocks/render-target"] ?? "";
+}
+
 function blockmlCliRange(): string {
   return hostPackage().dependencies?.["@blockml/cli"] ?? "";
 }
@@ -774,23 +815,26 @@ function readPackage(root: string): PackageJson {
   return JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as PackageJson;
 }
 
-function project(options: { name?: string; mbLibPath?: string; coreLib?: boolean } = {}): string {
+function project(
+  options: { name?: string; mbLibPath?: string; coreLib?: boolean; target?: Record<string, unknown> } = {},
+): string {
   const root = mkdtempSync(join(tmpdir(), "mb-cli-"));
   directories.push(root);
   const core = require.resolve("@blockml/core/blocks/org/blockml/bml/Library.bml");
   const machineblocks = require.resolve("@machineblocks/core/blocks/com/machineblocks/bml/Library.bml");
   const mbLibPath = "mbLibPath" in options ? options.mbLibPath : "/mb";
+  const target = { ...(mbLibPath ? { mbLibPath } : {}), ...options.target };
   writeFileSync(
     join(root, "package.json"),
-    `${JSON.stringify({ name: options.name ?? "fixture", type: "module" })}\n`,
-  );
-  writeFileSync(
-    join(root, "blockml.config.json"),
     `${JSON.stringify(
       {
-        srcDir: "blocks",
-        libraries: [core, machineblocks],
-        ...(mbLibPath ? { targetOptions: { "machineblocks-v3-scad": { mbLibPath } } } : {}),
+        name: options.name ?? "fixture",
+        type: "module",
+        blockml: {
+          srcDir: "blocks",
+          extraLibraries: [core, machineblocks],
+          ...(Object.keys(target).length > 0 ? { targets: { "machineblocks-v3-scad": target } } : {}),
+        },
       },
       null,
       2,
@@ -926,5 +970,5 @@ function writeType(root: string, fqn: string, baseType: string, documentation: b
 }
 
 function scad(root: string, path: string): string {
-  return join(root, "blocks", path);
+  return join(root, "scad", path);
 }

@@ -10,7 +10,7 @@ import {
   scadOutputPath,
   serializeLiteral,
 } from "@machineblocks/render-target";
-import { SHOP_OPTIONS, shopDocument } from "./shop-fixture.js";
+import { SHOP_OPTIONS, shopDocument, OUT, at } from "./shop-fixture.js";
 
 const LIB = SHOP_OPTIONS;
 
@@ -36,7 +36,7 @@ const FIXTURE = `<?xml version="1.0"?>
 `;
 
 function document(source: string, filePath: string): BomDocument {
-  const parsed = parse(source, { filePath });
+  const parsed = parse(source, { filePath: at(filePath) });
   if (!parsed.document) {
     throw new Error(parsed.diagnostics.map((diagnostic) => diagnostic.message).join("\n"));
   }
@@ -54,8 +54,8 @@ function render(source: string, filePath: string, targetOptions: unknown = LIB, 
     typeRegistry: registry,
     targetName: "machineblocks-v3-scad",
     scopeKind: "document",
-    sourceFilePath: filePath,
-    outputBasePath: "/out",
+    sourceFilePath: at(filePath),
+    outputBasePath: OUT,
   });
   const target = new MachineBlocksRenderTarget(new BlockRenderEngine());
   return target.render({ scope: { kind: "document" }, targetOptions }, createRenderContext(session));
@@ -64,10 +64,10 @@ function render(source: string, filePath: string, targetOptions: unknown = LIB, 
 describe("MachineBlocksRenderTarget leaf slice", () => {
   it("names Standard without rendering it", () => {
     expect(scadModuleName("com.machineblocks.bml.bricks.Standard")).toBe(
-      "mb__com__machineblocks__scad__bricks__Standard",
+      "mb__com__machineblocks__bml__bricks__Standard",
     );
     expect(scadOutputPath("com.machineblocks.bml.bricks.Standard")).toBe(
-      "com/machineblocks/scad/bricks/Standard.scad",
+      "com/machineblocks/bml/bricks/Standard.scad",
     );
   });
 
@@ -76,7 +76,7 @@ describe("MachineBlocksRenderTarget leaf slice", () => {
 
     expect(result.diagnostics ?? []).toEqual([]);
     const file = result.files[0];
-    expect(file?.path).toBe("com/machineblocks/scad/bricks/Fixture.scad");
+    expect(file?.path).toBe("com/machineblocks/bml/bricks/Fixture.scad");
     expect(file?.content).toBe(`/**
  * MachineBlocks.com Block File
  *
@@ -87,8 +87,8 @@ describe("MachineBlocksRenderTarget leaf slice", () => {
  */
 
 /* Imports */
-use <../../../../../mb/lib/block.scad>;
-use <../../../example/scad/config/Shop.scad>;
+use <../../../../../../mb/lib/block.scad>;
+use <../../../example/bml/config/Shop.scad>;
 
 /* Customization */
 /* [Config] */
@@ -99,10 +99,10 @@ studs = true;
 grilleCount = 5;
 
 /* [Hidden] */
-hlp_config = mb__com__example__scad__config__Shop__func__config(configProfile);
+hlp_config = mb__com__example__bml__config__Shop__func__config(configProfile);
 
 /* Main Module Call */
-mb__com__machineblocks__scad__bricks__Fixture(
+mb__com__machineblocks__bml__bricks__Fixture(
     config = hlp_config,
     settings = [
         ["studs", studs],
@@ -111,7 +111,7 @@ mb__com__machineblocks__scad__bricks__Fixture(
 );
 
 /* Main Module Definition */
-module mb__com__machineblocks__scad__bricks__Fixture(config = undef, settings = undef) {
+module mb__com__machineblocks__bml__bricks__Fixture(config = undef, settings = undef) {
     studs = mb_param(config, settings, "studs", true);
     grilleCount = mb_param(config, settings, "grilleCount", 5);
     size = mb_param_size(config, settings);
@@ -135,9 +135,14 @@ module mb__com__machineblocks__scad__bricks__Fixture(config = undef, settings = 
 /* Optional Helper Modules */
 /* Optional Global Functions */
 `);
-    const map = JSON.parse((file as { sourceMap?: string }).sourceMap ?? "{}") as { version?: number; sources?: string[] };
+    expect(result.files.map((entry) => entry.path)).toEqual([
+      "com/machineblocks/bml/bricks/Fixture.scad",
+      "com/machineblocks/bml/bricks/Fixture.scad.map",
+    ]);
+    expect(Object.keys(result.files[1] ?? {}).sort()).toEqual(["content", "path"]);
+    const map = JSON.parse(result.files[1]?.content ?? "{}") as { version?: number; sources?: string[] };
     expect(map.version).toBe(3);
-    expect(map.sources).toContain("fixture.bml");
+    expect(map.sources).toContain(at("fixture.bml"));
   });
 
   it("serializes string and SizeXYZ literals", () => {
@@ -156,9 +161,7 @@ module mb__com__machineblocks__scad__bricks__Fixture(config = undef, settings = 
   });
 
   it("rejects object settings without a file", () => {
-    const result = render(FIXTURE, "fixture.bml", {
-      "machineblocks-v3-scad": { mbLibPath: "/mb", settingsFormat: "object" },
-    });
+    const result = render(FIXTURE, "fixture.bml", { mbLibPath: "/mb", settingsFormat: "object" });
     expect(result.files).toEqual([]);
     expect(result.diagnostics?.map((diagnostic) => diagnostic.code)).toEqual([
       "BML_SETTINGS_FORMAT_UNSUPPORTED",
@@ -183,10 +186,10 @@ module mb__com__machineblocks__scad__bricks__Fixture(config = undef, settings = 
     expect(result.diagnostics ?? []).toEqual([]);
     const content = result.files[0]?.content ?? "";
     expect(content).toContain("gen_STEPS = [");
-    expect(content).toContain("module mb__com__example__scad__sets__Kit__Total(config = undef, settings = undef)");
-    expect(content).toContain("module mb__com__example__scad__sets__Kit__Print(config = undef, settings = undef)");
-    expect(content).toContain("module mb__com__example__scad__sets__Kit__Step(config = undef, settings = undef)");
-    expect(content).toContain("module mb__com__example__scad__sets__Kit__Instance(config = undef, settings = undef)");
+    expect(content).toContain("module mb__com__example__bml__sets__Kit__Total(config = undef, settings = undef)");
+    expect(content).toContain("module mb__com__example__bml__sets__Kit__Print(config = undef, settings = undef)");
+    expect(content).toContain("module mb__com__example__bml__sets__Kit__Step(config = undef, settings = undef)");
+    expect(content).toContain("module mb__com__example__bml__sets__Kit__Instance(config = undef, settings = undef)");
     expect(content).toContain("mb_parts_total_size(gen_STEPS)");
   });
 

@@ -25,17 +25,20 @@
     It depends on the engine and peers @machineblocks/core. The consuming
     project supplies that version. V1 processors cover
     com.machineblocks.bml.core.Block and com.machineblocks.bml.core.Set.
-    Mappings are declarative. The target is browser and Node compatible: no
-    Node-only APIs.
+    Mappings are declarative. The package.json blockml.target entry makes it
+    a regular BlockML target: blockml compile machineblocks-v3-scad discovers
+    it and gets the full result. SCAD generation is browser compatible;
+    project lookups (mbLibPath default, source folder, output checks) use Node.
 
     @machineblocks/cli depends on @blockml/cli and on the render target. It
-    registers machineblocks-v3-scad, applies MachineBlocks defaults (library
-    path, OpenSCAD path, output), and is the command MachineBlocks users run.
-    @blockml/cli stays domain-agnostic and does not register this target.
+    registers machineblocks-v3-scad and adds block selectors, batch runs, and
+    short flags. It holds no rendering rule; the target does. @blockml/cli
+    stays domain-agnostic and discovers the target from the project's
+    dependencies.
 
-    A content project holds BML sources and generated SCAD. init records
-    @machineblocks/core in its dependencies and @machineblocks/cli as a
-    devDependency. That install brings the render target and the engine.
+    A content project holds BML sources under blocks/ and generated SCAD
+    under scad/. init records @machineblocks/core in its dependencies and
+    @machineblocks/cli and @machineblocks/render-target as devDependencies. That install brings the render target and the engine.
     It does not need the blockml source repository.
 
     Delegate-only targets (for example a domain that only adds Block types)

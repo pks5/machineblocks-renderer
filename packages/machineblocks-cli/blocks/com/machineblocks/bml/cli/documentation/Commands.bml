@@ -14,10 +14,10 @@
     <![CDATA[
     Host commands:
     • validate — parser + semantic check; no SCAD target; no output files
-    • compile — render machineblocks-v3-scad for one type selector; writes under srcDir
+    • compile — render machineblocks-v3-scad for one type selector; writes under the output directory (default scad)
     • init — scaffold a BlockML project, record the MachineBlocks profile, and add a default ConfigSet
-    • update — point @machineblocks/cli, @machineblocks/core, @blockml/cli, and
-      @blockml/core at this host's versions
+    • update — point @machineblocks/cli, @machineblocks/render-target, @machineblocks/core,
+      @blockml/cli, and @blockml/core at this host's versions
 
     Not on this host (use blockml when that package is installed): watch, search,
     scan, inspect, graph, transform, new, agents-md, xsd toggle, thumbnail generation.
@@ -25,7 +25,9 @@
     Per-target matrix entry this host satisfies:
 
         machineblocks-v3-scad — document target; selected by type selector;
-        written under srcDir; registered by @machineblocks/cli, not by @blockml/cli.
+        written under the output directory (default scad). @blockml/cli
+        discovers it from @machineblocks/render-target; this host registers the
+        same factory and adds selectors and batch runs.
 
     Printed operator help: clidoc:Help (root) and each command documentation Printed help section.
     ]]>

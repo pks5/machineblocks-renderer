@@ -5,12 +5,12 @@ import { buildRenderSession, createRenderContext } from "@blockml/compiler";
 import type { BomDocument } from "@blockml/bom";
 import { BlockRenderEngine } from "@blockml/block-render-engine";
 import { MachineBlocksRenderTarget } from "@machineblocks/render-target";
-import { SHOP_OPTIONS, shopDocument } from "./shop-fixture.js";
+import { SHOP_OPTIONS, shopDocument, OUT, at } from "./shop-fixture.js";
 
 const LIB = SHOP_OPTIONS;
 
 function document(source: string, filePath: string): BomDocument {
-  const parsed = parse(source, { filePath });
+  const parsed = parse(source, { filePath: at(filePath) });
   if (!parsed.document) {
     throw new Error(parsed.diagnostics.map((diagnostic) => diagnostic.message).join("\n"));
   }
@@ -28,8 +28,8 @@ function render(source: string, filePath: string, extras: BomDocument[] = []) {
     typeRegistry: registry,
     targetName: "machineblocks-v3-scad",
     scopeKind: "document",
-    sourceFilePath: filePath,
-    outputBasePath: "/out",
+    sourceFilePath: at(filePath),
+    outputBasePath: OUT,
   });
   const target = new MachineBlocksRenderTarget(new BlockRenderEngine());
   return target.render({ scope: { kind: "document" }, targetOptions: LIB }, createRenderContext(session));
@@ -80,7 +80,7 @@ describe("composite, set, presets, source map", () => {
     );
     expect(result.diagnostics ?? []).toEqual([]);
     const content = result.files[0]?.content ?? "";
-    expect(content).toContain("module mb__com__machineblocks__scad__examples__Pair(config = undef, settings = undef)");
+    expect(content).toContain("module mb__com__machineblocks__bml__examples__Pair(config = undef, settings = undef)");
     expect(content).toContain("studs = mb_param_studs(config, settings, true);");
     expect(content).toContain('label = mb_param(config, settings, "label", "hi");');
     expect(content).toContain('["base", false]');
@@ -136,7 +136,7 @@ describe("composite, set, presets, source map", () => {
     expect(content).toContain('mb_param(config, settings, "mode", default="total")');
     expect(content).toContain('if (instanceId == "00002")');
     expect(content).toContain('else if (instanceId == "00001")');
-    expect(content).toContain(`mb__com__machineblocks__scad__bricks__Standard(
+    expect(content).toContain(`mb__com__machineblocks__bml__bricks__Standard(
         config = config,
         settings = [
             ["id", gen_blockId],
@@ -147,8 +147,9 @@ describe("composite, set, presets, source map", () => {
             ["assembly", assembly]
         ]
     );`);
-    expect(content).toContain("use <../../../machineblocks/scad/bricks/Standard.scad>;");
-    const map = JSON.parse((result.files[0] as { sourceMap?: string }).sourceMap ?? "{}") as { mappings?: string };
+    expect(content).toContain("use <../../../machineblocks/bml/bricks/Standard.scad>;");
+    expect(result.files[1]?.path).toBe(`${result.files[0]?.path}.map`);
+    const map = JSON.parse(result.files[1]?.content ?? "{}") as { mappings?: string };
     const lineCount = content.endsWith("\n") ? content.slice(0, -1).split("\n").length : content.split("\n").length;
     expect(map.mappings?.split(";").length).toBe(lineCount);
   });
@@ -179,7 +180,7 @@ describe("composite, set, presets, source map", () => {
       [document(STANDARD, "standard.bml")],
     );
     expect(result.diagnostics ?? []).toEqual([]);
-    expect(result.files[0]?.path).toBe("com/machineblocks/scad/bricks/Standard.json");
+    expect(result.files[0]?.path).toBe("com/machineblocks/bml/bricks/Standard.json");
     const json = JSON.parse(result.files[0]?.content ?? "{}") as {
       fileFormatVersion: string;
       parameterSets: Record<string, Record<string, string>>;
@@ -224,7 +225,7 @@ describe("composite, set, presets, source map", () => {
       [document(STANDARD, "standard.bml"), mid],
     );
     expect(result.diagnostics ?? []).toEqual([]);
-    expect(result.files[0]?.path).toBe("com/machineblocks/scad/bricks/Standard.json");
+    expect(result.files[0]?.path).toBe("com/machineblocks/bml/bricks/Standard.json");
   });
 
   it("rejects a BlockPresets catalog that leaves T open", () => {

@@ -8,51 +8,54 @@
     core:Documentation
   </baseType>
   <is>
-    MachineBlocks defaults and blockml.config.json fields this host reads
+    MachineBlocks defaults and the package.json blockml fields this host reads
   </is>
-  <documentation>
-    The host reads blockml.config.json from the project root, the same file
-    @blockml/cli reads. It understands the universal keys and these MachineBlocks
-    keys. The universal CLI documents the MachineBlocks keys as unread in its V1;
-    this host is the reader.
+  <documentation><![CDATA[
+    The host reads the project's package.json blockml object, the same object
+    @blockml/cli reads. blockml.config.json is not read.
 
-    Universal keys this host honours:
+    Project keys:
 
-    - srcDir — default blocks. Project BML sources, and the only compile output
-      root. Target FQNs are resolved to paths inside this directory. Compile
-      does not read outDir and does not accept --out.
-    - libraries — extra Library.bml seeds, appended to package.json blockml.library.
-    - targetOptions — opaque bag. Key machineblocks-v3-scad may carry
-      settingsFormat (pseudo-map or object). V1 emit is pseudo-map; object is
+    - blockml.srcDir — default blocks. Project BML sources. Never an output
+      root; nothing is written into it.
+    - blockml.extraLibraries — extra Library.bml seeds, appended to
+      blockml.library.
+
+    Target keys, under blockml.targets["machineblocks-v3-scad"]. They override
+    the target's own defaults key by key and reach the target flat, the same
+    way blockml compile passes them:
+
+    - outputDir — compile output directory, relative to the project root.
+      Default scad. The output mirrors the BML package structure. compile
+      --out overrides it for one run.
+    - mbLibPath — directory that holds lib/block.scad, used to compute the
+      relative use path to the SCAD library. A relative value resolves against
+      the project root. Default: the project root when package.json name is
+      @machineblocks/core and lib/block.scad is at that root. Otherwise the
+      installed @machineblocks/core package root.
+    - configSet — ConfigSet FQN for geometry blocks and sets. compile
+      --config-set overrides it for one run. Without it the target searches the
+      project source folder and then @machineblocks/core.
+    - settingsFormat — pseudo-map or object. V1 emit is pseudo-map; object is
       rejected with a diagnostic until the SCAD library accepts it.
-    - defaultTarget — this host treats machineblocks-v3-scad as the default even
-      when the key is omitted. If the key is set to another name, the host
-      reports that this command only compiles the SCAD target.
 
-    MachineBlocks keys:
+    Example:
 
-    - mbLibPath — root used to compute relative use paths to the SCAD library
-      (lib/block.scad, a core ConfigSet under blocks/, service .scad files).
-      Default: the project root when package.json name is @machineblocks/core
-      and lib/block.scad is at that root. Otherwise the installed
-      @machineblocks/core package root.
-    - openscadPath — OpenSCAD executable for later thumbnail or preview commands.
-      Not required for compile.
-    - thumbsDir — output directory for later thumbnail generation.
-    - bmlExtensions — extra filename suffixes treated as BML. Default .bml.
+        "blockml": {
+          "library": "./blocks/com/acme/bml/Library.bml",
+          "targets": {
+            "machineblocks-v3-scad": { "outputDir": "scad", "mbLibPath": "../machineblocks" }
+          }
+        }
 
-    The ConfigSet used by a geometry compile is not a config-file key. compile
-    takes --config-set. When that flag is omitted, the host searches srcDir and
-    then the @machineblocks/core blocks folder.
+    A dependency that ships generated SCAD for other projects declares its
+    own outputDir the same way. Other projects resolve use paths into that
+    package's root plus that outputDir, default scad.
 
-    targets[] on the universal CLI defaults to ["blockdoc"] and must not be
-    required for this host. The host registers machineblocks-v3-scad itself.
-    Unknown toolchain target names are not an error here; they are ignored
-    because this command does not bootstrap them.
-
-    bom-cli.config.json renaming is not part of this package.
-
-  </documentation>
+    The project lists @machineblocks/render-target directly (init pins it) so
+    that blockml compile machineblocks-v3-scad discovers the target, and lists
+    @machineblocks/core in dependencies so its library loads into the registry.
+  ]]></documentation>
   <references>
     <see type="clidoc:TargetBootstrap" relation="ReadNext" />
   </references>

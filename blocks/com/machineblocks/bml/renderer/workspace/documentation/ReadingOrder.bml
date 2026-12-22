@@ -28,8 +28,8 @@
     Domain shapes, NativeBlock parameters, and the SCAD runtime API stay in
     @machineblocks/core. Start at com.machineblocks.bml.README and
     com.machineblocks.bml.documentation.scad.ScadRenderTarget. Example pairs
-    are com.machineblocks.bml.examples.* and the matching files under
-    blocks/com/machineblocks/scad/ in that package.
+    are com.machineblocks.bml.examples.* and the matching generated files
+    under scad/com/machineblocks/bml/examples/ in that package.
 
   </documentation>
   <references>

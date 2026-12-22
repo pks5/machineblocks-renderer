@@ -17,7 +17,7 @@
       Standard SCAD block module.
     - com.machineblocks.bml.core.BlockPresets — ScadBlockPresetsProcessor
       Customizer JSON for a closed BlockPresets(T). The file is the
-      manifestation of T with extension .json.
+      FQN path of T with extension .json.
     - com.machineblocks.bml.core.Set — ScadSetProcessor
       STEPS-based set with view submodules.
     - com.machineblocks.bml.core.ConfigSet — ScadConfigSetProcessor
@@ -40,7 +40,7 @@
 
     ScadBlockProcessor emits a leaf or a composite module.
     ScadBlockPresetsProcessor emits { fileFormatVersion: "1", parameterSets }
-    at the manifestation of T. An open T returns files: [] and diagnostic
+    at the FQN path of T. An open T returns files: [] and diagnostic
     BML_PRESET_TARGET_OPEN.
     ScadSetProcessor emits a SCAD file with a STEPS array and four view
     submodules. ScadConfigSetProcessor emits mb__…__func__config and one

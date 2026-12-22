@@ -2,11 +2,18 @@ import { parse } from "@blockml/parser";
 import type { BomDocument } from "@blockml/bom";
 
 export const SHOP_FQN = "com.example.bml.config.Shop";
-export const SHOP_PATH = "/out/com/example/bml/config/Shop.bml";
+/** Project layout without a package.json: sources under blocks, output under scad. */
+export const SRC = "/project/blocks";
+export const OUT = "/project/scad";
 
-export const SHOP_OPTIONS = {
-  "machineblocks-v3-scad": { mbLibPath: "/mb", configSet: SHOP_FQN },
-};
+export const SHOP_PATH = `${SRC}/com/example/bml/config/Shop.bml`;
+
+export const SHOP_OPTIONS = { mbLibPath: "/mb", configSet: SHOP_FQN };
+
+/** Roots a bare fixture file name in the project source folder. */
+export function at(filePath: string): string {
+  return filePath.startsWith("/") ? filePath : `${SRC}/${filePath}`;
+}
 
 export const SHOP_SOURCE = `<?xml version="1.0"?>
 <config:Shop xmlns="http://blockml.org/bml"

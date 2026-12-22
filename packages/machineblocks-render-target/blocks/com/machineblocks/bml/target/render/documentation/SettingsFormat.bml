@@ -65,7 +65,7 @@
           settingsFormat?: "pseudo-map" | "object"
         }
 
-    Wired from CompileOptions / targetOptions.machineblocks-v3-scad.
+    Wired from the flat target option settingsFormat.
     V1 rejects object with diagnostic BML_SETTINGS_FORMAT_UNSUPPORTED and
     writes no file while the SCAD library cannot read it.
 

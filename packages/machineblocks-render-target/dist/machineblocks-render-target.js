@@ -1,8 +1,11 @@
+import { needsConfigSet, requireConfigSet, resolveConfigSet } from "./config-set.js";
 import { selectProcessor } from "./dispatch.js";
-import { MB_LIB_PATH_MISSING, NO_TARGET, RENDER_DOCUMENT_NOT_FOUND, SETTINGS_FORMAT_UNSUPPORTED, errorOutput, } from "./diagnostics.js";
-import { isMappingFailure, mapManifestation, mappingFromPackages, pathForManifestation } from "./naming.js";
+import { MB_LIB_PATH_MESSAGE, MB_LIB_PATH_MISSING, NO_TARGET, RENDER_DOCUMENT_NOT_FOUND, SETTINGS_FORMAT_UNSUPPORTED, errorOutput, } from "./diagnostics.js";
+import { pathForManifestation } from "./naming.js";
 import { readTargetOptions } from "./options.js";
+import { checkOutputPath } from "./output-checks.js";
 import { ScadBlockPresetsProcessor, ScadBlockProcessor, ScadConfigSetProcessor, ScadSetProcessor } from "./processors.js";
+import { resolveMbLibPath, sourceRootFor } from "./project.js";
 import { TARGET_NAME } from "./version.js";
 export class MachineBlocksRenderTarget {
     name = TARGET_NAME;
@@ -10,7 +13,7 @@ export class MachineBlocksRenderTarget {
     engine;
     processors;
     delegates = [];
-    options = { current: {}, mapping: { kind: "automatic" } };
+    options = { current: {} };
     constructor(engine) {
         this.engine = engine;
         this.processors = [
@@ -25,32 +28,47 @@ export class MachineBlocksRenderTarget {
         if (options.settingsFormat !== undefined && options.settingsFormat !== "pseudo-map") {
             return errorOutput(SETTINGS_FORMAT_UNSUPPORTED, `settingsFormat ${options.settingsFormat} is not emitted in this slice.`, sourceOf(ctx));
         }
-        if (!options.mbLibPath) {
-            return errorOutput(MB_LIB_PATH_MISSING, "targetOptions.machineblocks-v3-scad.mbLibPath is required.", sourceOf(ctx));
+        const mbLibPath = resolveMbLibPath(options.mbLibPath, ctx.session.rootDir);
+        if (!mbLibPath) {
+            return errorOutput(MB_LIB_PATH_MISSING, MB_LIB_PATH_MESSAGE, sourceOf(ctx));
         }
-        const document = findDocument(ctx.session.typeRegistry, ctx.session.sourceFilePath);
+        const registry = ctx.session.typeRegistry;
+        const document = findDocument(registry, ctx.session.sourceFilePath);
         if (!document) {
             return errorOutput(RENDER_DOCUMENT_NOT_FOUND, `No document for ${ctx.session.sourceFilePath}.`, sourceOf(ctx));
         }
-        const processor = selectProcessor(document.block, ctx.session.typeRegistry, this);
+        const processor = selectProcessor(document.block, registry, this);
         if (!processor) {
             return errorOutput(NO_TARGET, `No processor for ${document.block.type}.`, document.block.source ?? sourceOf(ctx));
         }
-        const mapping = mappingFromPackages(options.sourcePackage, options.targetPackage);
-        if (isMappingFailure(mapping)) {
-            return errorOutput(mapping.code, mapping.message, document.block.source ?? sourceOf(ctx));
+        const sourceRoot = sourceRootFor(document.source.filePath, document.block.type);
+        let configSet;
+        if (needsConfigSet(document.block, registry)) {
+            const resolved = options.configSet !== undefined
+                ? requireConfigSet(registry, options.configSet)
+                : resolveConfigSet(registry, sourceRoot ?? "");
+            if (!resolved.ok) {
+                return errorOutput(resolved.code, resolved.message, document.block.source ?? sourceOf(ctx));
+            }
+            configSet = resolved.fqn;
         }
-        const manifested = mapManifestation(document.block.type, mapping, "selected");
-        if (!manifested.ok) {
-            return errorOutput(manifested.code, manifested.message, document.block.source ?? sourceOf(ctx));
-        }
-        this.options.current = options;
-        this.options.mapping = mapping;
+        this.options.current = {
+            mbLibPath,
+            ...(configSet === undefined ? {} : { configSet }),
+            ...(sourceRoot === undefined ? {} : { sourceRoot }),
+        };
         const blockContext = ctx.child({
             blockFqn: document.block.type,
-            outputRelativePath: pathForManifestation(manifested.fqn, "scad"),
+            outputRelativePath: pathForManifestation(document.block.type, "scad"),
         });
-        return processor.process(document.block, this.engine, blockContext);
+        const output = processor.process(document.block, this.engine, blockContext);
+        for (const file of output.files) {
+            const checked = checkOutputPath(ctx.session.outputBasePath, file.path);
+            if (!checked.ok) {
+                return errorOutput(checked.code, checked.message, document.block.source ?? sourceOf(ctx));
+            }
+        }
+        return output;
     }
 }
 function findDocument(registry, sourceFilePath) {

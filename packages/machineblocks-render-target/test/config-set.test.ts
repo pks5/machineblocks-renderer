@@ -5,10 +5,10 @@ import { buildRenderSession, createRenderContext } from "@blockml/compiler";
 import type { BomDocument } from "@blockml/bom";
 import { BlockRenderEngine } from "@blockml/block-render-engine";
 import { MachineBlocksRenderTarget, resolveConfigSet } from "@machineblocks/render-target";
-import { SHOP_OPTIONS, SHOP_PATH, SHOP_SOURCE, shopDocument } from "./shop-fixture.js";
+import { SHOP_OPTIONS, SHOP_PATH, SHOP_SOURCE, shopDocument, OUT, at } from "./shop-fixture.js";
 
 function document(source: string, filePath: string): BomDocument {
-  const parsed = parse(source, { filePath });
+  const parsed = parse(source, { filePath: at(filePath) });
   if (!parsed.document) {
     throw new Error(parsed.diagnostics.map((diagnostic) => diagnostic.message).join("\n"));
   }
@@ -26,8 +26,8 @@ function render(source: string, filePath: string, extras: BomDocument[] = [], ta
     typeRegistry: registry,
     targetName: "machineblocks-v3-scad",
     scopeKind: "document",
-    sourceFilePath: filePath,
-    outputBasePath: "/out",
+    sourceFilePath: at(filePath),
+    outputBasePath: OUT,
   });
   const target = new MachineBlocksRenderTarget(new BlockRenderEngine());
   return target.render({ scope: { kind: "document" }, targetOptions }, createRenderContext(session));
@@ -68,37 +68,35 @@ const LEAF = `<?xml version="1.0"?>
 
 describe("ConfigSet", () => {
   it("emits one function per profile and falls back to the first", () => {
-    const result = render(SHOP_SOURCE, SHOP_PATH, [], { "machineblocks-v3-scad": { mbLibPath: "/mb" } });
+    const result = render(SHOP_SOURCE, SHOP_PATH, [], { mbLibPath: "/mb" });
     expect(result.diagnostics ?? []).toEqual([]);
     const content = result.files[0]?.content ?? "";
-    expect(content).toContain("function mb__com__example__scad__config__Shop__func__config(profile) =");
-    expect(content).toContain('profile == "draft" ? mb__com__example__scad__config__Shop__func__draft()');
-    expect(content).toContain('profile == "final" ? mb__com__example__scad__config__Shop__func__final()');
-    expect(content).toContain(": mb__com__example__scad__config__Shop__func__draft();");
-    expect(content).toContain('function mb__com__example__scad__config__Shop__func__draft() = [\n    ["printerLayerHeight", 0.1]\n];');
+    expect(content).toContain("function mb__com__example__bml__config__Shop__func__config(profile) =");
+    expect(content).toContain('profile == "draft" ? mb__com__example__bml__config__Shop__func__draft()');
+    expect(content).toContain('profile == "final" ? mb__com__example__bml__config__Shop__func__final()');
+    expect(content).toContain(": mb__com__example__bml__config__Shop__func__draft();");
+    expect(content).toContain('function mb__com__example__bml__config__Shop__func__draft() = [\n    ["printerLayerHeight", 0.1]\n];');
     expect(content).not.toContain("configProfile");
     expect(content).not.toContain("use <");
   });
 
   it("builds the customizer dropdown from the selected set", () => {
     const mill = "com.example.bml.config.Mill";
-    const result = render(LEAF, "plate.bml", [document(configSet("Mill", "com.example.bml.config", '<mbcore:ConfigProfile bml:id="coarse" name="Coarse" printerLayerHeight="0.3" />'), "/out/com/example/bml/config/Mill.bml")], {
-      "machineblocks-v3-scad": { mbLibPath: "/mb", configSet: mill },
-    });
+    const result = render(LEAF, "plate.bml", [document(configSet("Mill", "com.example.bml.config", '<mbcore:ConfigProfile bml:id="coarse" name="Coarse" printerLayerHeight="0.3" />'), "/project/blocks/com/example/bml/config/Mill.bml")], { mbLibPath: "/mb", configSet: mill });
     expect(result.diagnostics ?? []).toEqual([]);
     const content = result.files[0]?.content ?? "";
     expect(content).toContain('configProfile = "coarse"; // [coarse:Coarse]');
-    expect(content).toContain("mb__com__example__scad__config__Mill__func__config(configProfile);");
-    expect(content).toContain("use <../../../example/scad/config/Mill.scad>;");
+    expect(content).toContain("mb__com__example__bml__config__Mill__func__config(configProfile);");
+    expect(content).toContain("use <../../../example/bml/config/Mill.scad>;");
     expect(content).not.toContain("draft:Draft");
   });
 
   it("reports a profile without a name", () => {
     const result = render(
       configSet("Bare", "com.example.bml.config", '<mbcore:ConfigProfile bml:id="only" printerLayerHeight="0.1" />'),
-      "/out/com/example/bml/config/Bare.bml",
+      "/project/blocks/com/example/bml/config/Bare.bml",
       [],
-      { "machineblocks-v3-scad": { mbLibPath: "/mb" } },
+      { mbLibPath: "/mb" },
     );
     expect(result.files).toEqual([]);
     expect(result.diagnostics?.map((diagnostic) => diagnostic.code)).toEqual(["MB_CONFIG_PROFILE_INCOMPLETE"]);

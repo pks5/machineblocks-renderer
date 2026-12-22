@@ -46,28 +46,24 @@ function parseCompile(args) {
         return { command: "help", topic: "compile" };
     }
     let selector;
-    let sourcePackage;
-    let targetPackage;
     let configSet;
+    let out;
     for (let index = 0; index < args.length; index += 1) {
         const arg = args[index];
         if (arg === undefined) {
             continue;
         }
-        if (arg === "--source-package" || arg === "--target-package" || arg === "--config-set") {
+        if (arg === "--config-set" || arg === "--out") {
             const value = args[index + 1];
             if (value === undefined || value.startsWith("--")) {
-                const noun = arg === "--config-set" ? "ConfigSet FQN" : "package FQN";
+                const noun = arg === "--config-set" ? "ConfigSet FQN" : "directory";
                 return { command: "usage", message: `${arg} requires a ${noun}.`, topic: "compile" };
             }
-            if (arg === "--source-package") {
-                sourcePackage = value;
-            }
-            else if (arg === "--target-package") {
-                targetPackage = value;
+            if (arg === "--config-set") {
+                configSet = value;
             }
             else {
-                configSet = value;
+                out = value;
             }
             index += 1;
             continue;
@@ -84,14 +80,11 @@ function parseCompile(args) {
         return { command: "usage", message: "compile requires a source selector.", topic: "compile" };
     }
     const parsed = { command: "compile", selector };
-    if (sourcePackage !== undefined) {
-        parsed.sourcePackage = sourcePackage;
-    }
-    if (targetPackage !== undefined) {
-        parsed.targetPackage = targetPackage;
-    }
     if (configSet !== undefined) {
         parsed.configSet = configSet;
+    }
+    if (out !== undefined) {
+        parsed.out = out;
     }
     return parsed;
 }
@@ -153,14 +146,5 @@ function parseUpdate(args) {
         return { command: "usage", message: `Unexpected argument: ${arg}`, topic: "update" };
     }
     return { command: "update", noInstall };
-}
-/** A final .* or .** segment denotes a package. An exact type FQN does not. */
-export function sourcePackageFromSelector(selector) {
-    const parts = selector.split(".");
-    const last = parts[parts.length - 1];
-    if ((last !== "*" && last !== "**") || parts.length < 2) {
-        return undefined;
-    }
-    return parts.slice(0, -1).join(".");
 }
 //# sourceMappingURL=args.js.map
