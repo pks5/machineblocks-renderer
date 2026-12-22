@@ -17,10 +17,12 @@
     discovery. Before compile it registers the same factory directly:
 
         import { registerTarget } from "@blockml/compiler";
-        import { BlockRenderEngine } from "@blockml/block-render-engine";
-        import { MachineBlocksRenderTarget } from "@machineblocks/render-target";
+        import createRenderTarget from "@machineblocks/render-target";
 
-        registerTarget(new MachineBlocksRenderTarget(new BlockRenderEngine()));
+        registerTarget(createRenderTarget());
+
+    The factory wires the target to @blockml/block-render-engine. The host
+    does not depend on the engine package itself.
 
     The target name property is the string machineblocks-v3-scad.
     Registration is idempotent for the process.

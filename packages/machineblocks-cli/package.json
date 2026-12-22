@@ -30,7 +30,6 @@
     "test": "vitest run --root ../.. packages/machineblocks-cli/test"
   },
   "dependencies": {
-    "@blockml/block-render-engine": "^0.3.1",
     "@blockml/builder": "^0.9.21",
     "@blockml/cli": "^0.9.21",
     "@blockml/compiler": "^0.9.21",
