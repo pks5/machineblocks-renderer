@@ -139,6 +139,59 @@ describe("ConfigSet", () => {
       fqn: "com.example.bml.config.First",
     });
   });
+
+  it("emits an empty function for a profile with no extra properties", () => {
+    const result = render(
+      configSet("Bare", "com.example.bml.config", '<mbcore:ConfigProfile bml:id="only" name="Only" />'),
+      "/project/blocks/com/example/bml/config/Bare.bml",
+      [],
+      { mbLibPath: "/mb" },
+    );
+    expect(result.diagnostics ?? []).toEqual([]);
+    expect(result.files[0]?.content ?? "").toContain("function mb__com__example__bml__config__Bare__func__only() = [];");
+  });
+
+  it("reports a missing id, a duplicate id, and an empty set", () => {
+    const missing = render(
+      configSet("Bare", "com.example.bml.config", '<mbcore:ConfigProfile name="Only" printerLayerHeight="0.1" />'),
+      "/project/blocks/com/example/bml/config/Bare.bml",
+      [],
+      { mbLibPath: "/mb" },
+    );
+    expect(missing.files).toEqual([]);
+    expect(missing.diagnostics?.map((diagnostic) => diagnostic.code)).toEqual(["MB_CONFIG_PROFILE_INCOMPLETE"]);
+
+    const duplicate = render(
+      configSet(
+        "Bare",
+        "com.example.bml.config",
+        '<mbcore:ConfigProfile bml:id="only" name="A" /><mbcore:ConfigProfile bml:id="only" name="B" />',
+      ),
+      "/project/blocks/com/example/bml/config/Bare.bml",
+      [],
+      { mbLibPath: "/mb" },
+    );
+    expect(duplicate.files).toEqual([]);
+    expect(duplicate.diagnostics?.map((diagnostic) => diagnostic.code)).toEqual(["MB_CONFIG_PROFILE_INCOMPLETE"]);
+
+    const empty = render(
+      configSet("Bare", "com.example.bml.config", ""),
+      "/project/blocks/com/example/bml/config/Bare.bml",
+      [],
+      { mbLibPath: "/mb" },
+    );
+    expect(empty.files).toEqual([]);
+    expect(empty.diagnostics?.map((diagnostic) => diagnostic.code)).toEqual(["MB_CONFIG_PROFILE_INCOMPLETE"]);
+  });
+
+  it("reports a missing ConfigSet when neither the project nor core provides one", () => {
+    const registry = new TypeRegistry();
+    expect(resolveConfigSet(registry, "/repo/blocks")).toEqual({
+      ok: false,
+      code: "MB_CONFIG_SET_MISSING",
+      message: "No concrete ConfigSet in the project or in @machineblocks/core.",
+    });
+  });
 });
 
 function abstractConfigSet(): string {

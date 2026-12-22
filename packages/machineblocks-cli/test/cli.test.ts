@@ -335,6 +335,29 @@ describe("machineblocks compile", () => {
     expect(existsSync(join(root, "nope"))).toBe(false);
   });
 
+  it("exits 1 when the project registry cannot be bootstrapped", () => {
+    const root = project();
+    writeFileSync(join(root, "blocks/Broken.bml"), "<not-xml");
+    const result = execute(["compile", "com.example.bml.Brick"], root);
+    expect(result.code).toBe(1);
+    expect(result.lines.join("\n").length).toBeGreaterThan(0);
+  });
+
+  it("exits 2 when compile runs outside a BlockML project", () => {
+    const root = emptyDir();
+    const result = execute(["compile", "com.example.bml.Brick"], root);
+    expect(result.code).toBe(2);
+    expect(result.lines[0]?.length).toBeGreaterThan(0);
+  });
+
+  it("rejects a selector scanTypes cannot parse", () => {
+    const root = project();
+    writeBlock(root, "com.example.bml.Brick");
+    const result = execute(["compile", "***"], root);
+    expect(result.code).toBe(2);
+    expect(existsSync(join(root, "scad"))).toBe(false);
+  });
+
   it("validates a project without registering a write", () => {
     const root = project();
     writeBlock(root, "com.example.bml.Brick");
@@ -468,6 +491,14 @@ describe("machineblocks init", () => {
     expect(result.code).toBe(2);
     expect(result.lines.join("\n")).toContain("Invalid package FQN");
     expect(existsSync(join(root, "blocks"))).toBe(false);
+  });
+
+  it("writes the library under --src", () => {
+    const root = emptyDir();
+    const result = execute(["init", "com.example.bml", "--src", "src", "--no-install"], root);
+    expect(result.code).toBe(0);
+    expect(existsSync(join(root, "src/com/example/bml/Library.bml"))).toBe(true);
+    expect(existsSync(join(root, "src/com/example/bml/DefaultConfigSet.bml"))).toBe(true);
   });
 
   it("accepts a package FQN without a bml segment and does not warn", () => {

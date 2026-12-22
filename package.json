@@ -18,12 +18,14 @@
     "@blockml/cli": "^0.9.21",
     "@machineblocks/cli": "workspace:*",
     "@machineblocks/render-target": "workspace:*",
+    "@vitest/coverage-v8": "^3.2.7",
     "typescript": "^5.7.3",
     "vitest": "^3.0.5"
   },
   "scripts": {
     "build": "npm run build -w @blockml/block-render-engine && npm run build -w @machineblocks/render-target && npm run build -w @machineblocks/cli",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "validate": "blockml validate",
     "search:index": "blockml search index",
     "vbump:major": "node scripts/vbump.mjs major",

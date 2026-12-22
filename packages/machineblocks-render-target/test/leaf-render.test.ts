@@ -201,4 +201,21 @@ module mb__com__machineblocks__bml__bricks__Fixture(config = undef, settings = u
     expect(result.files).toEqual([]);
     expect(result.diagnostics?.map((diagnostic) => diagnostic.code)).toEqual(["BML_NO_TARGET"]);
   });
+
+  it("reports a missing render document", () => {
+    const registry = new TypeRegistry();
+    registry.register(shopDocument());
+    registry.register(document(FIXTURE, "fixture.bml"));
+    const session = buildRenderSession({
+      typeRegistry: registry,
+      targetName: "machineblocks-v3-scad",
+      scopeKind: "document",
+      sourceFilePath: at("missing.bml"),
+      outputBasePath: OUT,
+    });
+    const target = new MachineBlocksRenderTarget(new BlockRenderEngine());
+    const result = target.render({ scope: { kind: "document" }, targetOptions: LIB }, createRenderContext(session));
+    expect(result.files).toEqual([]);
+    expect(result.diagnostics?.map((diagnostic) => diagnostic.code)).toEqual(["BML_RENDER_DOCUMENT_NOT_FOUND"]);
+  });
 });

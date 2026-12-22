@@ -7,8 +7,8 @@ This workspace authors three publishable BML libraries:
 | Package | Role |
 |---|---|
 | **[@blockml/block-render-engine](packages/block-render-engine)** | CompilerEngine so one render target can mix compile, template, and copy strategies. Formerly maker-engine. |
-| **[@machineblocks/render-target](packages/machineblocks-render-target)** | BlockML compiler target. Registry name `machineblocks-v3-scad`. Renders `.bml` to MachineBlocks V3 `.scad` against [@machineblocks/core](https://www.npmjs.com/package/@machineblocks/core). |
-| **[@machineblocks/cli](packages/machineblocks-cli)** | Thin host over the BlockML compiler. MachineBlocks defaults and the SCAD target, for users who want BML rendered to SCAD without the universal CLI. |
+| **[@machineblocks/render-target](packages/machineblocks-render-target)** | Regular BlockML compiler target `machineblocks-v3-scad`, discovered by `blockml compile`. Renders `.bml` to MachineBlocks V3 `.scad` against [@machineblocks/core](https://www.npmjs.com/package/@machineblocks/core). |
+| **[@machineblocks/cli](packages/machineblocks-cli)** | Convenience layer over the target: block selectors, batch runs, short flags. Writes the same files as `blockml compile machineblocks-v3-scad`. |
 
 BML is the source of truth. The domain library and the SCAD runtime stay in `@machineblocks/core`. The BlockML toolchain stays in `@blockml/*`.
 
@@ -44,48 +44,48 @@ npx blockml validate
 | `npm run validate` | `blockml validate` |
 | `npm run search:index` | `blockml search index` |
 
-`npx blockml` is the toolchain CLI used to check these libraries. The MachineBlocks user commands are `machineblocks init <package-fqn>`, `machineblocks update`, and `machineblocks compile <source-selector>`. Compile writes selected blocks to SCAD under the configured `srcDir`. How to stand up that command in another Node project is the next section.
+`npx blockml` is the toolchain CLI used to check these libraries. The MachineBlocks user commands are `machineblocks init <package-fqn>`, `machineblocks update`, and `machineblocks compile <source-selector>`. Compile writes selected blocks to SCAD under the output directory, `scad` by default. How to stand up that command in another Node project is the next section.
 
-Toolchain: `@blockml/cli` ^0.9.14, with the other `@blockml/*` 0.9 packages at 0.9.14. `@blockml/core` ^1.4.5. Domain library: `@machineblocks/core` ^3.0.0-A4.
+Toolchain: `@blockml/cli` ^0.9.21, with the other `@blockml/*` 0.9 packages at ^0.9.21. `@blockml/core` ^1.4.6. Domain library: `@machineblocks/core` ^3.0.0-A10.
 
 ## Use the renderer in another project
 
-Node.js 20 or newer. One command turns a Node project into a BlockML project that can render `.bml` to MachineBlocks V3 `.scad` with `machineblocks`.
+Node.js 20 or newer. One command turns a Node project into a BlockML project that can render `.bml` to MachineBlocks V3 `.scad`, with `machineblocks compile` or with `blockml compile machineblocks-v3-scad`.
 
 `@machineblocks/cli`, `@machineblocks/render-target`, `@blockml/block-render-engine`, `@blockml/cli`, `@blockml/core`, and `@machineblocks/core` all come from npm.
 
 ### 1. Initialize with `machineblocks init`
 
-From the project directory. The package FQN is a dotted identifier, and the last segment is a package name (`Library` is reserved). Put a `bml` segment after the domain, as in `com.example.bml`. Compile replaces that segment with `scad` when it chooses the output package. A package FQN without that segment still initializes and prints a warning.
+From the project directory. The package FQN is a dotted package identifier, and the last segment is a package name (`Library` is reserved). Any package name works. Generated SCAD follows the package path unchanged under `scad/`.
 
 ```bash
 npx @machineblocks/cli init com.example.bml
 ```
 
-`init` calls the universal BlockML scaffold, then records the MachineBlocks profile. It writes or merges `package.json`: a `blockml.library` pointer, dependencies `@blockml/core` and `@machineblocks/core`, and devDependencies `@blockml/cli` and `@machineblocks/cli`. It writes `blocks/<package path>/Library.bml` depending on `org.blockml.bml.Library` and `com.machineblocks.bml.Library`, plus `README.bml`. `CLAUDE.md` is written when missing. Preflight runs before any write. A project that already has a `blockml` key in `package.json` keeps `AGENTS.md`, and generation overwrites it after `npm install`. Otherwise an existing `AGENTS.md` is renamed to `AGENTS.md.pre-blockml`. By default it then runs `npm install` and generates `AGENTS.md` the same way `blockml init` does. The profile is recorded before `npm install`. Existing BML files and `CLAUDE.md` stay in place. A second run adds only what is missing and regenerates `AGENTS.md`. `--src <dir>` changes the source directory (default `blocks`). `--no-install` skips `npm install` and `AGENTS.md` generation and does not skip preflight.
+`init` calls the universal BlockML scaffold, then records the MachineBlocks profile. It writes or merges `package.json`: a `blockml.library` pointer, dependencies `@blockml/core` and `@machineblocks/core`, and devDependencies `@blockml/cli`, `@machineblocks/cli`, and `@machineblocks/render-target`. It writes `blocks/<package path>/Library.bml` depending on `org.blockml.bml.Library` and `com.machineblocks.bml.Library`, plus `README.bml`, and `DefaultConfigSet.bml` with one empty `default` profile when that file is absent. `CLAUDE.md` is written when missing. Preflight runs before any write. A project that already has a `blockml` key in `package.json` keeps `AGENTS.md`, and generation overwrites it after `npm install`. Otherwise an existing `AGENTS.md` is renamed to `AGENTS.md.pre-blockml`. By default it then runs `npm install` and generates `AGENTS.md` the same way `blockml init` does. The profile is recorded before `npm install`. Existing BML files and `CLAUDE.md` stay in place. A second run adds only what is missing and regenerates `AGENTS.md`. `--src <dir>` changes the source directory (default `blocks`). `--no-install` skips `npm install` and `AGENTS.md` generation and does not skip preflight.
 
 | Package | Role |
 |---|---|
 | `@blockml/core` | Language library. Recorded as a dependency. |
 | `@blockml/cli` | The `blockml` command. Recorded as a devDependency. |
-| `@machineblocks/cli` | The `machineblocks` command. Recorded as a devDependency. It registers target `machineblocks-v3-scad`. |
+| `@machineblocks/cli` | The `machineblocks` command. Recorded as a devDependency. |
+| `@machineblocks/render-target` | Compiler target `machineblocks-v3-scad`. Recorded as a devDependency so that `blockml compile` discovers it. |
 | `@machineblocks/core` | Domain types and the SCAD runtime. Default `mbLibPath`. Recorded as a dependency, beside `@blockml/core`. The render target peers this package, so the project selects the installed version. |
-| `@blockml/block-render-engine` | Engine the SCAD target runs on. Installed with the CLI. |
-| `@machineblocks/render-target` | Compiler target `machineblocks-v3-scad`. Installed with the CLI. |
+| `@blockml/block-render-engine` | Engine the SCAD target runs on. Installed with the render target. |
 
-`@machineblocks/cli` depends on `@machineblocks/render-target` ^0.1.0, `@blockml/block-render-engine` ^0.1.0, and `@machineblocks/core` ^3.0.0-A4. `@machineblocks/render-target` peers `@machineblocks/core`. npm installs the engine and the target with the CLI. The project dependency selects the core version.
+`@machineblocks/cli` depends on `@machineblocks/render-target` ^0.3.1 and `@machineblocks/core` ^3.0.0-A10. `@machineblocks/render-target` depends on `@blockml/block-render-engine` ^0.3.1 and peers `@machineblocks/core`. The project dependency selects the core version.
 
-On a project that `blockml init` already created, `npx machineblocks init com.example.bml` adds the core dependency, the devDependency, and the library dependency. BML files and `CLAUDE.md` stay. `AGENTS.md` is regenerated. If `@machineblocks/cli` or `@machineblocks/core` is already listed under `dependencies`, that entry stays there.
+On a project that `blockml init` already created, `npx machineblocks init com.example.bml` adds the missing dependencies, the library dependency, and `DefaultConfigSet.bml` when absent. Other BML files and `CLAUDE.md` stay. `AGENTS.md` is regenerated. If `@machineblocks/cli`, `@machineblocks/render-target`, or `@machineblocks/core` is already listed, that entry stays where it is.
 
 ### Update an existing project
 
-`update` points the project at the versions of the CLI you invoke. It rewrites `@machineblocks/cli`, `@machineblocks/core`, `@blockml/cli`, and `@blockml/core` in `package.json`, then runs `npm install`. It does not change BML files, `AGENTS.md`, or `CLAUDE.md`.
+`update` points the project at the versions of the CLI you invoke. It rewrites `@machineblocks/cli`, `@machineblocks/render-target`, `@machineblocks/core`, `@blockml/cli`, and `@blockml/core` in `package.json`, then runs `npm install`. It does not change BML files, `AGENTS.md`, or `CLAUDE.md`.
 
 ```bash
 npx @machineblocks/cli update
 ```
 
-`@machineblocks/cli` becomes the caret range of that CLI. The other three become the ranges that CLI depends on. An entry that already lives in another dependency field is updated there. A specifier that contains `:` (`workspace:`, `file:`, `npm:`, git, http) stays as authored. `--no-install` skips `npm install`. A directory whose `package.json` has no `blockml` key exits 2 and writes nothing.
+`@machineblocks/cli` becomes the caret range of that CLI. The other four become the ranges that CLI depends on. A missing `@machineblocks/cli`, `@machineblocks/render-target`, or `@blockml/cli` is added in devDependencies, a missing `@machineblocks/core` or `@blockml/core` in dependencies. An entry that already lives in another dependency field is updated there. A specifier that contains `:` (`workspace:`, `file:`, `npm:`, git, http) stays as authored. `--no-install` skips `npm install`. A directory whose `package.json` has no `blockml` key exits 2 and writes nothing.
 
 Check the project:
 
@@ -96,7 +96,7 @@ npx machineblocks --help
 
 ### 2. Use `machineblocks`
 
-`validate` checks the project. `compile` renders selected Block and Set types to `.scad` under `srcDir` (default `blocks`), plus preset JSON and a sibling `.map` when the target attaches a source map.
+`validate` checks the project. `compile` renders selected Block and Set types to `.scad` under the output directory (default `scad`), each with a sibling `.map` source map, plus preset JSON for `BlockPresets` catalogs. Nothing is written into the source folder.
 
 ```bash
 npx machineblocks validate
@@ -104,24 +104,22 @@ npx machineblocks validate blocks/com/example/bml/bricks/MyBrick.bml
 npx machineblocks validate --all
 
 npx machineblocks compile com.example.bml.bricks.MyBrick
-npx machineblocks compile com.example.bml.*
-npx machineblocks compile com.example.bml.**
+npx machineblocks compile "com.example.bml.*"
+npx machineblocks compile "com.example.bml.**"
+npx machineblocks compile "com.example.bml.**" --out build/scad
 ```
 
-The selector is one BlockML type selector: an exact FQN, a package selector ending in `.*`, or a recursive selector ending in `.**`. With a `bml` segment, compile writes the `scad` counterpart in the same tree. `com.example.bml.bricks.MyBrick` becomes `blocks/com/example/scad/bricks/MyBrick.scad`.
+The selector is one BlockML type selector: an exact FQN, a package selector ending in `.*`, or a recursive selector ending in `.**`. Quote selectors with `*` so the shell does not expand them. The output path is the definition FQN unchanged: `com.example.bml.bricks.MyBrick` becomes `scad/com/example/bml/bricks/MyBrick.scad`, with module `mb__com__example__bml__bricks__MyBrick`.
 
-A source package with no single `bml` segment needs an explicit package root. A package selector supplies the source root. An exact block FQN needs `--source-package` as well. `--target-package` is a package FQN.
+`compile` is a convenience layer over the target. For one block, the generic BlockML command writes the same files:
 
 ```bash
-npx machineblocks compile com.example.models.** \
-  --target-package com.example.scad
-
-npx machineblocks compile com.example.models.bricks.MyBrick \
-  --source-package com.example.models \
-  --target-package com.example.scad
+npx blockml compile machineblocks-v3-scad blocks/com/example/bml/bricks/MyBrick.bml
 ```
 
-Exit 0 is success, 1 is diagnostics, 2 is usage or configuration. The message names the code (`MB_SELECTOR_EMPTY` when the selector matches no Block or Set, `MB_EMPTY_BLOCK` when a composite has nothing to render, `MB_SOURCE_PACKAGE_REQUIRED` when `--target-package` has no source root).
+Flags: `--config-set <FQN>` picks the ConfigSet for geometry blocks and sets. `--out <dir>` sets the output directory for one run, relative to the project root.
+
+Exit 0 is success, 1 is diagnostics, 2 is usage or configuration. One failure writes nothing. The message names the code, for example `MB_SELECTOR_EMPTY` when the selector matches no Block or Set, `MB_EMPTY_BLOCK` when a composite has nothing to render, `MB_TARGET_COLLISION` when two selected blocks share an output path, `MB_OUTPUT_ESCAPES_OUT` when a path leaves the output directory, and `BML_MB_LIB_PATH_MISSING` when no SCAD library is found.
 
 Search, inspect, graph, and `new` stay on `blockml`. A new block can use a MachineBlocks base type:
 
@@ -131,7 +129,28 @@ npx blockml new com.example.bml.bricks.MyBrick \
   --is "Example brick"
 ```
 
-`blockml.config.json` in the project root is optional. `srcDir` defaults to `blocks` and is the compile output root. `mbLibPath` defaults to the installed `@machineblocks/core` package. `openscadPath` is unused by `compile`.
+### Configuration
+
+Configuration lives in `package.json` under `blockml`. `blockml.config.json` is not read.
+
+- `blockml.srcDir`: project BML sources, default `blocks`. Never an output root.
+- `blockml.extraLibraries`: extra `Library.bml` seeds.
+- `blockml.targets["machineblocks-v3-scad"]`: target options, passed flat to the target by both CLIs.
+  - `outputDir`: output directory relative to the project root, default `scad`.
+  - `mbLibPath`: directory that holds `lib/block.scad`. A relative value resolves against the project root. Default: the project root when the project is `@machineblocks/core` itself, otherwise the installed `@machineblocks/core`.
+  - `configSet`: ConfigSet FQN. Without it, the target takes the first concrete ConfigSet in the project source folder, then in `@machineblocks/core`.
+  - `settingsFormat`: `pseudo-map` (default).
+
+```json
+"blockml": {
+  "library": "./blocks/com/example/bml/Library.bml",
+  "targets": {
+    "machineblocks-v3-scad": { "outputDir": "scad", "mbLibPath": "../machineblocks" }
+  }
+}
+```
+
+A dependency that ships generated SCAD declares its own `outputDir` the same way. `use` paths into that package resolve to its package root plus that `outputDir`, default `scad`.
 
 ## License
 

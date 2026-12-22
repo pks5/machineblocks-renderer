@@ -241,4 +241,72 @@ describe("composite, set, presets, source map", () => {
     expect(result.files).toEqual([]);
     expect(result.diagnostics?.map((diagnostic) => diagnostic.code)).toEqual(["BML_PRESET_TARGET_OPEN"]);
   });
+
+  it("reports a preset cycle", () => {
+    const result = render(
+      `<?xml version="1.0"?>
+<bricks:Catalog xmlns="http://blockml.org/bml"
+  xmlns:bml="org.blockml.bml.annotation.BmlAnnotation"
+  xmlns:mbcore="com.machineblocks.bml.core"
+  xmlns:bricks="com.machineblocks.bml.bricks">
+  <baseType>mbcore:BlockPresets(bricks:Standard)</baseType>
+  <is>Presets</is>
+  <aggregations>
+    <presets override="true">
+      <composition>
+        <bricks:Standard bml:id="a" name="A">
+          <basePresets>b</basePresets>
+        </bricks:Standard>
+        <bricks:Standard bml:id="b" name="B">
+          <basePresets>a</basePresets>
+        </bricks:Standard>
+      </composition>
+    </presets>
+  </aggregations>
+</bricks:Catalog>`,
+      "catalog.bml",
+      [document(STANDARD, "standard.bml")],
+    );
+    expect(result.files).toEqual([]);
+    expect(result.diagnostics?.map((diagnostic) => diagnostic.code)).toEqual(["BML_PRESET_CYCLE"]);
+  });
+
+  it("orders set steps and keeps authored colors", () => {
+    const result = render(
+      `<?xml version="1.0"?>
+<sets:Kit xmlns="http://blockml.org/bml"
+  xmlns:bml="org.blockml.bml.annotation.BmlAnnotation"
+  xmlns:sets="com.example.bml.sets"
+  xmlns:mbcore="com.machineblocks.bml.core"
+  xmlns:bricks="com.machineblocks.bml.bricks">
+  <baseType>mbcore:Set</baseType>
+  <is>A set</is>
+  <properties>
+    <baseColor type="org.blockml.bml.type.Text"><value>#111111</value></baseColor>
+    <highlightColor type="org.blockml.bml.type.Text"><value>#222222</value></highlightColor>
+  </properties>
+  <aggregations>
+    <_parts override="true">
+      <composition>
+        <bricks:Standard bml:id="south" direction="west" size="{x:4,y:4,z:9}" />
+        <bricks:Standard bml:id="north" direction="north" size="{x:16,y:16,z:1}" />
+      </composition>
+    </_parts>
+    <_steps>
+      <composition>
+        <mbcore:SetStep bml:id="s1" part="north" />
+        <mbcore:SetStep bml:id="s2" part="south" />
+      </composition>
+    </_steps>
+  </aggregations>
+</sets:Kit>`,
+      "kit.bml",
+    );
+    expect(result.diagnostics ?? []).toEqual([]);
+    const content = result.files[0]?.content ?? "";
+    const steps = content.slice(content.indexOf("gen_STEPS = ["), content.indexOf("];", content.indexOf("gen_STEPS = [")));
+    expect(steps.indexOf('["north"')).toBeLessThan(steps.indexOf('["south"'));
+    expect(content).toContain('baseColor = "#111111"');
+    expect(content).toContain('highlightColor = "#222222"');
+  });
 });
