@@ -452,6 +452,7 @@ describe("emit gaps", () => {
     );
     expect(result.diagnostics ?? []).toEqual([]);
     const content = result.files[0]?.content ?? "";
-    expect(content).toContain('gaps = [["y", 0, (size[2] - 1)], ["y", 1, size[2]]];');
+    expect(content).toContain('gaps = mb_param(config, settings, "gaps", [["y", 0, (size[2] - 1)], ["y", 1, size[2]]]);');
+    expect(content).not.toContain('["gaps", gaps]');
   });
 });

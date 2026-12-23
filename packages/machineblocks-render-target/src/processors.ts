@@ -130,7 +130,12 @@ export class ScadBlockProcessor implements BlockProcessor {
       return errorOutput(EMPTY_BLOCK, "A block with no children has nothing to render.", blockSource(block));
     }
     const only = parts.length === 1 ? parts[0] : undefined;
-    if (!hasDirectives(block) && only?.kind === "blockInstance" && only.instance.typeFqn === NATIVE_BLOCK_FQN) {
+    if (
+      !hasDirectives(block) &&
+      block.subBlocks.length === 0 &&
+      only?.kind === "blockInstance" &&
+      only.instance.typeFqn === NATIVE_BLOCK_FQN
+    ) {
       return renderLeafFile(
         block,
         context.outputRelativePath,

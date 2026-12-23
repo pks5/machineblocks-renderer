@@ -9,6 +9,7 @@ import type {
 } from "@blockml/bom";
 import type { RenderContext, RenderOutput } from "@blockml/compiler";
 import { parseExpression, resolveEffectiveMembers } from "@blockml/framework";
+import { beansIn, ScadFunctions, type BeanScope } from "./capabilities.js";
 import { loadConfigPrelude } from "./config-set.js";
 import { compositionChildren } from "./composition.js";
 import {
@@ -18,16 +19,31 @@ import {
   readCustomizerRules,
   type CustomizerProjection,
 } from "./customizer-rules.js";
-import { CUSTOMIZER_RULE_INVALID, DIRECTIVE_DEFERRED, FUNCTION_NO_RUNTIME, LEAF_VALUE_UNSUPPORTED, errorOutput } from "./diagnostics.js";
+import {
+  CHILD_TYPE_UNSUPPORTED,
+  CUSTOMIZER_RULE_INVALID,
+  DIRECTIVE_DEFERRED,
+  EMPTY_BLOCK,
+  FUNCTION_NO_RUNTIME,
+  LEAF_VALUE_UNSUPPORTED,
+  PROPERTY_CYCLE,
+  errorOutput,
+} from "./diagnostics.js";
+import { baseTypeChain } from "./dispatch.js";
 import { lowerExpression, propertyTypesOf, type LowerScope, type PropertyType } from "./lower.js";
 import { dirnamePosix, joinPosix, relativePosix } from "./paths.js";
 import { generatedLocal, hiddenCustomizer, moduleNameForManifestation } from "./naming.js";
+import { generatedFilePath } from "./project.js";
+import { orderByDependencies, referencedNames } from "./property-order.js";
 import { isIdentifier, serializeLiteral } from "./serialize.js";
 import { withSourceMap } from "./source-map.js";
-import { NATIVE_BLOCK_FQN, RENDER_TARGET_VERSION } from "./version.js";
+import { BLOCK_FQN, BLOCK_PRESETS_FQN, CONFIG_SET_FQN, NATIVE_BLOCK_FQN, RENDER_TARGET_VERSION, SET_FQN } from "./version.js";
 
 type Registry = RenderContext["session"]["typeRegistry"];
 type Source = { file: string; line: number; column: number };
+
+/** Wrapper settings read through mb_param_* when the block does not declare them. */
+const WRAPPER_GETTERS = ["size", "align", "offset", "direction", "alignChildren", "render"] as const;
 
 interface ChildSetting {
   parameter: string;
@@ -39,15 +55,33 @@ interface ReadyProperty {
   scad?: string;
   constant: boolean;
   native: boolean;
+  deps: ReadonlySet<string>;
   type?: TypeExpression | undefined;
 }
 
-interface EmitScope {
+/** State shared by every module written into one file. */
+interface FileScope {
   registry: Registry;
+  hostFile: string;
+  outputDir: string;
+  outputBasePath: string;
+  sourceRoot: string | undefined;
+  imports: string[];
+  functions: ScadFunctions;
+}
+
+interface EmitScope {
+  file: FileScope;
   block: BlockDefinition;
   properties: ReadonlyMap<string, PropertyType>;
   locals: ReadonlySet<string>;
+  beans: BeanScope;
   source: Source;
+}
+
+interface RenderedModule {
+  text: string;
+  ready: ReadyProperty[];
 }
 
 export function renderCompositeFile(
@@ -60,16 +94,6 @@ export function renderCompositeFile(
   configSet: string | undefined,
 ): RenderOutput {
   const source = block.source ?? { file: "", line: 1, column: 1 };
-  const template = partsTemplate(block);
-  const children = compositionChildren(block, "parts").flatMap((child) =>
-    child.kind === "blockInstance" ? [child.instance] : [],
-  );
-  const nativeNames = nativePropertyNames(registry);
-  const properties = block.members.filter((member): member is PropertyDefinition => member.kind === "property");
-  const ready = readyProperties(block, properties, nativeNames, registry, source);
-  if (isOutput(ready)) {
-    return ready;
-  }
   const rules = readCustomizerRules(registry);
   if (!rules.ok) {
     return errorOutput(CUSTOMIZER_RULE_INVALID, rules.message, source);
@@ -83,52 +107,35 @@ export function renderCompositeFile(
   if (!config.ok) {
     return config.output;
   }
-  const scope: EmitScope = {
+  const file: FileScope = {
     registry,
-    block,
-    properties: propertyTypesOf(properties),
-    locals: new Set(),
-    source,
+    hostFile: registry.get(block.type)?.source.filePath ?? source.file,
+    outputDir,
+    outputBasePath,
+    sourceRoot,
+    imports: [],
+    functions: new ScadFunctions(registry),
   };
-  const rendered = template
-    ? renderWrapped(template.directives ?? [], template.children, scope, "        ")
-    : "";
-  if (isOutput(rendered)) {
-    return rendered;
+  const beans = beansIn(block);
+  const main = renderModule(block, file, beans);
+  if (isOutput(main)) {
+    return main;
   }
-
-  const partRows: string[] = [];
-  let partsHaveSize = children.length > 0;
-  for (const child of children) {
-    const partId = literalText(child.id);
-    const sizeLiteral = child.memberValues.size;
-    if (partId && sizeLiteral?.kind === "literal" && serializeLiteral(sizeLiteral, { registry })) {
-      const direction = literalText(child.memberValues.direction) ?? "west";
-      const offset =
-        child.memberValues.offset?.kind === "literal"
-          ? serializeLiteral(child.memberValues.offset, { registry }) ?? "[0, 0, 0]"
-          : "[0, 0, 0]";
-      partRows.push(`    ["${partId}", ${serializeLiteral(sizeLiteral, { registry })}, "${direction}", ${offset}]`);
-    } else {
-      partsHaveSize = false;
-    }
+  const subModules = renderSubModules(block, file, beans);
+  if (isOutput(subModules)) {
+    return subModules;
   }
-  const declaresSize = properties.some((property) => property.name === "size");
-  const deriveSize = !declaresSize && partsHaveSize;
-  const partsLocal = generatedLocal("parts");
-  const partsLine = deriveSize
-    ? `    ${partsLocal} = [\n${partRows.join(",\n")}\n    ];\n    size = mb_parts_total_size(${partsLocal});\n`
-    : "";
-  const blockIdLocal = generatedLocal("blockId");
-  const assemblyLocal = generatedLocal("assembly");
-  const renderGroupsLocal = generatedLocal("renderGroups");
-  const passed = ready.filter((property) => property.scad !== undefined);
+  const functions = file.functions.render();
+  if (!functions.ok) {
+    return errorOutput(functions.code, functions.message, functions.source ?? source);
+  }
+  const passed = main.ready.filter((property) => property.scad !== undefined && property.constant);
+  const imports = [`use <${blockImport}>;`, config.prelude.useLine, ...file.imports].filter((line) => line.length > 0);
 
   const content = `${header(block, filename)}
 
 /* Imports */
-use <${blockImport}>;
-${config.prelude.useLine}
+${imports.join("\n")}
 
 /* Customization */
 ${[config.prelude.dropdown, customizerLines(passed, projections, registry)].filter((part) => part.length > 0).join("\n\n")}
@@ -143,10 +150,107 @@ ${moduleName}(
 );
 
 /* Main Module Definition */
-module ${moduleName}(config = undef, settings = undef) {
-${propertyGetters(ready)}
-    ${blockIdLocal} = mb_param_id(config, settings, "${block.type}");
-${fixedGetters(properties, deriveSize ? ["size"] : [])}
+${main.text}
+
+/* Optional Sub Modules */
+${subModules.map((text) => `${text}\n\n`).join("")}/* Optional Helper Modules */
+/* Optional Global Functions */
+${functions.text.length > 0 ? `${functions.text}\n` : ""}`;
+
+  return { files: withSourceMap(block, { path: outputRelativePath, content }) };
+}
+
+/** One typed module per renderable Sub-Block, depth first in declaration order. */
+function renderSubModules(block: BlockDefinition, file: FileScope, beans: BeanScope): string[] | RenderOutput {
+  const modules: string[] = [];
+  for (const sub of block.subBlocks) {
+    const subBeans = beansIn(sub, beans);
+    if (!sub.abstract && isGeometryBlock(sub, file.registry)) {
+      const rendered = renderModule(sub, file, subBeans);
+      if (isOutput(rendered)) {
+        return rendered;
+      }
+      modules.push(rendered.text);
+    }
+    const nested = renderSubModules(sub, file, subBeans);
+    if (isOutput(nested)) {
+      return nested;
+    }
+    modules.push(...nested);
+  }
+  return modules;
+}
+
+function renderModule(block: BlockDefinition, file: FileScope, beans: BeanScope): RenderedModule | RenderOutput {
+  const source = block.source ?? { file: file.hostFile, line: 1, column: 1 };
+  const template = partsTemplate(block);
+  const nodes = compositionChildren(block, "parts");
+  if (!template || nodes.length === 0) {
+    return errorOutput(EMPTY_BLOCK, `${block.type} has no children to render.`, source);
+  }
+  const children = nodes.flatMap((child) => (child.kind === "blockInstance" ? [child.instance] : []));
+  const properties = block.members.filter((member): member is PropertyDefinition => member.kind === "property");
+  const scope: EmitScope = {
+    file,
+    block,
+    properties: propertyTypesOf(properties),
+    locals: new Set(),
+    beans,
+    source,
+  };
+  const ready = readyProperties(properties, nativePropertyNames(file.registry), scope);
+  if (isOutput(ready)) {
+    return ready;
+  }
+  const rendered = renderWrapped(template.directives ?? [], template.children, scope, "        ");
+  if (isOutput(rendered)) {
+    return rendered;
+  }
+
+  const partRows: string[] = [];
+  let partsHaveSize = children.length > 0;
+  for (const child of children) {
+    const partId = literalText(child.id);
+    const sizeLiteral = child.memberValues.size;
+    if (partId && sizeLiteral?.kind === "literal" && serializeLiteral(sizeLiteral, { registry: file.registry })) {
+      const direction = literalText(child.memberValues.direction) ?? "west";
+      const offset =
+        child.memberValues.offset?.kind === "literal"
+          ? serializeLiteral(child.memberValues.offset, { registry: file.registry }) ?? "[0, 0, 0]"
+          : "[0, 0, 0]";
+      partRows.push(`    ["${partId}", ${serializeLiteral(sizeLiteral, { registry: file.registry })}, "${direction}", ${offset}]`);
+    } else {
+      partsHaveSize = false;
+    }
+  }
+  const declared = new Set(properties.map((property) => property.name));
+  const deriveSize = !declared.has("size") && partsHaveSize;
+  const partsLocal = generatedLocal("parts");
+  const partsLine = deriveSize
+    ? `    ${partsLocal} = [\n${partRows.join(",\n")}\n    ];\n    size = mb_parts_total_size(${partsLocal});\n`
+    : "";
+  const blockIdLocal = generatedLocal("blockId");
+  const assemblyLocal = generatedLocal("assembly");
+  const renderGroupsLocal = generatedLocal("renderGroups");
+  const getters = orderByDependencies([
+    ...ready.map((property) => ({ name: property.name, deps: property.deps, line: getterLine(property) })),
+    {
+      name: blockIdLocal,
+      deps: new Set<string>(),
+      line: `    ${blockIdLocal} = mb_param_id(config, settings, "${block.type}");`,
+    },
+    ...WRAPPER_GETTERS.filter((name) => !declared.has(name) && !(deriveSize && name === "size")).map((name) => ({
+      name,
+      deps: new Set<string>(),
+      line: `    ${name} = mb_param_${name}(config, settings);`,
+    })),
+  ]);
+  if (!getters.ok) {
+    return errorOutput(PROPERTY_CYCLE, `Properties of ${block.type} depend on each other: ${getters.cycle.join(", ")}.`, source);
+  }
+
+  const text = `module ${moduleNameForManifestation(block.type)}(config = undef, settings = undef) {
+${getters.items.map((item) => item.line).join("\n")}
 ${partsLine}    ${assemblyLocal} = mb_assembly(config, settings, size, direction);
     ${renderGroupsLocal} = mb_param_renderGroups(config, settings);
     mb_block(
@@ -158,19 +262,15 @@ ${partsLine}    ${assemblyLocal} = mb_assembly(config, settings, size, direction
             ["size", size],
             ["align", align],
             ["offset", offset],
-            ["direction", direction]
+            ["direction", direction],
+            ["alignChildren", alignChildren],
+            ["render", render]
         ]
     ) {
 ${rendered}
     }
-}
-
-/* Optional Sub Modules */
-/* Optional Helper Modules */
-/* Optional Global Functions */
-`;
-
-  return { files: withSourceMap(block, { path: outputRelativePath, content }) };
+}`;
+  return { text, ready };
 }
 
 function renderWrapped(
@@ -279,6 +379,10 @@ function renderInstance(instance: BlockInstance, scope: EmitScope, indent: strin
   if (!partId || !isIdentifier(partLocal)) {
     return errorOutput(LEAF_VALUE_UNSUPPORTED, "A composite child needs an identifier id.", instance.source ?? scope.source);
   }
+  const callee = instance.typeFqn === NATIVE_BLOCK_FQN ? "mb_block" : childModule(instance, scope);
+  if (isOutput(callee)) {
+    return callee;
+  }
   const groupLocal = generatedLocal(`group_${partId}`);
   const nsLocal = generatedLocal(`ns_${partId}`);
   const settings: ChildSetting[] = [
@@ -298,12 +402,67 @@ function renderInstance(instance: BlockInstance, scope: EmitScope, indent: strin
   return `${indent}${partLocal} = "${partId}";
 ${indent}${groupLocal} = ${partLocal};
 ${indent}${nsLocal} = ${partLocal};
-${indent}mb_block(
+${indent}${callee}(
 ${indent}    config = config,
 ${indent}    settings = [
 ${body}
 ${indent}    ]
 ${indent});`;
+}
+
+/** Module that renders a child whose type is not NativeBlock. Adds a use import for another file. */
+function childModule(instance: BlockInstance, scope: EmitScope): string | RenderOutput {
+  const { registry } = scope.file;
+  const where = instance.source ?? scope.source;
+  const document = registry.get(instance.typeFqn);
+  if (!document) {
+    return errorOutput(CHILD_TYPE_UNSUPPORTED, `Child type ${instance.typeFqn} is not in the type registry.`, where);
+  }
+  if (!isGeometryBlock(document.block, registry)) {
+    return errorOutput(
+      CHILD_TYPE_UNSUPPORTED,
+      `Child type ${instance.typeFqn} is not a ${BLOCK_FQN} and has no SCAD module.`,
+      where,
+    );
+  }
+  const filePath = document.source.filePath;
+  if (filePath && filePath !== scope.file.hostFile) {
+    const target = generatedFilePath(
+      { fqn: fileRootFqn(instance.typeFqn, filePath, registry), filePath },
+      "scad",
+      scope.file.outputBasePath,
+      scope.file.sourceRoot,
+    );
+    const line = `use <${relativePosix(scope.file.outputDir, target)}>;`;
+    if (!scope.file.imports.includes(line)) {
+      scope.file.imports.push(line);
+    }
+  }
+  return moduleNameForManifestation(instance.typeFqn);
+}
+
+/** The outermost definition in `filePath` that encloses `fqn`. Sub-Blocks live in that file. */
+function fileRootFqn(fqn: string, filePath: string, registry: Registry): string {
+  const segments = fqn.split(".");
+  let root = fqn;
+  for (let length = segments.length - 1; length > 0; length -= 1) {
+    const candidate = segments.slice(0, length).join(".");
+    if (registry.get(candidate)?.source.filePath !== filePath) {
+      break;
+    }
+    root = candidate;
+  }
+  return root;
+}
+
+function isGeometryBlock(block: BlockDefinition, registry: Registry): boolean {
+  const chain = baseTypeChain(block, registry);
+  return (
+    chain.includes(BLOCK_FQN) &&
+    !chain.includes(SET_FQN) &&
+    !chain.includes(CONFIG_SET_FQN) &&
+    !chain.includes(BLOCK_PRESETS_FQN)
+  );
 }
 
 function childExpression(
@@ -315,7 +474,7 @@ function childExpression(
 ): string | RenderOutput {
   const group = generatedLocal(`group_${partId}`);
   const namespace = generatedLocal(`ns_${partId}`);
-  const parameterType = propertyOn(instance.typeFqn, parameter, scope.registry);
+  const parameterType = propertyOn(instance.typeFqn, parameter, scope.file.registry);
   const lowered =
     member.kind === "expression"
       ? lowerExpression(member.raw, {
@@ -324,7 +483,7 @@ function childExpression(
           type: parameterType.type,
         })
       : member.kind === "literal"
-        ? lowerExpressionLiteral(member.value, parameterType, scope)
+        ? lowerExpressionLiteral(member.value, parameterType, scope.file.registry)
         : { ok: false as const, code: LEAF_VALUE_UNSUPPORTED, message: `Parameter ${parameter} is not a literal.` };
   if (!lowered.ok) {
     return errorOutput(lowered.code, lowered.message, ("source" in member ? member.source : undefined) ?? instance.source ?? scope.source);
@@ -347,21 +506,16 @@ function childExpression(
 function lowerExpressionLiteral(
   value: unknown,
   parameterType: PropertyType,
-  scope: EmitScope,
+  registry: Registry,
 ): { ok: true; scad: string; constant: boolean } | { ok: false; code: string; message: string } {
-  const outcome = serializeLiteralValue(value, parameterType, scope.registry);
-  if (!outcome) {
-    return { ok: false, code: LEAF_VALUE_UNSUPPORTED, message: "Parameter cannot be serialized." };
-  }
-  return { ok: true, scad: outcome, constant: true };
-}
-
-function serializeLiteralValue(value: unknown, parameterType: PropertyType, registry: Registry): string | undefined {
   const outcome = serializeLiteral(
     { kind: "literal", value, typeFqn: parameterType.typeFqn ?? "" },
     { registry, typeFqn: parameterType.typeFqn, type: parameterType.type },
   );
-  return outcome;
+  if (!outcome) {
+    return { ok: false, code: LEAF_VALUE_UNSUPPORTED, message: "Parameter cannot be serialized." };
+  }
+  return { ok: true, scad: outcome, constant: true };
 }
 
 function cutoutToken(
@@ -401,68 +555,46 @@ function propertyScad(block: BlockDefinition, name: string): string | undefined 
 }
 
 function readyProperties(
-  block: BlockDefinition,
   properties: readonly PropertyDefinition[],
   nativeNames: ReadonlySet<string>,
-  registry: Registry,
-  source: Source,
+  scope: EmitScope,
 ): ReadyProperty[] | RenderOutput {
-  const scope: LowerScope = {
-    registry,
-    properties: propertyTypesOf(properties),
-    locals: new Set(),
-  };
+  const base = lowerScope(scope);
   const ready: ReadyProperty[] = [];
   for (const property of properties) {
     const native = nativeNames.has(property.name);
     if (!property.value) {
-      ready.push({ name: property.name, constant: false, native, type: property.type });
+      ready.push({ name: property.name, constant: false, native, deps: new Set(), type: property.type });
       continue;
     }
     if (property.value.kind !== "literal" && property.value.kind !== "expression") {
-      return errorOutput(LEAF_VALUE_UNSUPPORTED, `Property ${property.name} cannot be serialized.`, property.source ?? source);
+      return errorOutput(LEAF_VALUE_UNSUPPORTED, `Property ${property.name} cannot be serialized.`, property.source ?? scope.source);
     }
+    const propertyType = { typeFqn: property.typeFqn || undefined, type: property.type };
     const lowered =
       property.value.kind === "expression"
-        ? lowerExpression(property.value.raw, { ...scope, typeFqn: property.typeFqn || undefined, type: property.type })
-        : lowerExpressionLiteral(property.value.value, { typeFqn: property.typeFqn || undefined, type: property.type }, {
-            registry,
-            block,
-            properties: scope.properties,
-            locals: new Set(),
-            source,
-          });
+        ? lowerExpression(property.value.raw, { ...base, ...propertyType })
+        : lowerExpressionLiteral(property.value.value, propertyType, scope.file.registry);
     if (!lowered.ok) {
       return errorOutput(
         lowered.code === FUNCTION_NO_RUNTIME ? FUNCTION_NO_RUNTIME : LEAF_VALUE_UNSUPPORTED,
         lowered.message,
-        ("source" in property.value ? property.value.source : undefined) ?? property.source ?? source,
+        ("source" in property.value ? property.value.source : undefined) ?? property.source ?? scope.source,
       );
     }
-    ready.push({ name: property.name, scad: lowered.scad, constant: lowered.constant, native, type: property.type });
+    const deps = !lowered.constant && property.value.kind === "expression" ? referencedNames(property.value.raw) : new Set<string>();
+    ready.push({ name: property.name, scad: lowered.scad, constant: lowered.constant, native, deps, type: property.type });
   }
   return ready;
 }
 
-function propertyGetters(properties: readonly ReadyProperty[]): string {
-  return properties
-    .map((property) => {
-      const fallback = property.constant && property.scad !== undefined ? `, ${property.scad}` : "";
-      if (property.native) {
-        return `    ${property.name} = mb_param_${property.name}(config, settings${fallback});`;
-      }
-      return `    ${property.name} = mb_param(config, settings, "${property.name}"${fallback});`;
-    })
-    .join("\n");
-}
-
-function fixedGetters(properties: readonly PropertyDefinition[], skip: readonly string[] = []): string {
-  const declared = new Set(properties.map((property) => property.name));
-  const skipped = new Set(skip);
-  return ["size", "align", "offset", "direction"]
-    .filter((name) => !declared.has(name) && !skipped.has(name))
-    .map((name) => `    ${name} = mb_param_${name}(config, settings);`)
-    .join("\n");
+/** A derived property is computed in the module; an instance setting still overrides it. */
+function getterLine(property: ReadyProperty): string {
+  const fallback = property.scad !== undefined ? `, ${property.scad}` : "";
+  if (property.native) {
+    return `    ${property.name} = mb_param_${property.name}(config, settings${fallback});`;
+  }
+  return `    ${property.name} = mb_param(config, settings, "${property.name}"${fallback});`;
 }
 
 function customizerLines(
@@ -517,9 +649,10 @@ function propertyOn(typeFqn: string, name: string, registry: Registry): Property
 
 function lowerScope(scope: EmitScope): LowerScope {
   return {
-    registry: scope.registry,
+    registry: scope.file.registry,
     properties: scope.properties,
     locals: scope.locals,
+    capabilities: (bean, capability) => scope.file.functions.resolve(scope.beans, bean, capability),
   };
 }
 

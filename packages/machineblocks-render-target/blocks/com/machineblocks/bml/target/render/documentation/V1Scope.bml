@@ -34,8 +34,10 @@
 
     isSubtypeOf walks the baseType chain in the BOM type registry.
 
-    Later processors (copy of built-in service files, capability implementation
-    transpilation) may be added. They are not required for V1 block and set emit.
+    ScadBlockProcessor writes OpenSCAD capability implementations used
+    through service beans as FQN-prefixed global functions (see
+    ExpressionRenderer). Later processors (copy of built-in service files)
+    may be added. They are not required for V1 block and set emit.
     The engine allows them to use a different strategy in the same target.
 
     ScadBlockProcessor emits a leaf or a composite module.

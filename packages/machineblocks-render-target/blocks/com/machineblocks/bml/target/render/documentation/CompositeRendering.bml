@@ -18,6 +18,18 @@
 
     1. Native parameters via mb_param_* getters.
     2. Custom parameters via mb_param.
+       A property whose value is a non-constant expression is derived. Its
+       getter carries that expression as fallback, so the module computes it
+       and an instance setting still overrides it. Getters are ordered by
+       dependency: a derived property follows every property it reads.
+       Otherwise declaration order is kept. A dependency cycle returns
+       files: [] and diagnostic MB_PROPERTY_CYCLE. A derived property is
+       not a customizer variable and is not passed by the main call.
+
+           numberOfSamples = mb_param(config, settings, "numberOfSamples", 5);
+           labelSize = mb_param(config, settings, "labelSize", 5);
+           size = mb_param_size(config, settings, [max(((2 * numberOfSamples) + 1), labelSize), 12, 2]);
+
     3. gen_assembly = mb_assembly(config, settings, size, direction)
        and gen_renderGroups = mb_param_renderGroups(config, settings).
        When every child has a literal size and the block does not declare
@@ -30,11 +42,55 @@
        mb_assembly call. gen_blockId, gen_assembly, gen_renderGroups, and
        gen_parts are generated locals from FqnNaming.
     4. Wrapper mb_block with id, base false, studs false, size, align, offset,
-       direction.
+       direction, alignChildren, render. Each of size, align, offset,
+       direction, alignChildren, and render the block does not declare is
+       read with mb_param_* first. alignChildren places the children inside
+       the wrapper. render lets a parent's render group switch the whole
+       module off.
     5. One child region per composition child: gen_part_ / gen_group_ /
-       gen_ns_ locals, then mb_block with id mb_block_id(...), render
+       gen_ns_ locals, then the child call with id mb_block_id(...), render
        mb_group_render(...), size
        expression, and assembly helpers from AssemblyPatterns.
+
+    Child calls:
+
+    - A NativeBlock child is mb_block(config, settings).
+    - Any other child calls the typed module of its type, named by
+      FqnNaming, with the same settings: id, render, offset, and the
+      properties set on the instance.
+    - The type must have com.machineblocks.bml.core.Block in its baseType
+      chain and must not be a Set, ConfigSet, or BlockPresets. Otherwise
+      the result is files: [] and diagnostic MB_CHILD_TYPE_UNSUPPORTED.
+    - A child type defined in another file adds a use import for the file of
+      that file's root definition (see Imports).
+
+          mb__com__machineblocks__bml__calibration__Calibrator__Base(
+              config = config,
+              settings = [
+                  ["id", mb_block_id(gen_blockId, gen_part_base_stud)],
+                  ["render", mb_group_render(gen_renderGroups, gen_group_base_stud)],
+                  ["offset", mb_assembly_offset([0, 0, 0], gen_assembly, gen_renderGroups, gen_group_base_stud)],
+                  ["label", "studDiaAdj"]
+              ]
+          );
+
+    Sub-Blocks:
+
+    Every concrete Sub-Block whose baseType chain qualifies as above is
+    written as its own typed module in the same file, under
+    "Optional Sub Modules", depth first in declaration order. The module
+    follows the same body order. A Sub-Block module with no children
+    returns files: [] and diagnostic MB_EMPTY_BLOCK. Other Sub-Blocks (for
+    example a core:Block that only carries capabilities) get no module.
+
+    Service beans:
+
+    A bml:bean in any composition of a block is visible in that block's
+    expressions. bml:scope="context" also makes it visible in the block's
+    Sub-Blocks, at any depth. @bean.capability(...) calls the OpenSCAD
+    implementation of that capability on the bean type or its nearest
+    ancestor. Each implementing block's OpenSCAD implementations are written
+    once under "Optional Global Functions" (see ExpressionRenderer).
 
     Wrapper decision:
 

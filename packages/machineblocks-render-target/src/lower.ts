@@ -3,14 +3,90 @@ import { parseExpression, type ExpressionNode, type TypeRegistry } from "@blockm
 import { FUNCTION_NO_RUNTIME, LEAF_VALUE_UNSUPPORTED } from "./diagnostics.js";
 import { isIdentifier, serializeTyped, type SerializeOptions } from "./serialize.js";
 
-const MATH: Record<string, string> = {
+/** #math capabilities with a native OpenSCAD function of the same arguments. */
+const NATIVE_MATH: Record<string, string> = {
   "#math.min": "min",
   "#math.max": "max",
   "#math.floor": "floor",
   "#math.ceil": "ceil",
   "#math.round": "round",
   "#math.abs": "abs",
+  "#math.pow": "pow",
+  "#math.sqrt": "sqrt",
 };
+
+/** OpenSCAD form of a #math call over already lowered arguments. Undefined when there is none. */
+export function scadMathCall(callee: string, args: readonly string[]): string | undefined {
+  const native = NATIVE_MATH[callee];
+  if (native) {
+    return `${native}(${args.join(", ")})`;
+  }
+  if (callee === "#math.round_n" && args.length === 2) {
+    const [x, n] = args as [string, string];
+    const factor = /^\d+$/.test(n.trim()) ? String(10 ** Number(n)) : `pow(10, ${n})`;
+    return `(round(${grouped(x)} * ${factor}) / ${factor})`;
+  }
+  if (callee === "#math.clamp" && args.length === 3) {
+    const [x, lo, hi] = args as [string, string, string];
+    return `min(max(${x}, ${lo}), ${hi})`;
+  }
+  return undefined;
+}
+
+function grouped(scad: string): string {
+  const text = scad.trim();
+  if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(text) || /^-?\d+(\.\d+)?$/.test(text) || enclosed(text)) {
+    return text;
+  }
+  return `(${text})`;
+}
+
+function enclosed(text: string): boolean {
+  if (!text.startsWith("(") || !text.endsWith(")")) {
+    return false;
+  }
+  let depth = 0;
+  for (let index = 0; index < text.length; index += 1) {
+    const char = text[index];
+    if (char === "(") {
+      depth += 1;
+    } else if (char === ")") {
+      depth -= 1;
+      if (depth === 0 && index < text.length - 1) {
+        return false;
+      }
+    }
+  }
+  return depth === 0;
+}
+
+function foldMath(callee: string, args: readonly number[]): number | undefined {
+  const [a = 0, b = 0, c = 0] = args;
+  switch (callee) {
+    case "#math.min":
+      return Math.min(a, b);
+    case "#math.max":
+      return Math.max(a, b);
+    case "#math.floor":
+      return Math.floor(a);
+    case "#math.ceil":
+      return Math.ceil(a);
+    case "#math.round":
+      return Math.round(a);
+    case "#math.abs":
+      return Math.abs(a);
+    case "#math.pow":
+      return Math.pow(a, b);
+    case "#math.sqrt":
+      return Math.sqrt(a);
+    case "#math.round_n":
+      return Math.round(a * Math.pow(10, b)) / Math.pow(10, b);
+    case "#math.clamp":
+      return Math.min(Math.max(a, b), c);
+    default:
+      return undefined;
+  }
+}
 
 const INDEX_FIELDS: Record<string, readonly string[]> = {
   "com.machineblocks.bml.type.AxisXY": ["x", "y"],
@@ -39,12 +115,19 @@ export interface PropertyType {
   type?: TypeExpression | undefined;
 }
 
+/** Maps @bean.capability to the OpenSCAD function that implements it. */
+export type CapabilityResolver = (
+  bean: string,
+  capability: string,
+) => { ok: true; functionName: string } | LowerError;
+
 export interface LowerScope {
   registry?: TypeRegistry | undefined;
   typeFqn?: string | undefined;
   type?: TypeExpression | undefined;
   properties: ReadonlyMap<string, PropertyType>;
   locals: ReadonlySet<string>;
+  capabilities?: CapabilityResolver | undefined;
 }
 
 export interface Lowered {
@@ -190,24 +273,34 @@ function lowerObject(entries: Record<string, ExpressionNode>, scope: LowerScope)
 }
 
 function lowerCall(callee: string, args: readonly ExpressionNode[], scope: LowerScope): Lowered | LowerError {
-  if (callee.startsWith("@") || callee.startsWith("#model") || callee.includes("@bean") || callee.startsWith("@model")) {
-    return { ok: false, code: FUNCTION_NO_RUNTIME, message: `${callee} has no OpenSCAD runtime.` };
+  const noRuntime: LowerError = { ok: false, code: FUNCTION_NO_RUNTIME, message: `${callee} has no OpenSCAD runtime.` };
+  if (callee.startsWith("#model") || callee.includes("@bean") || callee.startsWith("@model")) {
+    return noRuntime;
   }
-  const name = MATH[callee];
-  if (!name) {
-    return { ok: false, code: FUNCTION_NO_RUNTIME, message: `${callee} has no OpenSCAD runtime.` };
+  const bean = callee.startsWith("@") ? /^@([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)$/.exec(callee) : undefined;
+  if (callee.startsWith("@") && (!bean || !scope.capabilities)) {
+    return noRuntime;
   }
   const parts: string[] = [];
-  let constant = true;
   for (const arg of args) {
     const lowered = lowerNode(arg, untyped(scope));
     if (!lowered.ok) {
       return lowered;
     }
-    constant &&= lowered.constant;
     parts.push(lowered.scad);
   }
-  return { ok: true, scad: `${name}(${parts.join(", ")})`, constant: false };
+  if (bean && scope.capabilities) {
+    const resolved = scope.capabilities(bean[1] ?? "", bean[2] ?? "");
+    if (!resolved.ok) {
+      return resolved;
+    }
+    return { ok: true, scad: `${resolved.functionName}(${parts.join(", ")})`, constant: false };
+  }
+  const scad = scadMathCall(callee, parts);
+  if (!scad) {
+    return noRuntime;
+  }
+  return { ok: true, scad, constant: false };
 }
 
 function lowerProperty(path: string[], scope: LowerScope): Lowered | LowerError {
@@ -379,31 +472,11 @@ function tryFold(node: ExpressionNode): unknown {
       }
     }
     case "call": {
-      const name = MATH[node.callee];
-      if (!name) {
-        return undefined;
-      }
       const args = node.args.map((arg) => tryFold(arg));
       if (args.some((arg) => typeof arg !== "number")) {
         return undefined;
       }
-      const [a, b] = args as number[];
-      switch (name) {
-        case "min":
-          return Math.min(a ?? 0, b ?? 0);
-        case "max":
-          return Math.max(a ?? 0, b ?? 0);
-        case "floor":
-          return Math.floor(a ?? 0);
-        case "ceil":
-          return Math.ceil(a ?? 0);
-        case "round":
-          return Math.round(a ?? 0);
-        case "abs":
-          return Math.abs(a ?? 0);
-        default:
-          return undefined;
-      }
+      return foldMath(node.callee, args as number[]);
     }
     default:
       return undefined;

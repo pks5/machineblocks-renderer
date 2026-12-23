@@ -16,6 +16,14 @@ const FACE_MAP_XY = "com.machineblocks.bml.type.FaceMapXY";
 const FACE_MAP_XYZ = "com.machineblocks.bml.type.FaceMapXYZ";
 const WALL_GAP = "com.machineblocks.bml.type.WallGap";
 const SELECTIVE_GRID = "com.machineblocks.bml.type.SelectiveGrid";
+const NUMBER_TYPE = "org.blockml.bml.type.Number";
+const NUMBER_TYPES: ReadonlySet<string> = new Set([
+  NUMBER_TYPE,
+  "org.blockml.bml.type.Decimal",
+  "org.blockml.bml.type.Integer",
+  "org.blockml.bml.type.Float",
+]);
+const NUMERIC_TEXT = /^-?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/;
 
 const TRIPLE = ["x", "y", "z"] as const;
 const FACE4 = ["xNeg", "xPos", "yNeg", "yPos"] as const;
@@ -224,7 +232,26 @@ function writeString(
   if (fqn === COLOR_TYPE || isColor(fqn, registry)) {
     return { ok: true, scad: scadString(value) };
   }
+  if (isNumber(fqn, registry)) {
+    return NUMERIC_TEXT.test(value.trim())
+      ? { ok: true, scad: String(Number(value)) }
+      : { ok: false, message: `${value} is not a number.` };
+  }
   return { ok: true, scad: scadString(value) };
+}
+
+function isNumber(fqn: string | undefined, registry: TypeRegistry | undefined): boolean {
+  if (!fqn) {
+    return false;
+  }
+  if (NUMBER_TYPES.has(fqn)) {
+    return true;
+  }
+  const block = registry?.get(fqn)?.block;
+  if (!block || !registry) {
+    return false;
+  }
+  return collectBaseTypeChain(block, registry).some((entry) => entry.type === NUMBER_TYPE);
 }
 
 function writeStruct(

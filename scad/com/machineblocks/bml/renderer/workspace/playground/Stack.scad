@@ -36,6 +36,8 @@ module mb__com__machineblocks__bml__renderer__workspace__playground__Stack(confi
     align = mb_param_align(config, settings);
     offset = mb_param_offset(config, settings);
     direction = mb_param_direction(config, settings);
+    alignChildren = mb_param_alignChildren(config, settings);
+    render = mb_param_render(config, settings);
     gen_parts = [
     ["south", [4, 2, 1], "west", [0, 0, 0]],
     ["north", [4, 2, 1], "west", [0, 2, 0]]
@@ -52,7 +54,9 @@ module mb__com__machineblocks__bml__renderer__workspace__playground__Stack(confi
             ["size", size],
             ["align", align],
             ["offset", offset],
-            ["direction", direction]
+            ["direction", direction],
+            ["alignChildren", alignChildren],
+            ["render", render]
         ]
     ) {
         gen_part_south = "south";

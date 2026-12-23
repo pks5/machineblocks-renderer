@@ -43,8 +43,11 @@
     Composite blocks with real inner structure (Wall, Calibrator) still emit
     the wrapper module in CompositeRendering.
 
-    Exactly one NativeBlock child, and no bml:each, bml:if, or bml:with, uses
-    this module. A composition that carries those directives uses the composite
+    Exactly one NativeBlock child, no Sub-Blocks, and no bml:each, bml:if,
+    or bml:with, uses this module. A block with Sub-Blocks uses the
+    composite path so the Sub-Block modules are written into its file.
+    A derived property (non-constant expression) is computed in the module
+    and is not a customizer variable, the same as in CompositeRendering. A composition that carries those directives uses the composite
     path so the directives can expand. Zero children returns files: [] and
     diagnostic MB_EMPTY_BLOCK. Two or more children use the composite module.
     A parameter this target cannot lower returns files: [] and diagnostic

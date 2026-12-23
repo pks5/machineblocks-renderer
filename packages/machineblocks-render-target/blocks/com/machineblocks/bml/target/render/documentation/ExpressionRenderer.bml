@@ -43,18 +43,48 @@
     - items[i] on a collection -> items[i]
     - withVariable -> SCAD local from the bml:with scope
     - #math.min(a, b) / #math.max(a, b) -> min / max via the native map
+    - @bean.capability(args) -> FQN-prefixed OpenSCAD function (below)
 
     A list element keeps the element type. An enum member on a typed field
     resolves to the catalog token when a sibling field is dynamic. WallGap
     face: Y in [{face: Y, len: size.z - 1}] emits "y". A missing pos is 0,
     the same shape as a constant WallGap.
 
-    V1 does not execute @bean calls or model bindings as SCAD. A TypeScript
-    implementation whose arguments are all literals is evaluated at compile
-    time and emitted as that literal. Any other @bean call is not emitted;
-    the diagnostic is BML_FUNCTION_NO_RUNTIME_IMPL. OpenSCAD capability
-    implementations (FQN-prefixed functions) are a later processor and are
-    not required for V1 block and set emit.
+    #math calls without a native function of the same name use the
+    OpenSCAD form documented in org.blockml.bml.service.Math:
+
+    - #math.round_n(x, n) -> (round(x * 10^n) / 10^n); a literal n is
+      folded to the factor, otherwise pow(10, n)
+    - #math.clamp(x, lo, hi) -> min(max(x, lo), hi)
+    - #math.pow and #math.sqrt -> native pow and sqrt
+
+    A #math call whose arguments are all constant is folded to its value.
+
+    @bean.capability(args) in a composite block becomes a call of the
+    capability's OpenSCAD implementation, when the bean is visible in that
+    block (see CompositeRendering) and the bean type or its nearest
+    ancestor declares the capability with
+    implementation language org.blockml.bml.language.OpenSCAD. The function
+    name is the implementing block's module name plus __ plus the
+    capability name:
+
+        @utils.formatValue(valueStart + i * valueStep)
+          -> mb__com__machineblocks__bml__calibration__Calibrator__Utils__formatValue((valueStart + (i * valueStep)))
+
+    All OpenSCAD implementations of that block are written under
+    "Optional Global Functions". Every function and module they declare is
+    prefixed the same way, and so is every call of those names. Strings
+    and comments are copied unchanged. A #math call inside the
+    implementation is lowered as above. The implementation must declare a
+    function with the capability's name. A bean call inside the
+    implementation, a #call with no OpenSCAD form, or an embedded
+    expression region returns files: [] and diagnostic
+    MB_IMPLEMENTATION_UNSUPPORTED.
+
+    Model bindings and any other @bean call are not emitted. That includes
+    an unbound bean, a capability without an OpenSCAD implementation, and
+    every bean call in a leaf block. The diagnostic is
+    BML_FUNCTION_NO_RUNTIME_IMPL.
 
   </documentation>
   <references>

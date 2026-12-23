@@ -2,10 +2,11 @@ import { resolveEffectiveMembers } from "@blockml/framework";
 import { loadConfigPrelude } from "./config-set.js";
 import { compositionChildren } from "./composition.js";
 import { formatCustomizer, formatHidden, projectionsOf, readCustomizerRules, } from "./customizer-rules.js";
-import { CUSTOMIZER_RULE_INVALID, LEAF_VALUE_UNSUPPORTED, errorOutput } from "./diagnostics.js";
+import { CUSTOMIZER_RULE_INVALID, LEAF_VALUE_UNSUPPORTED, PROPERTY_CYCLE, errorOutput } from "./diagnostics.js";
 import { lowerExpression, propertyTypesOf } from "./lower.js";
 import { joinPosix, relativePosix, dirnamePosix } from "./paths.js";
 import { hiddenCustomizer, moduleNameForManifestation } from "./naming.js";
+import { orderByDependencies, referencedNames } from "./property-order.js";
 import { isIdentifier, serializeLiteral } from "./serialize.js";
 import { withSourceMap } from "./source-map.js";
 import { NATIVE_BLOCK_FQN, RENDER_TARGET_VERSION } from "./version.js";
@@ -36,6 +37,7 @@ export function renderLeafFile(block, outputRelativePath, outputBasePath, mbLibP
             scad: lowered.scad,
             constant: lowered.constant,
             native: nativeNames.has(property.name),
+            deps: !lowered.constant && property.value.kind === "expression" ? referencedNames(property.value.raw) : new Set(),
             type: property.type,
         });
     }
@@ -53,6 +55,7 @@ export function renderLeafFile(block, outputRelativePath, outputBasePath, mbLibP
                 scad: lowered.scad,
                 constant: true,
                 native: nativeNames.has(parameter),
+                deps: new Set(),
                 type: parameterType.type,
             });
         }
@@ -70,11 +73,14 @@ export function renderLeafFile(block, outputRelativePath, outputBasePath, mbLibP
     const projections = projectionsOf(block, rules.rules, registry);
     const filename = outputRelativePath.split("/").pop() ?? `${block.name}.scad`;
     const moduleName = moduleNameForManifestation(block.type);
-    const ordered = [...slots.values()];
+    const ordered = orderByDependencies([...slots.values()]);
+    if (!ordered.ok) {
+        return errorOutput(PROPERTY_CYCLE, `Properties of ${block.type} depend on each other: ${ordered.cycle.join(", ")}.`, source);
+    }
     return {
         files: withSourceMap(block, {
             path: outputRelativePath,
-            content: fileText(block, filename, moduleName, blockImport, config.prelude, ordered, childScad, projections, registry),
+            content: fileText(block, filename, moduleName, blockImport, config.prelude, ordered.items, childScad, projections, registry),
         }),
     };
 }
@@ -123,10 +129,11 @@ function nativeNamesOf(registry) {
     return names;
 }
 function fileText(block, filename, moduleName, blockImport, config, slots, childScad, projections, registry) {
-    const geometry = formatCustomizer(slots.map((slot) => ({ name: slot.name, scad: slot.scad, projection: projections.get(slot.name), type: slot.type })), registry);
+    const exposed = slots.filter((slot) => slot.constant);
+    const geometry = formatCustomizer(exposed.map((slot) => ({ name: slot.name, scad: slot.scad, projection: projections.get(slot.name), type: slot.type })), registry);
     const customizer = [config.dropdown, geometry].filter((part) => part.length > 0).join("\n\n");
-    const passed = slots.map((slot) => `        ["${slot.name}", ${projections.get(slot.name)?.hiddenName ?? slot.name}]`).join(",\n");
-    const settingsBody = slots.length === 0 ? "" : `\n${passed}\n    `;
+    const passed = exposed.map((slot) => `        ["${slot.name}", ${projections.get(slot.name)?.hiddenName ?? slot.name}]`).join(",\n");
+    const settingsBody = exposed.length === 0 ? "" : `\n${passed}\n    `;
     const getterNames = new Set(slots.map((slot) => slot.name));
     const getters = [
         ...slots.map((slot) => getterLine(slot)),
@@ -192,8 +199,9 @@ function blockExpression(name, child, slots) {
     }
     return child;
 }
+/** A derived property is computed in the module; an instance setting still overrides it. */
 function getterLine(slot) {
-    const fallback = slot.constant ? `, ${slot.scad}` : "";
+    const fallback = `, ${slot.scad}`;
     if (slot.native) {
         return `    ${slot.name} = mb_param_${slot.name}(config, settings${fallback});`;
     }

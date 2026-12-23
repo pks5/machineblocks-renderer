@@ -94,7 +94,10 @@ export class ScadBlockProcessor {
             return errorOutput(EMPTY_BLOCK, "A block with no children has nothing to render.", blockSource(block));
         }
         const only = parts.length === 1 ? parts[0] : undefined;
-        if (!hasDirectives(block) && only?.kind === "blockInstance" && only.instance.typeFqn === NATIVE_BLOCK_FQN) {
+        if (!hasDirectives(block) &&
+            block.subBlocks.length === 0 &&
+            only?.kind === "blockInstance" &&
+            only.instance.typeFqn === NATIVE_BLOCK_FQN) {
             return renderLeafFile(block, context.outputRelativePath, context.session.outputBasePath, mbLibPath, context.session.typeRegistry, this.options.current.sourceRoot, this.options.current.configSet);
         }
         return renderCompositeFile(block, context.outputRelativePath, context.session.outputBasePath, mbLibPath, context.session.typeRegistry, this.options.current.sourceRoot, this.options.current.configSet);

@@ -21,5 +21,8 @@ export declare const CONFIG_SET_UNKNOWN = "MB_CONFIG_SET_UNKNOWN";
 export declare const CONFIG_SET_MISSING = "MB_CONFIG_SET_MISSING";
 export declare const CONFIG_PROFILE_INCOMPLETE = "MB_CONFIG_PROFILE_INCOMPLETE";
 export declare const CUSTOMIZER_RULE_INVALID = "MB_CUSTOMIZER_RULE_INVALID";
+export declare const PROPERTY_CYCLE = "MB_PROPERTY_CYCLE";
+export declare const CHILD_TYPE_UNSUPPORTED = "MB_CHILD_TYPE_UNSUPPORTED";
+export declare const IMPLEMENTATION_UNSUPPORTED = "MB_IMPLEMENTATION_UNSUPPORTED";
 export declare function errorOutput(code: string, message: string, source?: SourceLocation): RenderOutput;
 //# sourceMappingURL=diagnostics.d.ts.map

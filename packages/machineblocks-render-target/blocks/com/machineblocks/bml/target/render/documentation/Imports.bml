@@ -58,8 +58,13 @@
     A different set writes its own ids, labels, and function name. A profile
     without name returns files: [] and diagnostic MB_CONFIG_PROFILE_INCOMPLETE.
 
-    Ordinary composite compositions render leaf instances as mb_block()
-    (NativeBlock). They do not use-import dependency block SCAD files.
+    Composite compositions render NativeBlock instances as mb_block(). A
+    child of any other type calls that type's module. When the type is
+    defined in another .bml file, the composite emits one use import per
+    distinct file. The imported file is the generated file of that .bml
+    file's root definition, because Sub-Blocks are written into their
+    root's file. The path follows the same reference rule as a ConfigSet.
+    A type in the host file needs no import.
 
     Sets (com.machineblocks.bml.core.Set) reference typed block modules by the
     placed part's type FQN. The set processor emits a use import for each

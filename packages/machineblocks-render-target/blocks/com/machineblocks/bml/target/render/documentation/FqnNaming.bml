@@ -40,6 +40,9 @@
     - Subclasses: additional PascalCase segment
     - Private helpers: __help__camelCase (not a block)
     - Private functions: __func__camelCase (not a block)
+    - OpenSCAD capability implementations: owner module name, __, then the
+      function name as declared in the implementation (capability and
+      helper functions alike)
 
     Examples:
 
@@ -54,6 +57,9 @@
 
         private function
           -> mb__com__example__bml__Wall__func__myFunc
+
+        capability formatValue implemented in OpenSCAD on Calibrator.Utils
+          -> mb__com__machineblocks__bml__calibration__Calibrator__Utils__formatValue
 
     The names help and func are reserved and cannot be subclass names.
 
