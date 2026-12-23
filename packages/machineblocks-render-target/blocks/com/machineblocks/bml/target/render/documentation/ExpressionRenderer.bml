@@ -60,6 +60,56 @@
 
     A #math call whose arguments are all constant is folded to its value.
 
+    Operators keep their OpenSCAD spelling. Every binary operation is
+    parenthesized: arithmetic, modulo, the comparisons, and the logical
+    and / or. Unary not and minus prefix the operand, which is parenthesized
+    unless it is a name, a number, or already parenthesized:
+
+        ${ (x + y) % 2 == 0 ? colorA : colorB }
+          -> ((((x + y) % 2) == 0) ? colorA : colorB)
+        ${ -(a + b) } -> -(a + b)
+
+    Only arithmetic keeps the expected type on its left operand. Modulo,
+    comparison, and logical operands, a unary operand, an index, and a
+    condition test are lowered untyped.
+
+    A conditional becomes (test ? consequent : alternate). Both branches get
+    the expected type of the whole expression, so an enum member in a branch
+    becomes its catalog token and a struct in a branch becomes its positional
+    array. When the test is constant, only the chosen branch is emitted.
+
+    A union such as Boolean.False | Connector[] gives a list literal, a list
+    element, and every #lists.concat argument its list arm. StructType
+    fields of an expression object take their types from the model and are
+    written in declaration order. Trailing fields the object leaves out are
+    omitted; a field left out before a given one is an error. Constant
+    struct values follow the same rule, and Boolean.False / Boolean.True
+    only accept their own value:
+
+        ${ x > 0 ? [{face: XNeg, axis: Z, gender: Female}] : [] }
+          -> ((x > 0) ? [["x-", "z", "female"]] : [])
+
+    org.blockml.bml.service.Lists calls map to OpenSCAD as follows:
+
+    - #lists.concat(a, b, ...) -> concat(a, b, ...)
+    - #lists.size(a) -> len(a)
+    - #lists.isEmpty(a) -> (len(a) == 0)
+    - #lists.contains(a, e) -> a list comprehension over a that keeps
+      elements equal to e, tested for a non-zero length
+    - #lists.first(a) -> a[0]
+    - #lists.get(a, i) -> a[i]
+    - #lists.last(a) -> (let (gen_list = a) gen_list[len(gen_list) - 1])
+    - #lists.sequence(start, end, step) -> a list comprehension over the
+      inclusive range [start : step : end]; without step the step is 1,
+      or -1 when start is greater than end
+
+    Another #lists call, or a call with the wrong number of arguments,
+    returns BML_FUNCTION_NO_RUNTIME_IMPL.
+
+    Constant folding also covers modulo, comparisons, logical and / or,
+    unary not and minus, an index into a constant list, and a conditional
+    with a constant test.
+
     @bean.capability(args) in a composite block becomes a call of the
     capability's OpenSCAD implementation, when the bean is visible in that
     block (see CompositeRendering) and the bean type or its nearest

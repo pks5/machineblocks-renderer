@@ -30,13 +30,13 @@
     "test": "vitest run --root ../.. packages/machineblocks-cli/test"
   },
   "dependencies": {
-    "@blockml/builder": "^0.9.21",
-    "@blockml/cli": "^0.9.21",
-    "@blockml/compiler": "^0.9.21",
+    "@blockml/builder": "^0.9.22",
+    "@blockml/cli": "^0.9.22",
+    "@blockml/compiler": "^0.9.22",
     "@blockml/core": "^1.4.6",
-    "@blockml/framework": "^0.9.21",
-    "@blockml/parser": "^0.9.21",
-    "@blockml/serializer": "^0.9.21",
+    "@blockml/framework": "^0.9.22",
+    "@blockml/parser": "^0.9.22",
+    "@blockml/serializer": "^0.9.22",
     "@machineblocks/core": "^3.0.0-A10",
     "@machineblocks/render-target": "^0.3.3"
   },

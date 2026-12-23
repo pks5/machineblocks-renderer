@@ -52,6 +52,21 @@
        mb_group_render(...), size
        expression, and assembly helpers from AssemblyPatterns.
 
+    Directives on a child follow the order each, then with, then if, as
+    org.blockml.bml.annotation.BmlAnnotation.With makes its variables
+    visible within the element. bml:each opens the for loop, the bml:with
+    assignments come first in its body, and bml:if / bml:unless wraps only
+    the child region. The condition may read the each variable and the
+    with locals:
+
+        for (i = [0 : count - 1]) {
+            x = (i * 2);
+            if (((x % 4) == 0)) {
+                gen_part_brick = "brick";
+                ...
+            }
+        }
+
     Child calls:
 
     - A NativeBlock child is mb_block(config, settings).

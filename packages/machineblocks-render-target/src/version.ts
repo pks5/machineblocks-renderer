@@ -1,5 +1,7 @@
-/** Tracks packages/machineblocks-render-target/package.json. */
-export const RENDER_TARGET_VERSION = "0.1.0";
+import { createRequire } from "node:module";
+
+/** Read from packages/machineblocks-render-target/package.json, one level above src/ and dist/. */
+export const RENDER_TARGET_VERSION: string = (createRequire(import.meta.url)("../package.json") as { version: string }).version;
 
 export const TARGET_NAME = "machineblocks-v3-scad";
 

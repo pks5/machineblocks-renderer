@@ -52,7 +52,9 @@
     Before a composite emit, on a working copy, bml:with becomes SCAD
     assignments, bml:each over a count becomes a for-range, bml:each over a
     list becomes list iteration, and bml:if / bml:unless become a SCAD if.
-    The canonical BOM is not rewritten. A directive shape this walk does not
+    On one element the order is each, then with, then if: the condition is
+    lowered with the each variable and the with locals in scope (see
+    CompositeRendering). The canonical BOM is not rewritten. A directive shape this walk does not
     know, including directives on a Set, returns files: [] and diagnostic
     BML_DIRECTIVE_DEFERRED.
 

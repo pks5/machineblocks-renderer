@@ -315,8 +315,8 @@ function applyDirectives(
   if (each && (each.variables.length !== 1 || !each.variables[0] || !isIdentifier(each.variables[0]))) {
     return errorOutput(DIRECTIVE_DEFERRED, "bml:each needs one identifier variable.", scope.source);
   }
-  const layers = (each ? 1 : 0) + (guard ? 1 : 0);
-  const innerIndent = `${indent}${"    ".repeat(layers)}`;
+  const withIndent = `${indent}${each ? "    " : ""}`;
+  const innerIndent = `${withIndent}${guard ? "    " : ""}`;
   const locals = new Set(scope.locals);
   if (each?.variables[0]) {
     locals.add(each.variables[0]);
@@ -331,7 +331,7 @@ function applyDirectives(
     if (!lowered.ok) {
       return errorOutput(lowered.code, lowered.message, binding.value.source ?? scope.source);
     }
-    assignments.push(`${innerIndent}${binding.name} = ${lowered.scad};`);
+    assignments.push(`${withIndent}${binding.name} = ${lowered.scad};`);
     locals.add(binding.name);
     cursor = { ...cursor, locals: new Set(locals) };
   }
@@ -339,16 +339,17 @@ function applyDirectives(
   if (isOutput(rendered)) {
     return rendered;
   }
-  let text = `${assignments.join("\n")}${assignments.length > 0 && rendered ? "\n" : ""}${rendered}`;
+  let text = rendered;
   if (guard) {
-    const lowered = lowerExpression(guard.condition.raw, lowerScope(scope));
+    // Order each → with → if: the guard sees the each variable and the with locals.
+    const lowered = lowerExpression(guard.condition.raw, lowerScope(cursor));
     if (!lowered.ok) {
       return errorOutput(lowered.code, lowered.message, guard.condition.source ?? scope.source);
     }
     const test = guard.type === "unless" ? `!(${lowered.scad})` : lowered.scad;
-    const guardIndent = `${indent}${"    ".repeat(each ? 1 : 0)}`;
-    text = `${guardIndent}if (${test}) {\n${text}\n${guardIndent}}`;
+    text = `${withIndent}if (${test}) {\n${text}\n${withIndent}}`;
   }
+  text = `${assignments.join("\n")}${assignments.length > 0 && text ? "\n" : ""}${text}`;
   if (each?.variables[0]) {
     const collection = eachCollection(each, scope);
     if (isOutput(collection)) {

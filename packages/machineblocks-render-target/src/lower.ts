@@ -1,7 +1,8 @@
 import type { PropertyDefinition, TypeExpression } from "@blockml/bom";
 import { parseExpression, type ExpressionNode, type TypeRegistry } from "@blockml/framework";
 import { FUNCTION_NO_RUNTIME, LEAF_VALUE_UNSUPPORTED } from "./diagnostics.js";
-import { isIdentifier, serializeTyped, type SerializeOptions } from "./serialize.js";
+import { generatedLocal } from "./naming.js";
+import { isIdentifier, serializeTyped, structFieldType, structPropertyNames, type SerializeOptions } from "./serialize.js";
 
 /** #math capabilities with a native OpenSCAD function of the same arguments. */
 const NATIVE_MATH: Record<string, string> = {
@@ -199,7 +200,8 @@ function lowerNode(node: ExpressionNode, scope: LowerScope): Lowered | LowerErro
     case "object":
       return lowerObject(node.entries, scope);
     case "binary": {
-      const left = lowerNode(node.left, scope);
+      const arithmetic = node.operator === "+" || node.operator === "-" || node.operator === "*" || node.operator === "/";
+      const left = lowerNode(node.left, arithmetic ? scope : untyped(scope));
       if (!left.ok) {
         return left;
       }
@@ -208,6 +210,38 @@ function lowerNode(node: ExpressionNode, scope: LowerScope): Lowered | LowerErro
         return right;
       }
       return { ok: true, scad: `(${left.scad} ${node.operator} ${right.scad})`, constant: false };
+    }
+    case "unary": {
+      const operand = lowerNode(node.operand, untyped(scope));
+      if (!operand.ok) {
+        return operand;
+      }
+      const inner = operand.scad.startsWith("-") ? `(${operand.scad})` : grouped(operand.scad);
+      return { ok: true, scad: `${node.operator}${inner}`, constant: false };
+    }
+    case "conditional": {
+      const test = tryFold(node.test);
+      if (typeof test === "boolean") {
+        return lowerNode(test ? node.consequent : node.alternate, scope);
+      }
+      const lowered = [lowerNode(node.test, untyped(scope)), lowerNode(node.consequent, scope), lowerNode(node.alternate, scope)];
+      const failed = lowered.find((part): part is LowerError => !part.ok);
+      if (failed) {
+        return failed;
+      }
+      const [condition, consequent, alternate] = lowered.map((part) => (part as Lowered).scad);
+      return { ok: true, scad: `(${condition} ? ${consequent} : ${alternate})`, constant: false };
+    }
+    case "index": {
+      const target = lowerNode(node.target, untyped(scope));
+      if (!target.ok) {
+        return target;
+      }
+      const index = lowerNode(node.index, untyped(scope));
+      if (!index.ok) {
+        return index;
+      }
+      return { ok: true, scad: `${grouped(target.scad)}[${index.scad}]`, constant: false };
     }
     case "call":
       return lowerCall(node.callee, node.args, scope);
@@ -251,7 +285,7 @@ function lowerObject(entries: Record<string, ExpressionNode>, scope: LowerScope)
       foldedEntries[key] = value;
     }
   }
-  if (constant) {
+  if (constant && Object.keys(foldedEntries).length === Object.keys(entries).length) {
     const outcome = serializeTyped(foldedEntries, scopeOptions(scope));
     if (outcome.ok) {
       return { ok: true, scad: outcome.scad, constant: true };
@@ -260,7 +294,11 @@ function lowerObject(entries: Record<string, ExpressionNode>, scope: LowerScope)
   if (isWallGap(scope.typeFqn)) {
     return lowerDynamicWallGap(dynamic);
   }
-  const fields = indexFields(scope.typeFqn) ?? Object.keys(entries);
+  const declared = indexFields(scope.typeFqn) ? undefined : declaredFieldOrder(scope, Object.keys(entries));
+  if (declared && !Array.isArray(declared)) {
+    return declared;
+  }
+  const fields = indexFields(scope.typeFqn) ?? declared ?? Object.keys(entries);
   const parts: string[] = [];
   for (const field of fields) {
     const lowered = dynamic[field];
@@ -276,6 +314,9 @@ function lowerCall(callee: string, args: readonly ExpressionNode[], scope: Lower
   const noRuntime: LowerError = { ok: false, code: FUNCTION_NO_RUNTIME, message: `${callee} has no OpenSCAD runtime.` };
   if (callee.startsWith("#model") || callee.includes("@bean") || callee.startsWith("@model")) {
     return noRuntime;
+  }
+  if (callee.startsWith("#lists.")) {
+    return lowerListCall(callee, args, scope);
   }
   const bean = callee.startsWith("@") ? /^@([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)$/.exec(callee) : undefined;
   if (callee.startsWith("@") && (!bean || !scope.capabilities)) {
@@ -299,6 +340,59 @@ function lowerCall(callee: string, args: readonly ExpressionNode[], scope: Lower
   const scad = scadMathCall(callee, parts);
   if (!scad) {
     return noRuntime;
+  }
+  return { ok: true, scad, constant: false };
+}
+
+/** org.blockml.bml.service.Lists in OpenSCAD. concat arguments keep the list type of the target. */
+function lowerListCall(callee: string, args: readonly ExpressionNode[], scope: LowerScope): Lowered | LowerError {
+  const argScope = callee === "#lists.concat" ? listScope(scope) : untyped(scope);
+  const parts: string[] = [];
+  for (const arg of args) {
+    const lowered = lowerNode(arg, argScope);
+    if (!lowered.ok) {
+      return lowered;
+    }
+    parts.push(lowered.scad);
+  }
+  const item = generatedLocal("item");
+  const [a = "", b = "", c] = parts;
+  const arity = (min: number, max = min) => parts.length >= min && parts.length <= max;
+  let scad: string | undefined;
+  switch (callee) {
+    case "#lists.concat":
+      scad = `concat(${parts.join(", ")})`;
+      break;
+    case "#lists.size":
+      scad = arity(1) ? `len(${a})` : undefined;
+      break;
+    case "#lists.isEmpty":
+      scad = arity(1) ? `(len(${a}) == 0)` : undefined;
+      break;
+    case "#lists.contains":
+      scad = arity(2) ? `(len([for (${item} = ${a}) if (${item} == ${b}) ${item}]) > 0)` : undefined;
+      break;
+    case "#lists.first":
+      scad = arity(1) ? `${grouped(a)}[0]` : undefined;
+      break;
+    case "#lists.last": {
+      const list = generatedLocal("list");
+      scad = arity(1) ? `(let (${list} = ${a}) ${list}[len(${list}) - 1])` : undefined;
+      break;
+    }
+    case "#lists.get":
+      scad = arity(2) ? `${grouped(a)}[${b}]` : undefined;
+      break;
+    case "#lists.sequence": {
+      const step = c ?? `((${a} <= ${b}) ? 1 : -1)`;
+      scad = arity(2, 3) ? `[for (${item} = [${a} : ${step} : ${b}]) ${item}]` : undefined;
+      break;
+    }
+    default:
+      return { ok: false, code: FUNCTION_NO_RUNTIME, message: `${callee} has no OpenSCAD mapping.` };
+  }
+  if (!scad) {
+    return { ok: false, code: FUNCTION_NO_RUNTIME, message: `${callee} does not take ${parts.length} argument(s).` };
   }
   return { ok: true, scad, constant: false };
 }
@@ -354,8 +448,23 @@ function enumConstant(name: string, scope: LowerScope): string | undefined {
   return outcome.scad;
 }
 
-function listElementScope(scope: LowerScope): LowerScope {
+/** The list arm of a union such as Boolean.False | Connector[]; the scope itself otherwise. */
+function listScope(scope: LowerScope): LowerScope {
   const type = scope.type;
+  if (type?.kind !== "union") {
+    return scope;
+  }
+  const list = type.alternatives.find(
+    (alternative) => (alternative.kind === "named" || alternative.kind === "grouped") && alternative.multiplicity !== undefined,
+  );
+  if (!list) {
+    return untyped(scope);
+  }
+  return { ...scope, type: list, typeFqn: list.kind === "named" ? list.fqn : undefined };
+}
+
+function listElementScope(scope: LowerScope): LowerScope {
+  const type = listScope(scope).type;
   if (type?.kind === "named" && type.multiplicity) {
     return {
       ...scope,
@@ -402,12 +511,43 @@ function isWallGap(typeFqn: string | undefined): boolean {
 }
 
 function fieldScope(scope: LowerScope, field: string): LowerScope {
-  const head = scope.typeFqn?.split("(")[0]?.trim();
+  const head = structHead(scope);
   const typeFqn = head ? FIELD_TYPES[head]?.[field] : undefined;
-  if (!typeFqn) {
-    return untyped(scope);
+  if (typeFqn) {
+    return { ...scope, typeFqn, type: undefined };
   }
-  return { ...scope, typeFqn, type: undefined };
+  const declared = head && scope.registry ? structFieldType(head, field, scope.registry) : undefined;
+  if (declared && (declared.typeFqn || declared.type)) {
+    return { ...scope, typeFqn: declared.typeFqn, type: declared.type };
+  }
+  return untyped(scope);
+}
+
+function structHead(scope: LowerScope): string | undefined {
+  return scope.typeFqn?.split("(")[0]?.trim() || (scope.type?.kind === "named" ? scope.type.fqn : undefined);
+}
+
+/**
+ * Struct properties from the model, in declaration order. Trailing properties the
+ * object leaves out are omitted, the same positional form the serializer writes.
+ */
+function declaredFieldOrder(scope: LowerScope, keys: readonly string[]): string[] | LowerError | undefined {
+  const head = structHead(scope);
+  const names = head && scope.registry ? structPropertyNames(head, scope.registry) : undefined;
+  if (!names || names.length === 0) {
+    return undefined;
+  }
+  const unknown = keys.find((key) => !names.includes(key));
+  if (unknown) {
+    return { ok: false, code: LEAF_VALUE_UNSUPPORTED, message: `${head} has no property ${unknown}.` };
+  }
+  const last = Math.max(...keys.map((key) => names.indexOf(key)));
+  const fields = names.slice(0, last + 1);
+  const gap = fields.find((field) => !keys.includes(field));
+  if (gap) {
+    return { ok: false, code: LEAF_VALUE_UNSUPPORTED, message: `Expression object is missing ${gap}.` };
+  }
+  return fields;
 }
 
 function untyped(scope: LowerScope): LowerScope {
@@ -452,24 +592,23 @@ function tryFold(node: ExpressionNode): unknown {
       }
       return entries;
     }
-    case "binary": {
-      const left = tryFold(node.left);
-      const right = tryFold(node.right);
-      if (typeof left !== "number" || typeof right !== "number") {
-        return undefined;
+    case "binary":
+      return foldBinary(node.operator, tryFold(node.left), tryFold(node.right));
+    case "unary": {
+      const operand = tryFold(node.operand);
+      if (node.operator === "!") {
+        return typeof operand === "boolean" ? !operand : undefined;
       }
-      switch (node.operator) {
-        case "+":
-          return left + right;
-        case "-":
-          return left - right;
-        case "*":
-          return left * right;
-        case "/":
-          return right === 0 ? undefined : left / right;
-        default:
-          return undefined;
-      }
+      return typeof operand === "number" ? -operand : undefined;
+    }
+    case "conditional": {
+      const test = tryFold(node.test);
+      return typeof test === "boolean" ? tryFold(test ? node.consequent : node.alternate) : undefined;
+    }
+    case "index": {
+      const target = tryFold(node.target);
+      const index = tryFold(node.index);
+      return Array.isArray(target) && typeof index === "number" ? target[index] : undefined;
     }
     case "call": {
       const args = node.args.map((arg) => tryFold(arg));
@@ -478,6 +617,47 @@ function tryFold(node: ExpressionNode): unknown {
       }
       return foldMath(node.callee, args as number[]);
     }
+    default:
+      return undefined;
+  }
+}
+
+function foldBinary(operator: string, left: unknown, right: unknown): unknown {
+  if (operator === "&&" || operator === "||") {
+    if (typeof left !== "boolean" || typeof right !== "boolean") {
+      return undefined;
+    }
+    return operator === "&&" ? left && right : left || right;
+  }
+  if (operator === "==" || operator === "!=") {
+    const scalar = (value: unknown) => typeof value === "number" || typeof value === "string" || typeof value === "boolean";
+    if (!scalar(left) || !scalar(right)) {
+      return undefined;
+    }
+    return operator === "==" ? left === right : left !== right;
+  }
+  if (typeof left !== "number" || typeof right !== "number") {
+    return undefined;
+  }
+  switch (operator) {
+    case "+":
+      return left + right;
+    case "-":
+      return left - right;
+    case "*":
+      return left * right;
+    case "/":
+      return right === 0 ? undefined : left / right;
+    case "%":
+      return right === 0 ? undefined : left % right;
+    case "<":
+      return left < right;
+    case ">":
+      return left > right;
+    case "<=":
+      return left <= right;
+    case ">=":
+      return left >= right;
     default:
       return undefined;
   }

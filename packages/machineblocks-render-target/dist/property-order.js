@@ -44,6 +44,18 @@ function collect(node, names) {
             collect(node.left, names);
             collect(node.right, names);
             return;
+        case "unary":
+            collect(node.operand, names);
+            return;
+        case "conditional":
+            collect(node.test, names);
+            collect(node.consequent, names);
+            collect(node.alternate, names);
+            return;
+        case "index":
+            collect(node.target, names);
+            collect(node.index, names);
+            return;
         case "call":
             node.args.forEach((arg) => collect(arg, names));
             return;

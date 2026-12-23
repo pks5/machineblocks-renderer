@@ -1,5 +1,5 @@
-/** Tracks packages/machineblocks-render-target/package.json. */
-export declare const RENDER_TARGET_VERSION = "0.1.0";
+/** Read from packages/machineblocks-render-target/package.json, one level above src/ and dist/. */
+export declare const RENDER_TARGET_VERSION: string;
 export declare const TARGET_NAME = "machineblocks-v3-scad";
 export declare const BLOCK_FQN = "com.machineblocks.bml.core.Block";
 export declare const BLOCK_PRESETS_FQN = "com.machineblocks.bml.core.BlockPresets";

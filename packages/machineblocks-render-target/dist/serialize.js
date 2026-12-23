@@ -14,6 +14,15 @@ const FACE_MAP_XYZ = "com.machineblocks.bml.type.FaceMapXYZ";
 const WALL_GAP = "com.machineblocks.bml.type.WallGap";
 const SELECTIVE_GRID = "com.machineblocks.bml.type.SelectiveGrid";
 const NUMBER_TYPE = "org.blockml.bml.type.Number";
+const BOOLEAN_TYPE = "org.blockml.bml.type.Boolean";
+/**
+ * Constant(Boolean) singletons. A boolean value only matches its own constant; other
+ * values pass through because a literal's own typeFqn may name the first union arm.
+ */
+const BOOLEAN_CONSTANTS = {
+    "org.blockml.bml.type.Boolean.True": true,
+    "org.blockml.bml.type.Boolean.False": false,
+};
 const NUMBER_TYPES = new Set([
     NUMBER_TYPE,
     "org.blockml.bml.type.Decimal",
@@ -63,6 +72,10 @@ export function serializeTyped(value, options = {}) {
 /** Property names of a struct, in declaration order. Undefined when the type is absent. */
 export function structPropertyNames(fqn, registry) {
     return declaredFields(fqn, registry);
+}
+/** Declared type of a struct property, with generic parameters substituted. */
+export function structFieldType(ownerFqn, field, registry) {
+    return fieldTypeOf(ownerFqn, field, registry);
 }
 /** Serialize one struct property the same way the struct writer does. */
 export function serializeStructProperty(value, field, ownerFqn, registry) {
@@ -135,6 +148,14 @@ function bareFqn(typeFqn) {
     return head || undefined;
 }
 function writeScalar(value, fqn, registry) {
+    const flag = value === "true" || value === true ? true : value === "false" || value === false ? false : undefined;
+    const pinned = fqn ? BOOLEAN_CONSTANTS[fqn] : undefined;
+    if (flag !== undefined && pinned !== undefined) {
+        return flag === pinned ? { ok: true, scad: String(flag) } : { ok: false, message: `${fqn} only accepts ${String(pinned)}.` };
+    }
+    if (flag !== undefined && fqn === BOOLEAN_TYPE) {
+        return { ok: true, scad: String(flag) };
+    }
     if (typeof value === "boolean" || typeof value === "number") {
         return { ok: true, scad: String(value) };
     }
@@ -222,7 +243,8 @@ function writeStruct(value, fqn, registry) {
     }
     const declared = declaredFields(fqn, registry);
     if (declared && declared.length > 0) {
-        return writeFields(value, declared, fqn, registry);
+        const last = Math.max(0, ...declared.map((field, index) => (field in value ? index : -1)));
+        return writeFields(value, declared.slice(0, last + 1), fqn, registry);
     }
     if (hasTriple(value)) {
         return writeFields(value, [...TRIPLE], undefined, registry);

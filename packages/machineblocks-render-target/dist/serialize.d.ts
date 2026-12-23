@@ -21,6 +21,11 @@ export declare function serializeLiteral(value: LiteralValue, options?: Serializ
 export declare function serializeTyped(value: unknown, options?: SerializeOptions): SerializeSuccess | SerializeFailure;
 /** Property names of a struct, in declaration order. Undefined when the type is absent. */
 export declare function structPropertyNames(fqn: string, registry: TypeRegistry): string[] | undefined;
+/** Declared type of a struct property, with generic parameters substituted. */
+export declare function structFieldType(ownerFqn: string, field: string, registry: TypeRegistry): {
+    typeFqn?: string | undefined;
+    type?: TypeExpression | undefined;
+} | undefined;
 /** Serialize one struct property the same way the struct writer does. */
 export declare function serializeStructProperty(value: Record<string, unknown>, field: string, ownerFqn: string, registry: TypeRegistry): SerializeSuccess | SerializeFailure;
 export interface EnumOption {
