@@ -9,7 +9,7 @@ type Registry = RenderContext["session"]["typeRegistry"];
 export function renderPresetFile(
   block: BlockDefinition,
   registry: Registry,
-  outputRelativePath: string,
+  outputRelativePaths: readonly string[],
   targetFqn: string,
 ): RenderOutput {
   const instances = compositionChildren(block, "presets").flatMap((child) =>
@@ -44,7 +44,7 @@ export function renderPresetFile(
   }
   const content = `${JSON.stringify({ fileFormatVersion: "1", parameterSets }, null, 2)}\n`;
   return {
-    files: [{ path: outputRelativePath, content }],
+    files: outputRelativePaths.map((path) => ({ path, content })),
   };
 }
 

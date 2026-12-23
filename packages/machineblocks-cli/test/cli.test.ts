@@ -211,7 +211,7 @@ describe("machineblocks compile", () => {
     expect(existsSync(join(root, "scad"))).toBe(false);
   });
 
-  it("writes a BlockPresets catalog beside the target block", () => {
+  it("writes a BlockPresets catalog beside the target block and beside the catalog", () => {
     const root = project();
 
     const result = execute(["compile", "com.machineblocks.bml.bricks.StandardPresets"], root);
@@ -219,7 +219,8 @@ describe("machineblocks compile", () => {
     expect(result.code).toBe(0, result.lines.join("\n"));
     const jsonPath = scad(root, "com/machineblocks/bml/bricks/Standard.json");
     expect(existsSync(jsonPath)).toBe(true);
-    expect(existsSync(scad(root, "com/machineblocks/bml/bricks/StandardPresets.json"))).toBe(false);
+    const catalogJsonPath = scad(root, "com/machineblocks/bml/bricks/StandardPresets.json");
+    expect(readFileSync(catalogJsonPath, "utf8")).toBe(readFileSync(jsonPath, "utf8"));
     expect(existsSync(scad(root, "com/machineblocks/bml/bricks/StandardPresets.scad"))).toBe(false);
     const json = JSON.parse(readFileSync(jsonPath, "utf8")) as {
       fileFormatVersion: string;

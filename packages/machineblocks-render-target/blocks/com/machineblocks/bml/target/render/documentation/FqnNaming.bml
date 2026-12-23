@@ -27,9 +27,10 @@
     Nothing is written into the source folder.
 
     A closed BlockPresets(T) writes customizer JSON at the path of T with
-    extension .json, beside T's .scad file. The catalog block's own FQN
-    is not that file name. An open T is BML_PRESET_TARGET_OPEN. Two catalogs
-    closed on the same T share the JSON path and are MB_TARGET_COLLISION.
+    extension .json, beside T's .scad file. It writes the same JSON a second
+    time at the catalog block's own FQN path with extension .json. An open T
+    is BML_PRESET_TARGET_OPEN. Two catalogs closed on the same T share the
+    JSON path of T and are MB_TARGET_COLLISION.
 
     Name rules:
 

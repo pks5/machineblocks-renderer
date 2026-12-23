@@ -14,6 +14,7 @@ import {
   errorOutput,
 } from "./diagnostics.js";
 import { renderLeafFile } from "./leaf.js";
+import { pathForManifestation } from "./naming.js";
 import { plannedOutputPath, presetTarget } from "./preset-target.js";
 import { renderPresetFile } from "./presets.js";
 import { renderSetFile } from "./set-file.js";
@@ -103,7 +104,7 @@ export class ScadBlockPresetsProcessor implements BlockProcessor {
     if (!output.ok) {
       return errorOutput(output.code, output.message, blockSource(block));
     }
-    return renderPresetFile(block, registry, output.path, target.fqn);
+    return renderPresetFile(block, registry, [output.path, pathForManifestation(block.type, "json")], target.fqn);
   }
 }
 

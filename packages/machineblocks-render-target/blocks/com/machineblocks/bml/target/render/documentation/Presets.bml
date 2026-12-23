@@ -24,12 +24,19 @@
     An open T, including the abstract BlockPresets type, returns files: [] and
     diagnostic BML_PRESET_TARGET_OPEN.
 
-    The JSON file is the FQN path of T with extension .json, beside T's
-    .scad file. The catalog block's own FQN is not the file name.
-    StandardPresets writes com/machineblocks/bml/bricks/Standard.json under
-    the output directory.
-    Two catalogs that close on the same T share that path. The host reports
-    MB_TARGET_COLLISION and writes nothing.
+    A catalog writes two JSON files with the same content, both under the
+    output directory:
+
+    - The FQN path of T with extension .json, beside T's .scad file.
+      OpenSCAD loads this file for T.
+    - The FQN path of the catalog block itself with extension .json, in the
+      catalog's own package.
+
+    com.machineblocks.bml.bricks.StandardPresets writes
+    com/machineblocks/bml/bricks/Standard.json and
+    com/machineblocks/bml/bricks/StandardPresets.json.
+    Two catalogs that close on the same T share the path of T. The host
+    reports MB_TARGET_COLLISION and writes nothing.
 
     The JSON uses the preset name as the key (the label shown in the OpenSCAD UI):
 

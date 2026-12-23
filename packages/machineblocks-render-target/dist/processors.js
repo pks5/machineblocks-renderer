@@ -3,6 +3,7 @@ import { renderConfigSetFile } from "./config-set.js";
 import { renderCompositeFile } from "./composite.js";
 import { DIRECTIVE_DEFERRED, EMPTY_BLOCK, LEAF_VALUE_UNSUPPORTED, MB_LIB_PATH_MISSING, MB_LIB_PATH_MESSAGE, PRESET_TARGET_OPEN, errorOutput, } from "./diagnostics.js";
 import { renderLeafFile } from "./leaf.js";
+import { pathForManifestation } from "./naming.js";
 import { plannedOutputPath, presetTarget } from "./preset-target.js";
 import { renderPresetFile } from "./presets.js";
 import { renderSetFile } from "./set-file.js";
@@ -68,7 +69,7 @@ export class ScadBlockPresetsProcessor {
         if (!output.ok) {
             return errorOutput(output.code, output.message, blockSource(block));
         }
-        return renderPresetFile(block, registry, output.path, target.fqn);
+        return renderPresetFile(block, registry, [output.path, pathForManifestation(block.type, "json")], target.fqn);
     }
 }
 export class ScadBlockProcessor {

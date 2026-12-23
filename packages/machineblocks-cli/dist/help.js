@@ -83,7 +83,7 @@ Output goes to --out, else package.json blockml.targets["machineblocks-v3-scad"]
 else scad. The path is the definition FQN unchanged:
 com.example.bml.bricks.MyBrick becomes scad/com/example/bml/bricks/MyBrick.scad.
 A closed BlockPresets(T) writes JSON at the FQN path of T with extension .json,
-beside that block's .scad file. The catalog's own name is not the file name.
+beside that block's .scad file, and the same JSON at the catalog's own FQN path.
 An open T exits 1 (BML_PRESET_TARGET_OPEN). Nothing is written into the source folder.
 
 Flags:

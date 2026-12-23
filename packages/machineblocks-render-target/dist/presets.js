@@ -1,7 +1,7 @@
 import { compositionChildren } from "./composition.js";
 import { PRESET_CYCLE, errorOutput } from "./diagnostics.js";
 import { presetParameterValue } from "./serialize.js";
-export function renderPresetFile(block, registry, outputRelativePath, targetFqn) {
+export function renderPresetFile(block, registry, outputRelativePaths, targetFqn) {
     const instances = compositionChildren(block, "presets").flatMap((child) => child.kind === "blockInstance" ? [child.instance] : []);
     const byId = new Map();
     for (const instance of instances) {
@@ -32,7 +32,7 @@ export function renderPresetFile(block, registry, outputRelativePath, targetFqn)
     }
     const content = `${JSON.stringify({ fileFormatVersion: "1", parameterSets }, null, 2)}\n`;
     return {
-        files: [{ path: outputRelativePath, content }],
+        files: outputRelativePaths.map((path) => ({ path, content })),
     };
 }
 function mergePreset(instance, byId, stack) {

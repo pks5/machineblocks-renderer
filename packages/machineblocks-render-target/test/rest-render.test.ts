@@ -154,7 +154,7 @@ describe("composite, set, presets, source map", () => {
     expect(map.mappings?.split(";").length).toBe(lineCount);
   });
 
-  it("emits preset JSON beside the target block, with defaults omitted and chains merged", () => {
+  it("emits preset JSON beside the target block and the catalog, with defaults omitted and chains merged", () => {
     const result = render(
       `<?xml version="1.0"?>
 <bricks:Catalog xmlns="http://blockml.org/bml"
@@ -180,7 +180,11 @@ describe("composite, set, presets, source map", () => {
       [document(STANDARD, "standard.bml")],
     );
     expect(result.diagnostics ?? []).toEqual([]);
-    expect(result.files[0]?.path).toBe("com/machineblocks/bml/bricks/Standard.json");
+    expect(result.files.map((file) => file.path)).toEqual([
+      "com/machineblocks/bml/bricks/Standard.json",
+      "com/machineblocks/bml/bricks/Catalog.json",
+    ]);
+    expect(result.files[1]?.content).toBe(result.files[0]?.content);
     const json = JSON.parse(result.files[0]?.content ?? "{}") as {
       fileFormatVersion: string;
       parameterSets: Record<string, Record<string, string>>;
@@ -225,7 +229,10 @@ describe("composite, set, presets, source map", () => {
       [document(STANDARD, "standard.bml"), mid],
     );
     expect(result.diagnostics ?? []).toEqual([]);
-    expect(result.files[0]?.path).toBe("com/machineblocks/bml/bricks/Standard.json");
+    expect(result.files.map((file) => file.path)).toEqual([
+      "com/machineblocks/bml/bricks/Standard.json",
+      "com/example/bml/Closed.json",
+    ]);
   });
 
   it("rejects a BlockPresets catalog that leaves T open", () => {
