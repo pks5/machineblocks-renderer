@@ -6,3 +6,4 @@ node_modules
 *.fat.bml
 .blockml/
 /coverage
+.tmp-*
