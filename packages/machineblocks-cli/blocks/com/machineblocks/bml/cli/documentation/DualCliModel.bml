@@ -28,7 +28,10 @@
     - Adds block selectors, batch runs, and short flags (--config-set, --out).
       It writes the same files blockml compile writes for the same block.
     - Registers machineblocks-v3-scad with the same factory the target
-      package exports.
+      package exports, and compiles each block with compileProject from
+      @blockml/cli.
+    - Returns the @blockml/cli CompileReport and ValidateReport from its
+      exported compile() and validate(), and prints them with --json.
     - Does not reimplement parse, validate, or emit, and holds no rendering
       rule of its own: mbLibPath default, ConfigSet choice, output checks, and
       source maps live in the target.

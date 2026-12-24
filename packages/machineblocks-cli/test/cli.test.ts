@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { initProject } from "@blockml/cli";
+import { compile, type CompileReport } from "@machineblocks/cli";
 import { execute } from "../src/execute.js";
 
 vi.mock("node:child_process", async () => {
@@ -59,12 +60,12 @@ afterEach(() => {
 });
 
 describe("machineblocks compile", () => {
-  it("mirrors the package hierarchy of a recursive selector under scad", () => {
+  it("mirrors the package hierarchy of a recursive selector under scad", async () => {
     const root = project();
     writeBlock(root, "com.example.bml.bricks.Brick");
     writeBlock(root, "com.example.bml.wheels.Wheel");
 
-    const result = execute(["compile", "com.example.bml.**"], root);
+    const result = await execute(["compile", "com.example.bml.**"], root);
 
     expect(result.code).toBe(0);
     expect(existsSync(scad(root, "com/example/bml/bricks/Brick.scad"))).toBe(true);
@@ -75,11 +76,11 @@ describe("machineblocks compile", () => {
     expect(map.version).toBe(3);
   });
 
-  it("assigns a composite size once from the parts list", () => {
+  it("assigns a composite size once from the parts list", async () => {
     const root = project();
     writeComposite(root, "com.example.bml.bricks.Stack");
 
-    const result = execute(["compile", "com.example.bml.bricks.Stack"], root);
+    const result = await execute(["compile", "com.example.bml.bricks.Stack"], root);
 
     expect(result.code).toBe(0);
     const text = readFileSync(scad(root, "com/example/bml/bricks/Stack.scad"), "utf8");
@@ -89,13 +90,13 @@ describe("machineblocks compile", () => {
     expect(text.indexOf("size = mb_parts_total_size(gen_parts);")).toBeLessThan(text.indexOf("gen_assembly = mb_assembly"));
   });
 
-  it("uses the first project ConfigSet, then a named set", () => {
+  it("uses the first project ConfigSet, then a named set", async () => {
     const root = project();
     writeBlock(root, "com.example.bml.bricks.Brick");
     writeConfigSet(root, "com.example.bml.config.Later", "beta", "Beta");
     writeConfigSet(root, "com.example.bml.config.First", "alpha", "Alpha");
 
-    const chosen = execute(["compile", "com.example.bml.bricks.Brick"], root);
+    const chosen = await execute(["compile", "com.example.bml.bricks.Brick"], root);
     expect(chosen.code).toBe(0);
     const first = readFileSync(scad(root, "com/example/bml/bricks/Brick.scad"), "utf8");
     expect(first).toContain('configProfile = "alpha"; // [alpha:Alpha]');
@@ -103,18 +104,18 @@ describe("machineblocks compile", () => {
     expect(first).toContain("mb__com__example__bml__config__First__func__config(configProfile);");
     expect(first).not.toContain("DefaultConfigSet");
 
-    const named = execute(["compile", "com.example.bml.bricks.Brick", "--config-set", "com.example.bml.config.Later"], root);
+    const named = await execute(["compile", "com.example.bml.bricks.Brick", "--config-set", "com.example.bml.config.Later"], root);
     expect(named.code).toBe(0);
     const later = readFileSync(scad(root, "com/example/bml/bricks/Brick.scad"), "utf8");
     expect(later).toContain('configProfile = "beta"; // [beta:Beta]');
     expect(later).toContain("mb__com__example__bml__config__Later__func__config(configProfile);");
   });
 
-  it("falls back to the first ConfigSet in @machineblocks/core", () => {
+  it("falls back to the first ConfigSet in @machineblocks/core", async () => {
     const root = project();
     writeBlock(root, "com.example.bml.bricks.Brick");
 
-    const result = execute(["compile", "com.example.bml.bricks.Brick"], root);
+    const result = await execute(["compile", "com.example.bml.bricks.Brick"], root);
 
     expect(result.code).toBe(0);
     const text = readFileSync(scad(root, "com/example/bml/bricks/Brick.scad"), "utf8");
@@ -123,22 +124,22 @@ describe("machineblocks compile", () => {
     expect(text).toContain("DefaultConfigSet.scad");
   });
 
-  it("uses the project root when the project is @machineblocks/core", () => {
+  it("uses the project root when the project is @machineblocks/core", async () => {
     const root = project({ name: "@machineblocks/core", mbLibPath: undefined, coreLib: true });
     writeBlock(root, "com.example.bml.bricks.Brick");
 
-    const result = execute(["compile", "com.example.bml.bricks.Brick"], root);
+    const result = await execute(["compile", "com.example.bml.bricks.Brick"], root);
 
     expect(result.code).toBe(0);
     const text = readFileSync(scad(root, "com/example/bml/bricks/Brick.scad"), "utf8");
     expect(text).toContain("use <../../../../../lib/block.scad>;");
   });
 
-  it("keeps a configured mbLibPath when the project is @machineblocks/core", () => {
+  it("keeps a configured mbLibPath when the project is @machineblocks/core", async () => {
     const root = project({ name: "@machineblocks/core", mbLibPath: "/mb", coreLib: true });
     writeBlock(root, "com.example.bml.bricks.Brick");
 
-    const result = execute(["compile", "com.example.bml.bricks.Brick"], root);
+    const result = await execute(["compile", "com.example.bml.bricks.Brick"], root);
 
     expect(result.code).toBe(0);
     const text = readFileSync(scad(root, "com/example/bml/bricks/Brick.scad"), "utf8");
@@ -146,33 +147,33 @@ describe("machineblocks compile", () => {
     expect(text).not.toContain("use <../../../../../lib/block.scad>;");
   });
 
-  it("uses the installed core when the core package has no lib/block.scad", () => {
+  it("uses the installed core when the core package has no lib/block.scad", async () => {
     const root = project({ name: "@machineblocks/core", mbLibPath: undefined });
     writeBlock(root, "com.example.bml.bricks.Brick");
 
-    const result = execute(["compile", "com.example.bml.bricks.Brick"], root);
+    const result = await execute(["compile", "com.example.bml.bricks.Brick"], root);
 
     expect(result.code).toBe(0);
     const text = readFileSync(scad(root, "com/example/bml/bricks/Brick.scad"), "utf8");
     expect(text).toContain("node_modules/@machineblocks/core/lib/block.scad");
   });
 
-  it("uses the installed core for a consumer project", () => {
+  it("uses the installed core for a consumer project", async () => {
     const root = project({ mbLibPath: undefined });
     writeBlock(root, "com.example.bml.bricks.Brick");
 
-    const result = execute(["compile", "com.example.bml.bricks.Brick"], root);
+    const result = await execute(["compile", "com.example.bml.bricks.Brick"], root);
 
     expect(result.code).toBe(0);
     const text = readFileSync(scad(root, "com/example/bml/bricks/Brick.scad"), "utf8");
     expect(text).toContain("node_modules/@machineblocks/core/lib/block.scad");
   });
 
-  it("rejects --config-set when the selection is a ConfigSet", () => {
+  it("rejects --config-set when the selection is a ConfigSet", async () => {
     const root = project();
     writeConfigSet(root, "com.example.bml.config.First", "alpha", "Alpha");
 
-    const blocked = execute(
+    const blocked = await execute(
       ["compile", "com.example.bml.config.First", "--config-set", "com.machineblocks.bml.config.DefaultConfigSet"],
       root,
     );
@@ -180,7 +181,7 @@ describe("machineblocks compile", () => {
     expect(blocked.lines.join("\n")).toContain("MB_CONFIG_SET_UNEXPECTED");
     expect(existsSync(scad(root, "com/example/bml/config/First.scad"))).toBe(false);
 
-    const compiled = execute(["compile", "com.example.bml.config.First"], root);
+    const compiled = await execute(["compile", "com.example.bml.config.First"], root);
     expect(compiled.code).toBe(0);
     const text = readFileSync(scad(root, "com/example/bml/config/First.scad"), "utf8");
     expect(text).toContain("mb__com__example__bml__config__First__func__config(profile)");
@@ -188,33 +189,33 @@ describe("machineblocks compile", () => {
     expect(text).not.toContain("configProfile");
   });
 
-  it("rejects a --config-set that is not a concrete ConfigSet", () => {
+  it("rejects a --config-set that is not a concrete ConfigSet", async () => {
     const root = project();
     writeBlock(root, "com.example.bml.bricks.Brick");
 
-    const result = execute(["compile", "com.example.bml.bricks.Brick", "--config-set", "com.machineblocks.bml.core.ConfigSet"], root);
+    const result = await execute(["compile", "com.example.bml.bricks.Brick", "--config-set", "com.machineblocks.bml.core.ConfigSet"], root);
 
     expect(result.code).toBe(1);
     expect(result.lines.join("\n")).toContain("MB_CONFIG_SET_UNKNOWN");
     expect(existsSync(scad(root, "com/example/bml/bricks/Brick.scad"))).toBe(false);
   });
 
-  it("rejects the removed mapping flags", () => {
+  it("rejects the removed mapping flags", async () => {
     const root = project();
     writeBlock(root, "com.example.models.Brick");
 
     for (const flag of ["--source-package", "--target-package"]) {
-      const result = execute(["compile", "com.example.models.Brick", flag, "com.example.scad"], root);
+      const result = await execute(["compile", "com.example.models.Brick", flag, "com.example.scad"], root);
       expect(result.code).toBe(2);
       expect(result.lines[0]).toBe(`Unknown option: ${flag}`);
     }
     expect(existsSync(join(root, "scad"))).toBe(false);
   });
 
-  it("writes a BlockPresets catalog beside the target block and beside the catalog", () => {
+  it("writes a BlockPresets catalog beside the target block and beside the catalog", async () => {
     const root = project();
 
-    const result = execute(["compile", "com.machineblocks.bml.bricks.StandardPresets"], root);
+    const result = await execute(["compile", "com.machineblocks.bml.bricks.StandardPresets"], root);
 
     expect(result.code).toBe(0, result.lines.join("\n"));
     const jsonPath = scad(root, "com/machineblocks/bml/bricks/Standard.json");
@@ -237,11 +238,11 @@ describe("machineblocks compile", () => {
     });
   });
 
-  it("rejects two BlockPresets catalogs for the same target", () => {
+  it("rejects two BlockPresets catalogs for the same target", async () => {
     const root = project();
     writePresetCatalog(root, "com.machineblocks.bml.bricks.ExtraPresets");
 
-    const result = execute(["compile", "com.machineblocks.bml.bricks.**"], root);
+    const result = await execute(["compile", "com.machineblocks.bml.bricks.**"], root);
 
     expect(result.code).toBe(1);
     expect(result.lines.join("\n")).toContain("MB_TARGET_COLLISION");
@@ -249,41 +250,41 @@ describe("machineblocks compile", () => {
     expect(existsSync(scad(root, "com/machineblocks/bml/bricks/Standard.json"))).toBe(false);
   });
 
-  it("keeps independent package trees in one selector", () => {
+  it("keeps independent package trees in one selector", async () => {
     const root = project();
     writeBlock(root, "com.alpha.demo.bml.Brick");
     writeBlock(root, "org.beta.demo.bml.Wheel");
 
-    const result = execute(["compile", "*.*.demo.bml.*"], root);
+    const result = await execute(["compile", "*.*.demo.bml.*"], root);
 
     expect(result.code).toBe(0);
     expect(existsSync(scad(root, "com/alpha/demo/bml/Brick.scad"))).toBe(true);
     expect(existsSync(scad(root, "org/beta/demo/bml/Wheel.scad"))).toBe(true);
   });
 
-  it("skips documentation and fails when no block remains", () => {
+  it("skips documentation and fails when no block remains", async () => {
     const root = project();
     writeBlock(root, "com.example.bml.bricks.Brick");
     writeNotes(root, "com.example.bml.bricks.Notes");
 
-    const compiled = execute(["compile", "com.example.bml.**"], root);
+    const compiled = await execute(["compile", "com.example.bml.**"], root);
     expect(compiled.code).toBe(0);
     expect(existsSync(scad(root, "com/example/bml/bricks/Brick.scad"))).toBe(true);
     expect(existsSync(scad(root, "com/example/bml/bricks/Notes.scad"))).toBe(false);
 
     const notesOnly = project();
     writeNotes(notesOnly, "com.example.bml.bricks.Notes");
-    const empty = execute(["compile", "com.example.bml.**"], notesOnly);
+    const empty = await execute(["compile", "com.example.bml.**"], notesOnly);
     expect(empty.code).toBe(1);
     expect(empty.lines.join("\n")).toContain("MB_SELECTOR_EMPTY");
   });
 
-  it("compiles packages with any number of bml segments under their FQN path", () => {
+  it("compiles packages with any number of bml segments under their FQN path", async () => {
     const root = project();
     writeBlock(root, "net.example.plain.Brick");
     writeBlock(root, "net.bml.example.bml.Brick");
 
-    const result = execute(["compile", "net.**"], root);
+    const result = await execute(["compile", "net.**"], root);
 
     expect(result.code).toBe(0);
     const plain = readFileSync(scad(root, "net/example/plain/Brick.scad"), "utf8");
@@ -292,31 +293,31 @@ describe("machineblocks compile", () => {
     expect(existsSync(join(root, "blocks/net/example/plain/Brick.scad"))).toBe(false);
   });
 
-  it("writes to --out, else to blockml.targets outputDir, and never into the source folder", () => {
+  it("writes to --out, else to blockml.targets outputDir, and never into the source folder", async () => {
     const configured = project({ target: { outputDir: "generated" } });
     writeBlock(configured, "com.example.bml.Brick");
-    const byPackage = execute(["compile", "com.example.bml.Brick"], configured);
+    const byPackage = await execute(["compile", "com.example.bml.Brick"], configured);
     expect(byPackage.code).toBe(0);
-    expect(byPackage.lines).toEqual([`Wrote 2 file(s) to ${join(configured, "generated")}`]);
+    expect(byPackage.lines.at(-1)).toBe("Compilation succeeded. Wrote 2 file(s) to generated/");
     expect(existsSync(join(configured, "generated/com/example/bml/Brick.scad"))).toBe(true);
     expect(existsSync(join(configured, "generated/com/example/bml/Brick.scad.map"))).toBe(true);
 
-    const byFlag = execute(["compile", "com.example.bml.Brick", "--out", "dist/scad"], configured);
+    const byFlag = await execute(["compile", "com.example.bml.Brick", "--out", "dist/scad"], configured);
     expect(byFlag.code).toBe(0);
     expect(existsSync(join(configured, "dist/scad/com/example/bml/Brick.scad"))).toBe(true);
     expect(existsSync(join(configured, "scad"))).toBe(false);
     expect(existsSync(join(configured, "blocks/com/example/bml/Brick.scad"))).toBe(false);
 
-    const missing = execute(["compile", "com.example.bml.Brick", "--out"], configured);
+    const missing = await execute(["compile", "com.example.bml.Brick", "--out"], configured);
     expect(missing.code).toBe(2);
     expect(missing.lines[0]).toBe("--out requires a directory.");
   });
 
-  it("resolves a relative mbLibPath from package.json against the project root", () => {
+  it("resolves a relative mbLibPath from package.json against the project root", async () => {
     const root = project({ mbLibPath: "vendor/mb" });
     writeBlock(root, "com.example.bml.Brick");
 
-    const result = execute(["compile", "com.example.bml.Brick"], root);
+    const result = await execute(["compile", "com.example.bml.Brick"], root);
 
     expect(result.code).toBe(0);
     expect(readFileSync(scad(root, "com/example/bml/Brick.scad"), "utf8")).toContain(
@@ -324,57 +325,218 @@ describe("machineblocks compile", () => {
     );
   });
 
-  it("ignores blockml.config.json", () => {
+  it("ignores blockml.config.json", async () => {
     const root = project();
     writeFileSync(join(root, "blockml.config.json"), JSON.stringify({ srcDir: "elsewhere", outDir: "nope" }));
     writeBlock(root, "com.example.bml.Brick");
 
-    const result = execute(["compile", "com.example.bml.Brick"], root);
+    const result = await execute(["compile", "com.example.bml.Brick"], root);
 
     expect(result.code).toBe(0);
     expect(existsSync(scad(root, "com/example/bml/Brick.scad"))).toBe(true);
     expect(existsSync(join(root, "nope"))).toBe(false);
   });
 
-  it("exits 1 when the project registry cannot be bootstrapped", () => {
+  it("exits 1 when the project registry cannot be bootstrapped", async () => {
     const root = project();
     writeFileSync(join(root, "blocks/Broken.bml"), "<not-xml");
-    const result = execute(["compile", "com.example.bml.Brick"], root);
+    const result = await execute(["compile", "com.example.bml.Brick"], root);
     expect(result.code).toBe(1);
     expect(result.lines.join("\n").length).toBeGreaterThan(0);
   });
 
-  it("exits 2 when compile runs outside a BlockML project", () => {
+  it("exits 2 when compile runs outside a BlockML project", async () => {
     const root = emptyDir();
-    const result = execute(["compile", "com.example.bml.Brick"], root);
+    const result = await execute(["compile", "com.example.bml.Brick"], root);
     expect(result.code).toBe(2);
     expect(result.lines[0]?.length).toBeGreaterThan(0);
   });
 
-  it("rejects a selector scanTypes cannot parse", () => {
+  it("rejects a selector scanTypes cannot parse", async () => {
     const root = project();
     writeBlock(root, "com.example.bml.Brick");
-    const result = execute(["compile", "***"], root);
+    const result = await execute(["compile", "***"], root);
     expect(result.code).toBe(2);
     expect(existsSync(join(root, "scad"))).toBe(false);
   });
 
-  it("validates a project without registering a write", () => {
+  it("validates a project without registering a write", async () => {
     const root = project();
     writeBlock(root, "com.example.bml.Brick");
 
-    const result = execute(["validate"], root);
+    const result = await execute(["validate"], root);
 
     expect(result.code).toBe(0);
     expect(existsSync(scad(root, "com/example/bml/Brick.scad"))).toBe(false);
   });
 });
 
+describe("compile API and --json", () => {
+  it("plans several documents of a selector without writing, then writes them", async () => {
+    const root = project();
+    writeBlock(root, "com.example.bml.bricks.Brick");
+    writeBlock(root, "com.example.bml.wheels.Wheel");
+
+    const planned = await compile({ rootDir: root, selector: "com.example.bml.**" });
+    expect(planned).toMatchObject({ success: true, target: "machineblocks-v3-scad", written: false });
+    expect(planned.outDir).toBe(join(root, "scad"));
+    expect(planned.files.map((file) => file.path)).toEqual([
+      "com/example/bml/bricks/Brick.scad",
+      "com/example/bml/bricks/Brick.scad.map",
+      "com/example/bml/wheels/Wheel.scad",
+      "com/example/bml/wheels/Wheel.scad.map",
+    ]);
+    expect(planned.files.every((file) => typeof file.content === "string" && file.content.length > 0)).toBe(true);
+    expect(planned.files[0]?.absolutePath).toBe(scad(root, "com/example/bml/bricks/Brick.scad"));
+    expect(existsSync(join(root, "scad"))).toBe(false);
+
+    const written = await compile({ rootDir: root, selector: "com.example.bml.**", write: true });
+    expect(written).toMatchObject({ success: true, written: true });
+    expect(written.files.map((file) => file.absolutePath)).toEqual(planned.files.map((file) => file.absolutePath));
+    expect(written.files.some((file) => "content" in file)).toBe(false);
+    expect(readFileSync(scad(root, "com/example/bml/bricks/Brick.scad"), "utf8")).toBe(planned.files[0]?.content);
+  }, 30_000);
+
+  it("compiles one file by path and rejects files that are not render blocks", async () => {
+    const root = project();
+    writeBlock(root, "com.example.bml.bricks.Brick");
+    writeBlock(root, "com.example.bml.bricks.Other");
+    writeNotes(root, "com.example.bml.bricks.Notes");
+
+    const byFile = await compile({ rootDir: root, file: "blocks/com/example/bml/bricks/Brick.bml", write: true });
+    expect(byFile.success).toBe(true);
+    expect(byFile.files.map((file) => file.path)).toEqual([
+      "com/example/bml/bricks/Brick.scad",
+      "com/example/bml/bricks/Brick.scad.map",
+    ]);
+    expect(existsSync(scad(root, "com/example/bml/bricks/Other.scad"))).toBe(false);
+
+    const absolute = await compile({ rootDir: root, file: join(root, "blocks/com/example/bml/bricks/Other.bml") });
+    expect(absolute.files[0]?.path).toBe("com/example/bml/bricks/Other.scad");
+
+    const notesFile = join(root, "blocks/com/example/bml/bricks/Notes.bml");
+    const notes = await compile({ rootDir: root, file: notesFile });
+    expect(notes.success).toBe(false);
+    expect(notes.diagnostics).toEqual([
+      expect.objectContaining({ code: "MB_SELECTOR_EMPTY", origin: "target", source: { file: notesFile, line: 1, column: 1 } }),
+    ]);
+
+    const missing = await compile({ rootDir: root, file: "blocks/Missing.bml" });
+    expect(missing.diagnostics).toEqual([
+      expect.objectContaining({ code: "BML_CLI_FILE_NOT_FOUND", origin: "cli", source: expect.objectContaining({ file: join(root, "blocks/Missing.bml") }) }),
+    ]);
+
+    const cli = await execute(["compile", "blocks/com/example/bml/bricks/Other.bml", "--out", "by-file"], root);
+    expect(cli.code).toBe(0);
+    expect(existsSync(join(root, "by-file/com/example/bml/bricks/Other.scad"))).toBe(true);
+  }, 30_000);
+
+  it("reports a usage diagnostic for none or both of selector and file", async () => {
+    const root = project();
+    for (const options of [{ rootDir: root }, { rootDir: root, selector: "a.B", file: "a/B.bml" }]) {
+      const report = await compile(options);
+      expect(report.success).toBe(false);
+      expect(report.diagnostics).toEqual([
+        expect.objectContaining({ code: "BML_CLI_USAGE", origin: "cli", source: { file: root, line: 1, column: 1 } }),
+      ]);
+    }
+  });
+
+  it("reports a collision on both source files and writes nothing", async () => {
+    const root = project();
+    writePresetCatalog(root, "com.machineblocks.bml.bricks.ExtraPresets");
+
+    const report = await compile({ rootDir: root, selector: "com.machineblocks.bml.bricks.**", write: true });
+
+    expect(report).toMatchObject({ success: false, written: false, files: [] });
+    const collisions = report.diagnostics.filter((diagnostic) => diagnostic.code === "MB_TARGET_COLLISION");
+    expect(collisions.map((diagnostic) => diagnostic.origin)).toEqual(["target", "target"]);
+    expect(collisions.map((diagnostic) => diagnostic.source.file.split("/").at(-1)).sort()).toEqual([
+      "ExtraPresets.bml",
+      "StandardPresets.bml",
+    ]);
+    expect(collisions[0]?.message).toContain("Standard.json");
+    expect(existsSync(join(root, "scad"))).toBe(false);
+  });
+
+  it("reports an empty selector and --config-set on a ConfigSet as target diagnostics", async () => {
+    const root = project();
+    writeNotes(root, "com.example.bml.Notes");
+    writeConfigSet(root, "com.example.bml.config.First", "alpha", "Alpha");
+
+    const empty = await compile({ rootDir: root, selector: "com.example.bml.Notes" });
+    expect(empty.diagnostics).toEqual([
+      expect.objectContaining({ code: "MB_SELECTOR_EMPTY", origin: "target", source: { file: root, line: 1, column: 1 } }),
+    ]);
+
+    const configSet = await compile({
+      rootDir: root,
+      selector: "com.example.bml.config.First",
+      configSet: "com.machineblocks.bml.config.DefaultConfigSet",
+    });
+    expect(configSet.diagnostics).toEqual([
+      expect.objectContaining({
+        code: "MB_CONFIG_SET_UNEXPECTED",
+        origin: "target",
+        source: expect.objectContaining({ file: join(root, "blocks/com/example/bml/config/First.bml") }),
+      }),
+    ]);
+  });
+
+  it("plans both preset JSON files with the same content", async () => {
+    const root = project();
+
+    const report = await compile({ rootDir: root, selector: "com.machineblocks.bml.bricks.StandardPresets" });
+
+    expect(report.success).toBe(true);
+    const byPath = new Map(report.files.map((file) => [file.path, file.content]));
+    expect([...byPath.keys()]).toEqual([
+      "com/machineblocks/bml/bricks/Standard.json",
+      "com/machineblocks/bml/bricks/StandardPresets.json",
+    ]);
+    expect(byPath.get("com/machineblocks/bml/bricks/Standard.json")).toBe(
+      byPath.get("com/machineblocks/bml/bricks/StandardPresets.json"),
+    );
+  });
+
+  it("prints exactly one CompileReport with --json on exit 0, 1, and 2", async () => {
+    const root = project();
+    writeBlock(root, "com.example.bml.Brick");
+    writeNotes(root, "com.example.bml.Notes");
+
+    const ok = await execute(["compile", "com.example.bml.Brick", "--json"], root);
+    expect(ok.code).toBe(0);
+    expect(ok.json).toBe(true);
+    expect(ok.lines).toHaveLength(1);
+    const report = JSON.parse(ok.lines[0] ?? "") as CompileReport;
+    expect(report).toMatchObject({ success: true, written: true, outDir: join(root, "scad") });
+    expect(report.files.map((file) => file.absolutePath)).toEqual([
+      scad(root, "com/example/bml/Brick.scad"),
+      scad(root, "com/example/bml/Brick.scad.map"),
+    ]);
+    expect(existsSync(scad(root, "com/example/bml/Brick.scad"))).toBe(true);
+
+    const failed = await execute(["compile", "com.example.bml.Notes", "--json"], root);
+    expect(failed.code).toBe(1);
+    expect(JSON.parse(failed.lines[0] ?? "")).toMatchObject({ success: false, diagnostics: [{ code: "MB_SELECTOR_EMPTY" }] });
+
+    const broken = emptyDir();
+    writeFileSync(join(broken, "package.json"), JSON.stringify({ name: "broken", blockml: { targets: [] } }));
+    const unconfigured = await execute(["compile", "com.example.bml.Brick", "--json"], broken);
+    expect(unconfigured.code).toBe(2);
+    expect(unconfigured.lines).toHaveLength(1);
+    expect(JSON.parse(unconfigured.lines[0] ?? "")).toMatchObject({
+      success: false,
+      diagnostics: [{ code: "BML_CLI_INTERNAL_ERROR", origin: "cli", source: { file: join(broken, "package.json") } }],
+    });
+  }, 30_000);
+});
+
 describe("machineblocks init", () => {
-  it("records the MachineBlocks profile and skips install when --no-install is set", () => {
+  it("records the MachineBlocks profile and skips install when --no-install is set", async () => {
     const root = emptyDir();
 
-    const result = execute(["init", "com.example.bml", "--no-install"], root);
+    const result = await execute(["init", "com.example.bml", "--no-install"], root);
 
     expect(result.code).toBe(0);
     const pkg = readPackage(root);
@@ -396,14 +558,14 @@ describe("machineblocks init", () => {
     expect(result.lines.join("\n")).toContain("npx blockml agents-md generate");
   });
 
-  it("does not duplicate the profile on a second run", () => {
+  it("does not duplicate the profile on a second run", async () => {
     const root = emptyDir();
-    expect(execute(["init", "com.example.bml"], root).code).toBe(0);
+    expect((await execute(["init", "com.example.bml"], root)).code).toBe(0);
     const library = readFileSync(join(root, "blocks/com/example/bml/Library.bml"), "utf8");
     const configSet = readFileSync(join(root, "blocks/com/example/bml/DefaultConfigSet.bml"), "utf8");
     const pkg = readFileSync(join(root, "package.json"), "utf8");
 
-    const again = execute(["init", "com.example.bml"], root);
+    const again = await execute(["init", "com.example.bml"], root);
 
     expect(again.code).toBe(0);
     expect(again.lines.join("\n")).toContain("Skipped existing @machineblocks/cli");
@@ -416,13 +578,13 @@ describe("machineblocks init", () => {
     expect(readFileSync(join(root, "package.json"), "utf8")).toBe(pkg);
   });
 
-  it("adds the library dependency to a project blockml init already created", () => {
+  it("adds the library dependency to a project blockml init already created", async () => {
     const root = emptyDir();
     expect(initProject({ packageFqn: "com.example.bml", rootDir: root, noInstall: true }).code).toBe(0);
     const before = readFileSync(join(root, "blocks/com/example/bml/Library.bml"), "utf8");
     expect(before).not.toContain("com.machineblocks.bml");
 
-    const result = execute(["init", "com.example.bml"], root);
+    const result = await execute(["init", "com.example.bml"], root);
 
     expect(result.code).toBe(0);
     const library = readFileSync(join(root, "blocks/com/example/bml/Library.bml"), "utf8");
@@ -434,14 +596,14 @@ describe("machineblocks init", () => {
     );
   });
 
-  it("leaves an existing dependencies entry in place", () => {
+  it("leaves an existing dependencies entry in place", async () => {
     const root = emptyDir();
     expect(initProject({ packageFqn: "com.example.bml", rootDir: root, noInstall: true }).code).toBe(0);
     const pkg = readPackage(root);
     pkg.dependencies = { ...pkg.dependencies, "@machineblocks/cli": "1.2.3" };
     writeFileSync(join(root, "package.json"), `${JSON.stringify(pkg, null, 2)}\n`);
 
-    const result = execute(["init", "com.example.bml"], root);
+    const result = await execute(["init", "com.example.bml"], root);
 
     expect(result.code).toBe(0);
     const after = readPackage(root);
@@ -449,24 +611,24 @@ describe("machineblocks init", () => {
     expect(after.devDependencies?.["@machineblocks/cli"]).toBeUndefined();
   });
 
-  it("leaves an existing @machineblocks/core dependency in place", () => {
+  it("leaves an existing @machineblocks/core dependency in place", async () => {
     const root = emptyDir();
     expect(initProject({ packageFqn: "com.example.bml", rootDir: root, noInstall: true }).code).toBe(0);
     const pkg = readPackage(root);
     pkg.dependencies = { ...pkg.dependencies, "@machineblocks/core": "9.9.9" };
     writeFileSync(join(root, "package.json"), `${JSON.stringify(pkg, null, 2)}\n`);
 
-    const result = execute(["init", "com.example.bml", "--no-install"], root);
+    const result = await execute(["init", "com.example.bml", "--no-install"], root);
 
     expect(result.code).toBe(0);
     expect(result.lines.join("\n")).toContain("Skipped existing @machineblocks/core");
     expect(readPackage(root).dependencies?.["@machineblocks/core"]).toBe("9.9.9");
   });
 
-  it("writes one empty default profile and leaves an existing ConfigSet in place", () => {
+  it("writes one empty default profile and leaves an existing ConfigSet in place", async () => {
     const root = emptyDir();
 
-    const result = execute(["init", "com.example.bml", "--no-install"], root);
+    const result = await execute(["init", "com.example.bml", "--no-install"], root);
 
     expect(result.code).toBe(0);
     const path = join(root, "blocks/com/example/bml/DefaultConfigSet.bml");
@@ -477,45 +639,45 @@ describe("machineblocks init", () => {
     expect(result.lines.join("\n")).toContain("Created blocks/com/example/bml/DefaultConfigSet.bml");
 
     writeFileSync(path, "keep\n");
-    const again = execute(["init", "com.example.bml", "--no-install"], root);
+    const again = await execute(["init", "com.example.bml", "--no-install"], root);
 
     expect(again.code).toBe(0);
     expect(again.lines.join("\n")).toContain("Skipped existing blocks/com/example/bml/DefaultConfigSet.bml");
     expect(readFileSync(path, "utf8")).toBe("keep\n");
   });
 
-  it("rejects an invalid package FQN", () => {
+  it("rejects an invalid package FQN", async () => {
     const root = emptyDir();
 
-    const result = execute(["init", "Library"], root);
+    const result = await execute(["init", "Library"], root);
 
     expect(result.code).toBe(2);
     expect(result.lines.join("\n")).toContain("Invalid package FQN");
     expect(existsSync(join(root, "blocks"))).toBe(false);
   });
 
-  it("writes the library under --src", () => {
+  it("writes the library under --src", async () => {
     const root = emptyDir();
-    const result = execute(["init", "com.example.bml", "--src", "src", "--no-install"], root);
+    const result = await execute(["init", "com.example.bml", "--src", "src", "--no-install"], root);
     expect(result.code).toBe(0);
     expect(existsSync(join(root, "src/com/example/bml/Library.bml"))).toBe(true);
     expect(existsSync(join(root, "src/com/example/bml/DefaultConfigSet.bml"))).toBe(true);
   });
 
-  it("accepts a package FQN without a bml segment and does not warn", () => {
+  it("accepts a package FQN without a bml segment and does not warn", async () => {
     const root = emptyDir();
 
-    const result = execute(["init", "com.example.models"], root);
+    const result = await execute(["init", "com.example.models"], root);
 
     expect(result.code).toBe(0);
     expect(result.lines.join("\n")).not.toContain("bml segment");
     expect(readFileSync(join(root, "blocks/com/example/models/Library.bml"), "utf8")).toContain("<mb:Library");
   });
 
-  it("adds MachineBlocks CLI instructions when it generates AGENTS.md", () => {
+  it("adds MachineBlocks CLI instructions when it generates AGENTS.md", async () => {
     const root = emptyDir();
 
-    const result = execute(["init", "com.example.bml"], root);
+    const result = await execute(["init", "com.example.bml"], root);
 
     expect(result.code).toBe(0);
     const agents = readFileSync(join(root, "AGENTS.md"), "utf8");
@@ -542,12 +704,12 @@ describe("machineblocks init", () => {
     expect(blockmlAgents).toContain("# Tools");
   });
 
-  it("overwrites AGENTS.md on a BlockML project", () => {
+  it("overwrites AGENTS.md on a BlockML project", async () => {
     const root = emptyDir();
-    expect(execute(["init", "com.example.bml", "--no-install"], root).code).toBe(0);
+    expect((await execute(["init", "com.example.bml", "--no-install"], root)).code).toBe(0);
     writeFileSync(join(root, "AGENTS.md"), "keep\n");
 
-    const result = execute(["init", "com.example.bml"], root);
+    const result = await execute(["init", "com.example.bml"], root);
 
     expect(result.code).toBe(0);
     expect(readFileSync(join(root, "AGENTS.md"), "utf8")).toContain("# BlockML Project Instructions");
@@ -555,12 +717,12 @@ describe("machineblocks init", () => {
     expect(existsSync(join(root, "AGENTS.md.pre-blockml"))).toBe(false);
   });
 
-  it("renames a foreign AGENTS.md before writing and still runs preflight with --no-install", () => {
+  it("renames a foreign AGENTS.md before writing and still runs preflight with --no-install", async () => {
     const root = emptyDir();
     writeFileSync(join(root, "package.json"), `${JSON.stringify({ name: "app" })}\n`);
     writeFileSync(join(root, "AGENTS.md"), "foreign\n");
 
-    const result = execute(["init", "com.example.bml", "--no-install"], root);
+    const result = await execute(["init", "com.example.bml", "--no-install"], root);
 
     expect(result.code).toBe(0);
     expect(readFileSync(join(root, "AGENTS.md.pre-blockml"), "utf8")).toBe("foreign\n");
@@ -570,24 +732,24 @@ describe("machineblocks init", () => {
     expect(existsSync(join(root, "node_modules"))).toBe(false);
   });
 
-  it("keeps the foreign AGENTS.md and writes a generated one", () => {
+  it("keeps the foreign AGENTS.md and writes a generated one", async () => {
     const root = emptyDir();
     writeFileSync(join(root, "AGENTS.md"), "foreign\n");
 
-    const result = execute(["init", "com.example.bml"], root);
+    const result = await execute(["init", "com.example.bml"], root);
 
     expect(result.code).toBe(0);
     expect(readFileSync(join(root, "AGENTS.md.pre-blockml"), "utf8")).toBe("foreign\n");
     expect(readFileSync(join(root, "AGENTS.md"), "utf8")).toContain("# BlockML Project Instructions");
   });
 
-  it("stops before writing when AGENTS.md.pre-blockml already exists", () => {
+  it("stops before writing when AGENTS.md.pre-blockml already exists", async () => {
     const root = emptyDir();
     writeFileSync(join(root, "package.json"), `${JSON.stringify({ name: "app" })}\n`);
     writeFileSync(join(root, "AGENTS.md"), "foreign\n");
     writeFileSync(join(root, "AGENTS.md.pre-blockml"), "backup\n");
 
-    const result = execute(["init", "com.example.bml"], root);
+    const result = await execute(["init", "com.example.bml"], root);
 
     expect(result.code).toBe(2);
     expect(result.lines.join("\n")).toContain("AGENTS.md.pre-blockml already exists.");
@@ -598,12 +760,12 @@ describe("machineblocks init", () => {
     expect(readPackage(root).devDependencies?.["@machineblocks/cli"]).toBeUndefined();
   });
 
-  it("stops before writing when package.json cannot be parsed", () => {
+  it("stops before writing when package.json cannot be parsed", async () => {
     const root = emptyDir();
     writeFileSync(join(root, "package.json"), "{");
     writeFileSync(join(root, "AGENTS.md"), "foreign\n");
 
-    const result = execute(["init", "com.example.bml"], root);
+    const result = await execute(["init", "com.example.bml"], root);
 
     expect(result.code).toBe(2);
     expect(result.lines.join("\n")).toContain("Could not parse package.json.");
@@ -612,11 +774,11 @@ describe("machineblocks init", () => {
     expect(existsSync(join(root, "AGENTS.md.pre-blockml"))).toBe(false);
   });
 
-  it("shows init help", () => {
+  it("shows init help", async () => {
     const root = emptyDir();
 
-    const command = execute(["init", "--help"], root);
-    const general = execute(["--help"], root);
+    const command = await execute(["init", "--help"], root);
+    const general = await execute(["--help"], root);
 
     expect(command.code).toBe(0);
     expect(command.lines.join("\n")).toContain("machineblocks init <package-fqn> [--src dir] [--no-install]");
@@ -628,7 +790,7 @@ describe("machineblocks init", () => {
 });
 
 describe("machineblocks update", () => {
-  it("rewrites registry ranges to this host and skips install when --no-install is set", () => {
+  it("rewrites registry ranges to this host and skips install when --no-install is set", async () => {
     const root = blockmlProject({
       dependencies: { "@blockml/core": "^1.0.0", "@machineblocks/core": "^1.0.0" },
       devDependencies: { "@blockml/cli": "^0.1.0", "@machineblocks/cli": "^0.0.1" },
@@ -638,7 +800,7 @@ describe("machineblocks update", () => {
     writeFileSync(join(root, "AGENTS.md"), "stay\n");
     writeFileSync(join(root, "CLAUDE.md"), "stay\n");
 
-    const result = execute(["update", "--no-install"], root);
+    const result = await execute(["update", "--no-install"], root);
 
     expect(result.code).toBe(0);
     const pkg = readPackage(root);
@@ -655,10 +817,10 @@ describe("machineblocks update", () => {
     expect(readFileSync(join(root, "CLAUDE.md"), "utf8")).toBe("stay\n");
   });
 
-  it("adds missing pins in the init fields", () => {
+  it("adds missing pins in the init fields", async () => {
     const root = blockmlProject({});
 
-    const result = execute(["update", "--no-install"], root);
+    const result = await execute(["update", "--no-install"], root);
 
     expect(result.code).toBe(0);
     const pkg = readPackage(root);
@@ -671,7 +833,7 @@ describe("machineblocks update", () => {
     expect(result.lines.join("\n")).toContain(`Added dependencies.@machineblocks/core ${coreRange()}`);
   });
 
-  it("updates a pin that already lives in another dependency field", () => {
+  it("updates a pin that already lives in another dependency field", async () => {
     const root = blockmlProject({
       dependencies: {
         "@blockml/core": blockmlCoreRange(),
@@ -681,7 +843,7 @@ describe("machineblocks update", () => {
       devDependencies: { "@blockml/cli": blockmlCliRange() },
     });
 
-    const result = execute(["update", "--no-install"], root);
+    const result = await execute(["update", "--no-install"], root);
 
     expect(result.code).toBe(0);
     const pkg = readPackage(root);
@@ -690,7 +852,7 @@ describe("machineblocks update", () => {
     expect(result.lines.join("\n")).toContain(`Updated dependencies.@machineblocks/cli from ^0.0.1 to ${cliRange()}`);
   });
 
-  it("leaves a specifier that contains a colon", () => {
+  it("leaves a specifier that contains a colon", async () => {
     const root = blockmlProject({
       dependencies: { "@blockml/core": blockmlCoreRange(), "@machineblocks/core": "workspace:*" },
       devDependencies: {
@@ -700,7 +862,7 @@ describe("machineblocks update", () => {
       },
     });
 
-    const result = execute(["update", "--no-install"], root);
+    const result = await execute(["update", "--no-install"], root);
 
     expect(result.code).toBe(0);
     expect(readPackage(root).dependencies?.["@machineblocks/core"]).toBe("workspace:*");
@@ -708,7 +870,7 @@ describe("machineblocks update", () => {
     expect(result.lines.join("\n")).not.toContain("Next: npm install");
   });
 
-  it("leaves package.json byte for byte when the ranges already match", () => {
+  it("leaves package.json byte for byte when the ranges already match", async () => {
     const root = blockmlProject({
       dependencies: { "@blockml/core": blockmlCoreRange(), "@machineblocks/core": coreRange() },
       devDependencies: {
@@ -719,22 +881,22 @@ describe("machineblocks update", () => {
     });
     const before = readFileSync(join(root, "package.json"), "utf8");
 
-    const skipped = execute(["update", "--no-install"], root);
+    const skipped = await execute(["update", "--no-install"], root);
     expect(skipped.code).toBe(0);
     expect(skipped.lines).toEqual(["package.json already matches this CLI."]);
     expect(readFileSync(join(root, "package.json"), "utf8")).toBe(before);
     expect(existsSync(join(root, "node_modules"))).toBe(false);
 
-    const installed = execute(["update"], root);
+    const installed = await execute(["update"], root);
     expect(installed.code).toBe(0);
     expect(installed.lines).toEqual(["package.json already matches this CLI."]);
     expect(existsSync(join(root, "node_modules"))).toBe(true);
     expect(readFileSync(join(root, "package.json"), "utf8")).toBe(before);
   });
 
-  it("writes nothing when the directory is not a BlockML project", () => {
+  it("writes nothing when the directory is not a BlockML project", async () => {
     const missing = emptyDir();
-    const missingResult = execute(["update", "--no-install"], missing);
+    const missingResult = await execute(["update", "--no-install"], missing);
     expect(missingResult.code).toBe(2);
     expect(missingResult.lines).toEqual(["Not a BlockML project. package.json is missing."]);
     expect(existsSync(join(missing, "package.json"))).toBe(false);
@@ -742,7 +904,7 @@ describe("machineblocks update", () => {
     const plain = emptyDir();
     const original = `${JSON.stringify({ name: "app", dependencies: { "@machineblocks/core": "^1.0.0" } }, null, 2)}\n`;
     writeFileSync(join(plain, "package.json"), original);
-    const plainResult = execute(["update"], plain);
+    const plainResult = await execute(["update"], plain);
     expect(plainResult.code).toBe(2);
     expect(plainResult.lines).toEqual(["Not a BlockML project. package.json has no blockml key."]);
     expect(readFileSync(join(plain, "package.json"), "utf8")).toBe(original);
@@ -750,34 +912,34 @@ describe("machineblocks update", () => {
 
     const broken = emptyDir();
     writeFileSync(join(broken, "package.json"), "{");
-    const brokenResult = execute(["update"], broken);
+    const brokenResult = await execute(["update"], broken);
     expect(brokenResult.code).toBe(2);
     expect(brokenResult.lines).toEqual(["Could not parse package.json."]);
     expect(readFileSync(join(broken, "package.json"), "utf8")).toBe("{");
   });
 
-  it("writes nothing when a dependency field cannot hold a pin", () => {
+  it("writes nothing when a dependency field cannot hold a pin", async () => {
     const root = emptyDir();
     const original = `${JSON.stringify({ name: "app", blockml: {}, dependencies: [] })}\n`;
     writeFileSync(join(root, "package.json"), original);
 
-    const result = execute(["update", "--no-install"], root);
+    const result = await execute(["update", "--no-install"], root);
 
     expect(result.code).toBe(2);
     expect(result.lines).toEqual(["Could not update package.json dependencies."]);
     expect(readFileSync(join(root, "package.json"), "utf8")).toBe(original);
   });
 
-  it("rejects an unexpected argument and an unknown option", () => {
+  it("rejects an unexpected argument and an unknown option", async () => {
     const root = blockmlProject({});
     const before = readFileSync(join(root, "package.json"), "utf8");
 
-    const positional = execute(["update", "now"], root);
+    const positional = await execute(["update", "now"], root);
     expect(positional.code).toBe(2);
     expect(positional.lines[0]).toBe("Unexpected argument: now");
     expect(positional.lines.join("\n")).toContain("machineblocks update [--no-install]");
 
-    const option = execute(["update", "--force"], root);
+    const option = await execute(["update", "--force"], root);
     expect(option.code).toBe(2);
     expect(option.lines[0]).toBe("Unknown option: --force");
     expect(readFileSync(join(root, "package.json"), "utf8")).toBe(before);

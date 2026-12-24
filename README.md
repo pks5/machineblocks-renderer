@@ -44,7 +44,7 @@ npx blockml validate
 | `npm run validate` | `blockml validate` |
 | `npm run search:index` | `blockml search index` |
 
-`npx blockml` is the toolchain CLI used to check these libraries. The MachineBlocks user commands are `machineblocks init <package-fqn>`, `machineblocks update`, and `machineblocks compile <source-selector>`. Compile writes selected blocks to SCAD under the output directory, `scad` by default. How to stand up that command in another Node project is the next section.
+`npx blockml` is the toolchain CLI used to check these libraries. The MachineBlocks user commands are `machineblocks init <package-fqn>`, `machineblocks update`, and `machineblocks compile <source-selector | file.bml>`. Compile writes selected blocks to SCAD under the output directory, `scad` by default. How to stand up that command in another Node project is the next section.
 
 Toolchain: `@blockml/cli` ^0.9.21, with the other `@blockml/*` 0.9 packages at ^0.9.21. `@blockml/core` ^1.4.6. Domain library: `@machineblocks/core` ^3.0.0-A10.
 
@@ -107,9 +107,11 @@ npx machineblocks compile com.example.bml.bricks.MyBrick
 npx machineblocks compile "com.example.bml.*"
 npx machineblocks compile "com.example.bml.**"
 npx machineblocks compile "com.example.bml.**" --out build/scad
+npx machineblocks compile blocks/com/example/bml/bricks/MyBrick.bml
+npx machineblocks compile "com.example.bml.**" --json
 ```
 
-The selector is one BlockML type selector: an exact FQN, a package selector ending in `.*`, or a recursive selector ending in `.**`. Quote selectors with `*` so the shell does not expand them. The output path is the definition FQN unchanged: `com.example.bml.bricks.MyBrick` becomes `scad/com/example/bml/bricks/MyBrick.scad`, with module `mb__com__example__bml__bricks__MyBrick`.
+The argument of `compile` is a file path when it ends in `.bml` or contains `/` or `\`. Anything else is one BlockML type selector: an exact FQN, a package selector ending in `.*`, or a recursive selector ending in `.**`. Quote selectors with `*` so the shell does not expand them. A file must define a Block or a Set of the project. The output path is the definition FQN unchanged: `com.example.bml.bricks.MyBrick` becomes `scad/com/example/bml/bricks/MyBrick.scad`, with module `mb__com__example__bml__bricks__MyBrick`.
 
 `compile` is a convenience layer over the target. For one block, the generic BlockML command writes the same files:
 
@@ -119,7 +121,20 @@ npx blockml compile machineblocks-v3-scad blocks/com/example/bml/bricks/MyBrick.
 
 Flags: `--config-set <FQN>` picks the ConfigSet for geometry blocks and sets. `--out <dir>` sets the output directory for one run, relative to the project root.
 
-Exit 0 is success, 1 is diagnostics, 2 is usage or configuration. One failure writes nothing. The message names the code, for example `MB_SELECTOR_EMPTY` when the selector matches no Block or Set, `MB_EMPTY_BLOCK` when a composite has nothing to render, `MB_TARGET_COLLISION` when two selected blocks share an output path, `MB_OUTPUT_ESCAPES_OUT` when a path leaves the output directory, and `BML_MB_LIB_PATH_MISSING` when no SCAD library is found.
+Exit 0 is success, 1 is diagnostics, 2 is usage or configuration. One failure writes nothing. Diagnostics print as in `blockml compile`, followed by `Compilation succeeded. Wrote N file(s) to <outDir>/` or `Compilation failed …`. The message names the code, for example `MB_SELECTOR_EMPTY` when the selector matches no Block or Set, `MB_EMPTY_BLOCK` when a composite has nothing to render, `MB_TARGET_COLLISION` when two selected blocks share an output path, `MB_OUTPUT_ESCAPES_OUT` when a path leaves the output directory, and `BML_MB_LIB_PATH_MISSING` when no SCAD library is found.
+
+`--json` on `compile` and `validate` prints exactly one JSON document on stdout, also on exit 1 and 2: the `CompileReport` or `ValidateReport` of `@blockml/cli`, the schema of `blockml compile --json` and `blockml validate --json`. Diagnostics carry `code`, `severity`, `message`, `origin`, and an absolute `source.file`; written files carry `absolutePath`.
+
+Editors and scripts can call the same functions without a process:
+
+```ts
+import { compile, validate } from "@machineblocks/cli";
+
+const report = await compile({ rootDir, file: "blocks/com/example/bml/bricks/MyBrick.bml", write: true });
+const check = validate({ rootDir, file: "blocks/com/example/bml/bricks/MyBrick.bml" });
+```
+
+`compile` takes exactly one of `selector` and `file`, plus optional `configSet`, `out`, and `write` (default `false`: nothing is written and `files` carry `content`). Neither function throws for usage, configuration, or model errors; those become diagnostics. Codes and exit codes: `com.machineblocks.bml.cli.documentation.ProgrammaticApi`.
 
 Search, inspect, graph, and `new` stay on `blockml`. A new block can use a MachineBlocks base type:
 

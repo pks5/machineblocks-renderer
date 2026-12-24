@@ -15,22 +15,27 @@
 
     - Bootstrap a TypeRegistry from @blockml/core (org.blockml.bml.*) plus
       @machineblocks/core (com.machineblocks.bml.*), using the same project
-      bootstrap the universal CLI uses.
+      bootstrap the universal CLI uses. The host needs it to select blocks.
     - Register the render target before compile, with the factory the target
-      package exports. validate does not need the target registry; compile does.
+      package exports (clidoc:TargetBootstrap). validate does not need the
+      target registry; compile does.
     - Default the compile target to machineblocks-v3-scad. The command does not
       take a target name.
-    - Resolve the type selector with the framework scan and keep blocks whose
-      baseType chain includes Block or Set. Compile them in one batch.
-    - Read package.json blockml.targets["machineblocks-v3-scad"] and pass it
-      flat as targetOptions. --config-set replaces configSet for one run.
+    - Resolve the type selector with the framework scan, or the file argument
+      by its path, and keep blocks whose baseType chain includes Block or Set.
+    - Compile each selected document with compileProject from @blockml/cli and
+      merge the reports into one CompileReport.
+    - Pass --config-set as the configSet target option. compileProject adds
+      package.json blockml.targets["machineblocks-v3-scad"].
     - Choose the output directory (--out, else outputDir, else scad) and pass
-      it as the absolute outputBasePath, with rootDir.
+      it as outDir.
     - Compute every output path before compiling and every returned file path
       after compiling. A preset catalog and a block may resolve to the same
       file; that is MB_TARGET_COLLISION. One failure writes nothing.
     - Write every file the target returned under the output directory with
-      cleaning disabled.
+      cleaning disabled, in one writeOutputFiles call.
+    - Return the @blockml/cli reports from compile() and validate() and print
+      them as text or, with --json, as JSON (clidoc:ProgrammaticApi).
     - Rewrite package.json pins for @machineblocks/cli,
       @machineblocks/render-target, @machineblocks/core, @blockml/cli, and
       @blockml/core to this host's versions. Leaves BML, AGENTS.md, and
@@ -39,6 +44,8 @@
     This host does not:
 
     - Parse or validate with its own code.
+    - Define its own report format. compile and validate return the
+      CompileReport and ValidateReport of @blockml/cli.
     - Hold any rule that decides the generated files. The mbLibPath default,
       ConfigSet choice, output path checks, and source maps live in the render
       target, so blockml compile machineblocks-v3-scad gives the same result.

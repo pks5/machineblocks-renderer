@@ -14,7 +14,7 @@
     <![CDATA[
     Host commands:
     • validate — parser + semantic check; no SCAD target; no output files
-    • compile — render machineblocks-v3-scad for one type selector; writes under the output directory (default scad)
+    • compile — render machineblocks-v3-scad for one type selector or one .bml file; writes under the output directory (default scad)
     • init — scaffold a BlockML project, record the MachineBlocks profile, and add a default ConfigSet
     • update — point @machineblocks/cli, @machineblocks/render-target, @machineblocks/core,
       @blockml/cli, and @blockml/core at this host's versions
@@ -29,6 +29,10 @@
         discovers it from @machineblocks/render-target; this host registers the
         same factory and adds selectors and batch runs.
 
+    compile and validate accept --json and then print one @blockml/cli report.
+    The same operations are exported as compile() and validate()
+    (clidoc:ProgrammaticApi).
+
     Printed operator help: clidoc:Help (root) and each command documentation Printed help section.
     ]]>
   </documentation>
@@ -38,5 +42,6 @@
     <see type="clidoc:CompileCommand" relation="SeeAlso" />
     <see type="clidoc:InitCommand" relation="SeeAlso" />
     <see type="clidoc:UpdateCommand" relation="SeeAlso" />
+    <see type="clidoc:ProgrammaticApi" relation="SeeAlso" />
   </references>
 </clidoc:Commands>

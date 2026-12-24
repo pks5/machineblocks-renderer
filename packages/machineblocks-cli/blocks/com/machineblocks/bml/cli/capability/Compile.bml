@@ -1,0 +1,72 @@
+<!--MachineBlocks CLI Capability — Compile
+  FQN: com.machineblocks.bml.cli.capability.Compile-->
+<mbclicap:Compile xmlns="http://blockml.org/bml"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:cliapi="org.blockml.bml.cli.api"
+  xmlns:clicap="org.blockml.bml.cli.capability"
+  xmlns:mbcliapi="com.machineblocks.bml.cli.api"
+  xmlns:mbclicap="com.machineblocks.bml.cli.capability"
+  xmlns:clidoc="com.machineblocks.bml.cli.documentation">
+
+  <baseType>
+    core:Capability
+  </baseType>
+  <is>
+    Host API that compiles selected MachineBlocks blocks and returns one CompileReport
+  </is>
+  <documentation>
+    Public entry compile(options) of @machineblocks/cli, a Promise of
+    org.blockml.bml.cli.api.CompileReport. machineblocks compile calls it with
+    write true. It never throws: usage, configuration, and model errors, and any
+    unexpected exception, become diagnostics.
+
+    Steps:
+
+    1. Read the project configuration (loadConfig and
+       blockml.targets["machineblocks-v3-scad"]) and bootstrap the project
+       registry with bootstrapProjectTypeRegistry. Bootstrap errors end the run
+       with origin bootstrap.
+    2. Select documents. A selector goes through scanTypes; a file is looked up
+       by path among the registry's root definitions. Only a Block or a Set
+       (isRenderBlock) is kept.
+    3. Plan every output path with plannedOutputPath and reject two blocks with
+       the same path and --config-set on a ConfigSet. Nothing is compiled when
+       planning fails.
+    4. Register the target (clidoc:TargetBootstrap) and call
+       org.blockml.bml.cli.capability.CompileProject once per selected document,
+       with target machineblocks-v3-scad, that document as file, the chosen outDir,
+       targetOptions holding only configSet, and write false.
+    5. Merge the reports and reject a file path returned twice.
+    6. When write is true and the merged report has no error, write every file in
+       one writeOutputFiles call without cleaning. files then holds the entries of
+       that write (no content) and written is true.
+
+    The merged report has target machineblocks-v3-scad, the absolute rootDir and
+    outDir, every diagnostic of every run with exact duplicates removed (each run
+    reports the same bootstrap diagnostics), and the files of every run in
+    selection order. success is false when any run failed or any host diagnostic
+    is an error. Without write, files carry content. With write and a failure,
+    files are the entries the runs returned, without content, and nothing is
+    written. A run that stops in steps 1 to 3 returns no files.
+
+    Diagnostic codes, origins, and exit codes: clidoc:ProgrammaticApi.
+  </documentation>
+  <references>
+    <see type="clicap:CompileProject" relation="SeeAlso" />
+    <see type="clicap:WriteOutputFiles" relation="SeeAlso" />
+    <see type="clidoc:ProgrammaticApi" relation="SeeAlso" />
+    <see type="clidoc:CompileCommand" relation="SeeAlso" />
+  </references>
+  <properties>
+    <options type="mbcliapi:CompileOptions">
+      <documentation>
+        rootDir and exactly one of selector or file; optional configSet, out, write. (required)
+      </documentation>
+    </options>
+    <result type="cliapi:CompileReport">
+      <documentation>
+        One CompileReport for the whole selection. (required)
+      </documentation>
+    </result>
+  </properties>
+</mbclicap:Compile>

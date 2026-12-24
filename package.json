@@ -15,7 +15,7 @@
   },
   "devDependencies": {
     "@blockml/block-render-engine": "workspace:*",
-    "@blockml/cli": "^0.9.23",
+    "@blockml/cli": "^0.9.24",
     "@machineblocks/cli": "workspace:*",
     "@machineblocks/render-target": "workspace:*",
     "@vitest/coverage-v8": "^3.2.7",

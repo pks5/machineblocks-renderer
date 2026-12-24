@@ -3,13 +3,17 @@ export interface ValidateArgs {
     command: "validate";
     file?: string;
     all: boolean;
+    json: boolean;
 }
+/** Exactly one of selector and file is set. */
 export interface CompileArgs {
     command: "compile";
-    selector: string;
+    selector?: string;
+    file?: string;
     configSet?: string;
     /** Output directory for this run, relative to the project root. */
     out?: string;
+    json: boolean;
 }
 export interface InitArgs {
     command: "init";
@@ -28,6 +32,9 @@ export type HostCommand = {
     command: "usage";
     message: string;
     topic?: HelpTopic;
+    json?: boolean;
 };
+/** A compile argument that ends in .bml or contains a path separator is a file, not a selector. */
+export declare function isFileArgument(arg: string): boolean;
 export declare function parseArgs(argv: readonly string[]): HostCommand;
 //# sourceMappingURL=args.d.ts.map

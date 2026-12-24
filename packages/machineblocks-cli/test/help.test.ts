@@ -39,16 +39,16 @@ describe("machineblocks help", () => {
     expect(UPDATE_HELP).toBe(printed("UpdateCommand"));
   });
 
-  it("prints a page per command", () => {
-    expect(execute(["--help"], ".").lines).toEqual([HELP]);
-    expect(execute(["validate", "--help"], ".").lines).toEqual([VALIDATE_HELP]);
-    expect(execute(["compile", "--help"], ".").lines).toEqual([COMPILE_HELP]);
-    expect(execute(["init", "--help"], ".").lines).toEqual([INIT_HELP]);
-    expect(execute(["update", "--help"], ".").lines).toEqual([UPDATE_HELP]);
+  it("prints a page per command", async () => {
+    expect((await execute(["--help"], ".")).lines).toEqual([HELP]);
+    expect((await execute(["validate", "--help"], ".")).lines).toEqual([VALIDATE_HELP]);
+    expect((await execute(["compile", "--help"], ".")).lines).toEqual([COMPILE_HELP]);
+    expect((await execute(["init", "--help"], ".")).lines).toEqual([INIT_HELP]);
+    expect((await execute(["update", "--help"], ".")).lines).toEqual([UPDATE_HELP]);
   });
 
-  it("prints short usage when compile has no selector", () => {
-    const result = execute(["compile"], ".");
+  it("prints short usage when compile has no selector", async () => {
+    const result = await execute(["compile"], ".");
     expect(result.code).toBe(2);
     expect(result.lines.join("\n")).toContain(COMPILE_USAGE);
     expect(result.lines.join("\n")).not.toContain("When:");

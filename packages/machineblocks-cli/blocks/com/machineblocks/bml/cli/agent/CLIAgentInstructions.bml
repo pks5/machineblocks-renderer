@@ -49,7 +49,7 @@ Run `npx machineblocks --help` and the command-specific `--help` before first us
 ## Validation and Compilation
 
 - After editing BML, run `npx machineblocks validate`.
-- Use `npx machineblocks compile <selector>` to generate OpenSCAD Block Files from BML. It is a convenience layer over the `machineblocks-v3-scad` target: `npx blockml compile machineblocks-v3-scad <file>` writes the same files for one block.
+- Use `npx machineblocks compile <selector>` or `npx machineblocks compile <file.bml>` to generate OpenSCAD Block Files from BML. It is a convenience layer over the `machineblocks-v3-scad` target: `npx blockml compile machineblocks-v3-scad <file>` writes the same files for one block.
 - Generated SCAD goes to the output directory (default `scad/`, set by `package.json` `blockml.targets["machineblocks-v3-scad"].outputDir`), mirroring the BML package path. Nothing is written into the BML source folder.
 - Configure the target in `package.json` `blockml.targets["machineblocks-v3-scad"]` (`mbLibPath`, `configSet`, `outputDir`). `blockml.config.json` is not read.
 - **Never generate or modify SCAD files directly with the LLM unless explicitly requested.** SCAD is a compiler output, not the source of truth.

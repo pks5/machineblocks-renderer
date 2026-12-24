@@ -4,14 +4,18 @@ export interface ValidateArgs {
   command: "validate";
   file?: string;
   all: boolean;
+  json: boolean;
 }
 
+/** Exactly one of selector and file is set. */
 export interface CompileArgs {
   command: "compile";
-  selector: string;
+  selector?: string;
+  file?: string;
   configSet?: string;
   /** Output directory for this run, relative to the project root. */
   out?: string;
+  json: boolean;
 }
 
 export interface InitArgs {
@@ -32,7 +36,12 @@ export type HostCommand =
   | CompileArgs
   | InitArgs
   | UpdateArgs
-  | { command: "usage"; message: string; topic?: HelpTopic };
+  | { command: "usage"; message: string; topic?: HelpTopic; json?: boolean };
+
+/** A compile argument that ends in .bml or contains a path separator is a file, not a selector. */
+export function isFileArgument(arg: string): boolean {
+  return /\.bml$/i.test(arg) || arg.includes("/") || arg.includes("\\");
+}
 
 export function parseArgs(argv: readonly string[]): HostCommand {
   if (argv.length === 0 || argv[0] === "--help" || argv[0] === "help") {
@@ -58,6 +67,8 @@ function parseValidate(args: readonly string[]): HostCommand {
   if (args.includes("--help")) {
     return { command: "help", topic: "validate" };
   }
+  const json = args.includes("--json");
+  const usage = (message: string): HostCommand => ({ command: "usage", message, topic: "validate", json });
   let file: string | undefined;
   let all = false;
   for (const arg of args) {
@@ -65,37 +76,42 @@ function parseValidate(args: readonly string[]): HostCommand {
       all = true;
       continue;
     }
+    if (arg === "--json") {
+      continue;
+    }
     if (arg.startsWith("--")) {
-      return { command: "usage", message: `Unknown option: ${arg}`, topic: "validate" };
+      return usage(`Unknown option: ${arg}`);
     }
     if (file !== undefined) {
-      return { command: "usage", message: "validate accepts one file.", topic: "validate" };
+      return usage("validate accepts one file.");
     }
     file = arg;
   }
   if (file !== undefined && all) {
-    return { command: "usage", message: "Specify either <file> or --all, not both.", topic: "validate" };
+    return usage("Specify either <file> or --all, not both.");
   }
-  return file === undefined ? { command: "validate", all } : { command: "validate", all, file };
+  return file === undefined ? { command: "validate", all, json } : { command: "validate", all, json, file };
 }
 
 function parseCompile(args: readonly string[]): HostCommand {
   if (args.includes("--help")) {
     return { command: "help", topic: "compile" };
   }
-  let selector: string | undefined;
+  const json = args.includes("--json");
+  const usage = (message: string): HostCommand => ({ command: "usage", message, topic: "compile", json });
+  let source: string | undefined;
   let configSet: string | undefined;
   let out: string | undefined;
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index];
-    if (arg === undefined) {
+    if (arg === undefined || arg === "--json") {
       continue;
     }
     if (arg === "--config-set" || arg === "--out") {
       const value = args[index + 1];
       if (value === undefined || value.startsWith("--")) {
         const noun = arg === "--config-set" ? "ConfigSet FQN" : "directory";
-        return { command: "usage", message: `${arg} requires a ${noun}.`, topic: "compile" };
+        return usage(`${arg} requires a ${noun}.`);
       }
       if (arg === "--config-set") {
         configSet = value;
@@ -106,17 +122,19 @@ function parseCompile(args: readonly string[]): HostCommand {
       continue;
     }
     if (arg.startsWith("--")) {
-      return { command: "usage", message: `Unknown option: ${arg}`, topic: "compile" };
+      return usage(`Unknown option: ${arg}`);
     }
-    if (selector !== undefined) {
-      return { command: "usage", message: "compile accepts one source selector.", topic: "compile" };
+    if (source !== undefined) {
+      return usage("compile accepts one source selector or file.");
     }
-    selector = arg;
+    source = arg;
   }
-  if (selector === undefined) {
-    return { command: "usage", message: "compile requires a source selector.", topic: "compile" };
+  if (source === undefined) {
+    return usage("compile requires a source selector or file.");
   }
-  const parsed: CompileArgs = { command: "compile", selector };
+  const parsed: CompileArgs = isFileArgument(source)
+    ? { command: "compile", file: source, json }
+    : { command: "compile", selector: source, json };
   if (configSet !== undefined) {
     parsed.configSet = configSet;
   }

@@ -21,6 +21,10 @@
     learning toolchain target names, blockdoc, or xsd. People who want the full
     toolchain still use the blockml command from @blockml/cli.
 
+    Tools such as an editor extension call compile() and validate() of the
+    package instead of the bin. They get the same CompileReport and
+    ValidateReport that blockml compile --json and blockml validate --json print.
+
     Start at com.machineblocks.bml.cli.documentation.Introduction.
   </documentation>
   <references>
@@ -28,5 +32,6 @@
     <see type="clidoc:DualCliModel" relation="SeeAlso" />
     <see type="clidoc:Commands" relation="SeeAlso" />
     <see type="clidoc:Help" relation="SeeAlso" />
+    <see type="clidoc:ProgrammaticApi" relation="SeeAlso" />
   </references>
 </mbcli:README>

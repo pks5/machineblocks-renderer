@@ -8,7 +8,7 @@ import { generateAgentsMd, initProject } from "@blockml/cli";
 import { parse } from "@blockml/parser";
 import { serialize } from "@blockml/serializer";
 import type { InitArgs } from "./args.js";
-import type { HostResult } from "./compile-command.js";
+import type { HostResult } from "./execute.js";
 
 const CLI_PACKAGE = "@machineblocks/cli";
 const MACHINEBLOCKS_CORE = "@machineblocks/core";

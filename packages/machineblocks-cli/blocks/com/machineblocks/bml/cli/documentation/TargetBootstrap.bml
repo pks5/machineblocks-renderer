@@ -2,7 +2,8 @@
   FQN: com.machineblocks.bml.cli.documentation.TargetBootstrap-->
 <clidoc:TargetBootstrap xmlns="http://blockml.org/bml"
   xmlns:core="org.blockml.bml.core"
-  xmlns:clidoc="com.machineblocks.bml.cli.documentation">
+  xmlns:clidoc="com.machineblocks.bml.cli.documentation"
+  xmlns:mbclicap="com.machineblocks.bml.cli.capability">
 
   <baseType>
     core:Documentation
@@ -11,33 +12,54 @@
     How the host registers machineblocks-v3-scad
   </is>
   <documentation>
-    @blockml/cli discovers machineblocks-v3-scad from the project's
-    dependencies through the render target's package.json blockml.target
-    entry (see rdoc:TargetRegistration). This host does not depend on that
-    discovery. Before compile it registers the same factory directly:
+    @blockml/cli discovers machineblocks-v3-scad through the render target's
+    package.json blockml.target entry (see rdoc:TargetRegistration), but only
+    for packages the project lists in its own dependencies. A project that
+    has @machineblocks/render-target only through @machineblocks/cli is not
+    discovered. This host therefore registers the factory of its own
+    render-target dependency before every compile run:
 
-        import { registerTarget } from "@blockml/compiler";
-        import createRenderTarget from "@machineblocks/render-target";
+        import { registerTargetFactory, resetBootstrapTargets } from "@blockml/cli";
+        import createRenderTarget, { TARGET_NAME } from "@machineblocks/render-target";
 
-        registerTarget(createRenderTarget());
+        resetBootstrapTargets();
+        registerTargetFactory(TARGET_NAME, createRenderTarget);
+
+    compileProject then runs bootstrapTargets(rootDir). Discovery does not
+    import a name that is already registered, so this registration stays.
+    The reset clears the per-process cache of bootstrapTargets, so every run
+    reads package.json of its own rootDir; a long-running host or several
+    projects in one process never see stale options. The reset also clears
+    any other target registered in the process.
 
     The factory wires the target to @blockml/block-render-engine. The host
     does not depend on the engine package itself.
 
-    The target name property is the string machineblocks-v3-scad.
-    Registration is idempotent for the process.
-
     validate and inspect do not register the target.
 
-    CompileOptions passed into the compiler set rootDir to the project root
-    and outputBasePath to the absolute output directory (--out, else
-    blockml.targets["machineblocks-v3-scad"].outputDir, else scad).
-    targetOptions is flat: the project's blockml.targets["machineblocks-v3-scad"]
-    object, with configSet replaced by --config-set when that flag is given.
+    Each document is compiled with compileProject from @blockml/cli:
+
+    - file is the document's absolute source path.
+    - outDir is --out, else blockml.targets["machineblocks-v3-scad"].outputDir,
+      else scad. compileProject resolves it against rootDir and passes it as
+      outputBasePath.
+    - targetOptions holds only configSet, and only when --config-set is
+      given. compileProject starts from its merged options: blockml.target.options
+      of a directly installed render-target, overlaid with the project's
+      blockml.targets["machineblocks-v3-scad"]. Host keys win, so
+      --config-set replaces configSet. No option is passed twice and none is
+      lost. The target reads mbLibPath, settingsFormat, and configSet; it
+      ignores outputDir and requiresHostFile.
+    - write is false. The host writes once after every document compiled.
+
+    compileProject builds the registry for the document with
+    bootstrapProjectTypeRegistry from loadConfig of rootDir. That is the
+    registry the host builds for selection, with the same libraries.
     The host resolves neither mbLibPath nor a ConfigSet; the target does.
 
   </documentation>
   <references>
     <see type="clidoc:Installation" relation="ReadNext" />
+    <see type="mbclicap:Compile" relation="SeeAlso" />
   </references>
 </clidoc:TargetBootstrap>

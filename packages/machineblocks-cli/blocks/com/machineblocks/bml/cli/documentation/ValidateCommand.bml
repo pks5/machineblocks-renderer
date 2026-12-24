@@ -2,7 +2,8 @@
   FQN: com.machineblocks.bml.cli.documentation.ValidateCommand-->
 <clidoc:ValidateCommand xmlns="http://blockml.org/bml"
   xmlns:core="org.blockml.bml.core"
-  xmlns:clidoc="com.machineblocks.bml.cli.documentation">
+  xmlns:clidoc="com.machineblocks.bml.cli.documentation"
+  xmlns:mbclicap="com.machineblocks.bml.cli.capability">
 
   <baseType>
     core:Documentation
@@ -13,9 +14,10 @@
   <documentation>
     <![CDATA[
     Syntax:
-        machineblocks validate [file] [--all]
+        machineblocks validate [file] [--all] [--json]
 
-        Same project validate as blockml validate.
+        Same project validate as blockml validate: it calls mbclicap:Validate,
+        which wraps validateProject from @blockml/cli.
         Does not register machineblocks-v3-scad and does not write SCAD.
         A file argument parses that file and runs compileBmlToBom against the
         full project registry.
@@ -24,14 +26,21 @@
         npm libraries stay on the registry for resolve. The output directory
         (default scad) is not a source and is not validated.
         --all semantic-validates every document in the registry, including npm.
-        file and --all together exit 2.
+        file and --all together exit 2 (BML_CLI_USAGE). A missing file exits 2
+        (BML_CLI_FILE_NOT_FOUND).
         Exit 0 success, 1 diagnostics, 2 config or usage.
-        After diagnostics: Validated N block(s). or Validated N block(s) with errors.
+        Output is formatted from the ValidateReport with formatValidateReport of
+        @blockml/cli: diagnostics as severity code file:line — message, then
+        Validation succeeded|failed. Tested N block(s), M with errors,
+        W warning(s), R recommendation(s).
+        --json prints exactly one JSON document on stdout, the ValidateReport
+        (the schema of blockml validate --json), and nothing else, also on exit 1
+        and 2.
         This host does not accept --src, --libraries, or --verbose. Those flags
         belong to blockml validate.
 
     Printed help:
-    Usage: machineblocks validate [--all] [<file>]
+    Usage: machineblocks validate [--all] [--json] [<file>]
            machineblocks validate --help
 
     When: check the model after edits. Ordinary project work.
@@ -46,9 +55,10 @@
 
     Flags:
       --all         entire reachable corpus, including npm
+      --json        print only the ValidateReport as JSON on stdout
 
     Exit 0 on success; 1 on diagnostic errors; 2 on config or usage errors.
-    After diagnostics: Validated N block(s). or Validated N block(s) with errors.
+    After diagnostics: Validation succeeded. or Validation failed. with block, error, warning, and recommendation counts.
 
     Related: compile. Search, scan, inspect, and graph stay on blockml.
     ]]>
@@ -56,5 +66,6 @@
   <references>
     <see type="clidoc:CompileCommand" relation="ReadNext" />
     <see type="clidoc:Help" relation="SeeAlso" />
+    <see type="mbclicap:Validate" relation="SeeAlso" />
   </references>
 </clidoc:ValidateCommand>

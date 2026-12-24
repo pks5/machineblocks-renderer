@@ -36,16 +36,16 @@
   },
   "dependencies": {
     "@blockml/block-render-engine": "^0.3.5",
-    "@blockml/bom": "^0.9.23",
-    "@blockml/compiler": "^0.9.23",
+    "@blockml/bom": "^0.9.24",
+    "@blockml/compiler": "^0.9.24",
     "@blockml/core": "^1.4.6",
-    "@blockml/framework": "^0.9.23"
+    "@blockml/framework": "^0.9.24"
   },
   "peerDependencies": {
     "@machineblocks/core": "^3.0.0-A11"
   },
   "devDependencies": {
-    "@blockml/parser": "^0.9.23"
+    "@blockml/parser": "^0.9.24"
   },
   "engines": {
     "node": ">=20"

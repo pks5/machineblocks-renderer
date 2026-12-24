@@ -3,6 +3,7 @@
 <clidoc:CompileCommand xmlns="http://blockml.org/bml"
   xmlns:core="org.blockml.bml.core"
   xmlns:clidoc="com.machineblocks.bml.cli.documentation"
+  xmlns:mbclicap="com.machineblocks.bml.cli.capability"
   xmlns:rdoc="com.machineblocks.bml.target.render.documentation">
 
   <baseType>
@@ -14,7 +15,7 @@
   <documentation>
     <![CDATA[
     Syntax:
-        machineblocks compile <source-selector> [--config-set <FQN>] [--out <dir>]
+        machineblocks compile <source-selector | file.bml> [--config-set <FQN>] [--out <dir>] [--json]
 
         A convenience layer over target machineblocks-v3-scad. Every file it
         writes is the file npx blockml compile machineblocks-v3-scad <file>
@@ -22,27 +23,34 @@
         and short flags. Everything needed for a correct result (mbLibPath
         default, ConfigSet choice, output checks, source maps) lives in the
         target; see rdoc:TargetRegistration.
-        The command does not take a target name.
-        The selector is one BlockML type selector: an exact block FQN, a package
-        selector ending in .*, or a recursive selector ending in .**.
+        The command does not take a target name. It calls mbclicap:Compile with
+        write true.
+
+        The argument is a file path when it ends in .bml or contains / or \.
+        The rule reads only the text, not the file system. Anything else is
+        one BlockML type selector: an exact block FQN, a package selector
+        ending in .*, or a recursive selector ending in .**.
         Resolution is scanTypes from the BlockML framework. This host does not
         define a second selector language.
         Quote tokens that contain * or ** so the shell does not expand them.
+        A file path is relative to the working directory. It must exist and
+        must be the source of a root definition in the project registry.
         Types whose baseType chain is neither com.machineblocks.bml.core.Block
         nor com.machineblocks.bml.core.Set are skipped. If none remain, the host
-        exits 1 with MB_SELECTOR_EMPTY and the selector text.
-        A missing selector, an unknown flag, or a selector scanTypes rejects
-        exits 2.
+        exits 1 with MB_SELECTOR_EMPTY and the selector text or the file.
+        A missing argument, an unknown flag, or a selector scanTypes rejects
+        exits 2 with BML_CLI_USAGE. A missing file exits 2 with
+        BML_CLI_FILE_NOT_FOUND.
 
         Options come from package.json blockml.targets["machineblocks-v3-scad"]
-        and are passed to the target flat. --config-set <FQN> sets the configSet
-        option for this run. --config-set on a selection that includes a
-        ConfigSet exits 1 with MB_CONFIG_SET_UNEXPECTED. Nothing is written.
+        and reach the target flat (clidoc:TargetBootstrap). --config-set <FQN>
+        sets the configSet option for this run. --config-set on a selection
+        that includes a ConfigSet exits 1 with MB_CONFIG_SET_UNEXPECTED.
+        Nothing is written.
 
         Output directory: --out <dir> for this run, otherwise
         blockml.targets["machineblocks-v3-scad"].outputDir, otherwise scad. It
-        is relative to the project root and is passed to the target as an
-        absolute outputBasePath. The output path is the definition FQN
+        is relative to the project root. The output path is the definition FQN
         unchanged (rdoc:FqnNaming):
         com.example.bml.bricks.MyBrick becomes scad/com/example/bml/bricks/MyBrick.scad.
         A closed BlockPresets(T) writes JSON at the FQN path of T with
@@ -56,11 +64,24 @@
         returned twice is MB_TARGET_COLLISION as well. Any target diagnostic
         error exits 1. No output file is written unless every selected block
         compiled. Exit 0 writes every file the target returned (SCAD or preset
-        JSON plus each .map) and prints Wrote N file(s) to <outDir>.
+        JSON plus each .map).
+
+        Output is formatted from the CompileReport with formatCompileReport of
+        @blockml/cli: diagnostics first, as severity code file:line — message,
+        then Compilation succeeded. Wrote N file(s) to <outDir>/ (Wrote <path>
+        for a single file) or Compilation failed with K error(s). A BML_CLI_*
+        diagnostic prints as its message only; BML_CLI_USAGE is followed by
+        the short usage.
+
+        --json prints exactly one JSON document on stdout, the CompileReport
+        (the schema of blockml compile --json), and nothing else. That holds
+        for exit 0, 1, and 2, usage errors included. The exit code follows from
+        the report as in text mode. Report fields, host diagnostic codes, and
+        their origins: clidoc:ProgrammaticApi.
 
         Host diagnostic codes:
 
-        - MB_SELECTOR_EMPTY — the selector matched no Block or Set.
+        - MB_SELECTOR_EMPTY — the selector or file selects no Block or Set.
         - MB_TARGET_COLLISION — two selected blocks share an output path.
         - MB_CONFIG_SET_UNEXPECTED — --config-set while the selection includes a ConfigSet.
 
@@ -70,18 +91,19 @@
         BML_PRESET_TARGET_OPEN.
 
     Printed help:
-    Usage: machineblocks compile <source-selector> [--config-set <FQN>] [--out <dir>]
+    Usage: machineblocks compile <source-selector | file.bml> [--config-set <FQN>] [--out <dir>] [--json]
            machineblocks compile --help
 
     When: render selected Block and Set types to OpenSCAD. Change BML first, then recompile.
 
     A convenience layer over target machineblocks-v3-scad. Each written file equals
     the output of npx blockml compile machineblocks-v3-scad <file> for that block.
-    The selector is one BlockML type selector: an exact FQN, pkg.*, or pkg.**.
+    The argument is a file path when it ends in .bml or contains / or \.
+    Anything else is one BlockML type selector: an exact FQN, pkg.*, or pkg.**.
     Quote tokens that contain * or ** so the shell does not expand them.
     Resolution is scanTypes. This host does not define a second selector language.
     Types whose baseType chain is neither com.machineblocks.bml.core.Block nor
-    com.machineblocks.bml.core.Set are skipped.
+    com.machineblocks.bml.core.Set are skipped. A file must define such a block.
 
     Output goes to --out, else package.json blockml.targets["machineblocks-v3-scad"].outputDir,
     else scad. The path is the definition FQN unchanged:
@@ -93,11 +115,13 @@
     Flags:
       --config-set <FQN>   ConfigSet used by geometry blocks and sets.
       --out <dir>          output directory for this run, relative to the project root.
+      --json               print only the CompileReport as JSON on stdout.
 
     Other options (mbLibPath, configSet, settingsFormat, outputDir) come from
     package.json blockml.targets["machineblocks-v3-scad"].
-    A missing selector, an unknown flag, or a selector scanTypes rejects exits 2.
-    If no Block or Set remains, exit 1 (MB_SELECTOR_EMPTY) and the message names the selector.
+    A missing argument, an unknown flag, or a selector scanTypes rejects exits 2 (BML_CLI_USAGE).
+    A missing file exits 2 (BML_CLI_FILE_NOT_FOUND).
+    If no Block or Set remains, exit 1 (MB_SELECTOR_EMPTY) and the message names the selector or file.
     When no ConfigSet is set and a block needs one, the target takes the first concrete
     ConfigSet under the project source folder, ordered by relative path. Otherwise the
     first concrete ConfigSet in @machineblocks/core. Abstract sets are skipped.
@@ -109,7 +133,8 @@
     Without either, exit 1 (BML_MB_LIB_PATH_MISSING).
 
     Exit 0 writes the SCAD or preset JSON files and each .map file the target returned.
-    The status line is Wrote N file(s) to <outDir>. N counts every written file, including .map files.
+    The status line is Compilation succeeded. Wrote N file(s) to <outDir>/.
+    N counts every written file, including .map files.
     One failure writes nothing. Collisions, illegal paths, and target errors exit 1:
       MB_TARGET_COLLISION — two selected blocks share an output path.
       MB_OUTPUT_ESCAPES_OUT — a resolved path is outside the output directory.
@@ -120,12 +145,18 @@
       MB_CONFIG_SET_MISSING — a geometry block or set needs a ConfigSet and none was found.
       BML_PRESET_TARGET_OPEN — a BlockPresets catalog leaves parameter T open.
 
+    --json prints one CompileReport (the blockml compile --json schema) and nothing else,
+    also on exit 1 and 2. Diagnostics carry an absolute source.file and an origin;
+    files carry absolutePath.
+
     Related: validate. Search, inspect, graph, and new stay on blockml.
     ]]>
   </documentation>
   <references>
     <see type="clidoc:InitCommand" relation="ReadNext" />
     <see type="clidoc:ValidateCommand" relation="SeeAlso" />
+    <see type="clidoc:ProgrammaticApi" relation="SeeAlso" />
+    <see type="mbclicap:Compile" relation="SeeAlso" />
     <see type="rdoc:FqnNaming" relation="SeeAlso" />
     <see type="rdoc:TargetRegistration" relation="SeeAlso" />
   </references>

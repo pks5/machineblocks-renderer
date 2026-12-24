@@ -1,0 +1,55 @@
+<!--MachineBlocks CLI API — CompileOptions
+  FQN: com.machineblocks.bml.cli.api.CompileOptions-->
+<mbcliapi:CompileOptions xmlns="http://blockml.org/bml"
+  xmlns:cli="org.blockml.bml.cli"
+  xmlns:mbcliapi="com.machineblocks.bml.cli.api"
+  xmlns:type="org.blockml.bml.type">
+
+  <baseType>
+    cli:CliType
+  </baseType>
+  <is>
+    Options for the compile function of @machineblocks/cli
+  </is>
+  <documentation>
+    Host-facing equivalent of the machineblocks compile arguments. Exactly one of
+    selector and file is set; none or both is a BML_CLI_USAGE diagnostic. Relative
+    paths resolve against rootDir. Does not print anything.
+  </documentation>
+  <properties>
+    <rootDir type="type:Text">
+      <documentation>
+        Project root; the CLI passes its working directory. (required)
+      </documentation>
+    </rootDir>
+    <selector type="type:Text">
+      <documentation>
+        One BlockML type selector: an exact FQN, pkg.*, or pkg.**. (optional)
+      </documentation>
+    </selector>
+    <file type="type:Text">
+      <documentation>
+        Path of one BML file of the project. Its root definition must be a Block or a
+        Set. Used to compile on save. (optional)
+      </documentation>
+    </file>
+    <configSet type="type:Text">
+      <documentation>
+        ConfigSet FQN for this run (--config-set). Replaces the configSet target
+        option. (optional)
+      </documentation>
+    </configSet>
+    <out type="type:Text">
+      <documentation>
+        Output directory for this run (--out), relative to rootDir. Default
+        blockml.targets["machineblocks-v3-scad"].outputDir, else scad. (optional)
+      </documentation>
+    </out>
+    <write type="type:Boolean">
+      <documentation>
+        Write files to disk. Default false: nothing is written and
+        CompileReport.files carries content. The CLI passes true. (optional)
+      </documentation>
+    </write>
+  </properties>
+</mbcliapi:CompileOptions>

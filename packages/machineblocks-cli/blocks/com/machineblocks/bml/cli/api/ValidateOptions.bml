@@ -1,0 +1,35 @@
+<!--MachineBlocks CLI API — ValidateOptions
+  FQN: com.machineblocks.bml.cli.api.ValidateOptions-->
+<mbcliapi:ValidateOptions xmlns="http://blockml.org/bml"
+  xmlns:cli="org.blockml.bml.cli"
+  xmlns:mbcliapi="com.machineblocks.bml.cli.api"
+  xmlns:type="org.blockml.bml.type">
+
+  <baseType>
+    cli:CliType
+  </baseType>
+  <is>
+    Options for the validate function of @machineblocks/cli
+  </is>
+  <documentation>
+    The subset of org.blockml.bml.cli.api.ValidateProjectOptions this host accepts.
+    src and libraries stay on blockml validate.
+  </documentation>
+  <properties>
+    <rootDir type="type:Text">
+      <documentation>
+        Project root. (required)
+      </documentation>
+    </rootDir>
+    <file type="type:Text">
+      <documentation>
+        Single file to validate; mutually exclusive with all. (optional)
+      </documentation>
+    </file>
+    <all type="type:Boolean">
+      <documentation>
+        Validate every registry document, npm libraries included. (optional)
+      </documentation>
+    </all>
+  </properties>
+</mbcliapi:ValidateOptions>

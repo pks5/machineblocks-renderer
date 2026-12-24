@@ -1,0 +1,296 @@
+import { existsSync, realpathSync } from "node:fs";
+import { resolve } from "node:path";
+import type { BlockDefinition, Diagnostic } from "@blockml/bom";
+import {
+  appendReportDiagnostics,
+  bootstrapProjectTypeRegistry,
+  compileProject,
+  loadConfig,
+  registerTargetFactory,
+  resetBootstrapTargets,
+  writeOutputFiles,
+  type BomConfig,
+  type CompileReport,
+  type OutputFileEntry,
+} from "@blockml/cli";
+import type { RenderOutput } from "@blockml/compiler";
+import { packageTargetOverrides, rootFqnByFilePath, scanTypes } from "@blockml/framework";
+import createRenderTarget, {
+  CONFIG_SET_UNEXPECTED,
+  DEFAULT_OUTPUT_DIR,
+  SELECTOR_EMPTY,
+  TARGET_COLLISION,
+  TARGET_NAME,
+  isConfigSet,
+  isRenderBlock,
+  plannedOutputPath,
+} from "@machineblocks/render-target";
+import {
+  CLI_FILE_NOT_FOUND,
+  CLI_INTERNAL_ERROR,
+  CLI_USAGE,
+  cliError,
+  errorMessage,
+  packageJsonOf,
+  stoppedCompile,
+  targetError,
+  uniqueDiagnostics,
+} from "./report.js";
+
+/** Options of compile; mirrors machineblocks compile. Exactly one of selector and file. */
+export interface CompileOptions {
+  /** Project root; relative paths resolve against it. */
+  rootDir: string;
+  /** One BlockML type selector: an exact FQN, pkg.*, or pkg.**. */
+  selector?: string;
+  /** A BML file of the project whose root definition is a Block or a Set. */
+  file?: string;
+  /** ConfigSet FQN for this run; replaces the configSet target option. */
+  configSet?: string;
+  /** Output directory relative to rootDir. Default blockml.targets outputDir, else scad. */
+  out?: string;
+  /** Write files to disk. Default false: nothing is written and files carry content. */
+  write?: boolean;
+}
+
+type Registry = ReturnType<typeof bootstrapProjectTypeRegistry>["registry"];
+
+interface Selected {
+  fqn: string;
+  block: BlockDefinition;
+  filePath: string;
+}
+
+type Selection = { ok: true; documents: Selected[] } | { ok: false; diagnostics: Diagnostic[] };
+
+/**
+ * Compile the selected blocks with target machineblocks-v3-scad and return one
+ * CompileReport. Never throws; every failure is a diagnostic.
+ */
+export async function compile(options: CompileOptions): Promise<CompileReport> {
+  const rootDir = resolve(options.rootDir);
+  try {
+    return await compileSelection(options, rootDir);
+  } catch (error) {
+    return stoppedCompile(rootDir, undefined, [cliError(CLI_INTERNAL_ERROR, errorMessage(error), rootDir)]);
+  }
+}
+
+async function compileSelection(options: CompileOptions, rootDir: string): Promise<CompileReport> {
+  if ((options.selector === undefined) === (options.file === undefined)) {
+    return stoppedCompile(rootDir, undefined, [
+      cliError(CLI_USAGE, "compile requires exactly one of selector and file.", rootDir),
+    ]);
+  }
+  let config: BomConfig;
+  let overrides: Record<string, unknown>;
+  try {
+    config = loadConfig(rootDir);
+    overrides = packageTargetOverrides(rootDir)[TARGET_NAME] ?? {};
+  } catch (error) {
+    return stoppedCompile(rootDir, undefined, [cliError(CLI_INTERNAL_ERROR, errorMessage(error), packageJsonOf(rootDir))]);
+  }
+  const outDir = options.out ?? configuredOutputDir(overrides) ?? DEFAULT_OUTPUT_DIR;
+  const outputBasePath = resolve(rootDir, outDir);
+
+  const bootstrap = bootstrapProjectTypeRegistry({ config, rootDir });
+  if (bootstrap.diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
+    const stopped = stoppedCompile(rootDir, outputBasePath, []);
+    return appendReportDiagnostics(
+      stopped,
+      bootstrap.diagnostics.map((diagnostic) => ({ ...diagnostic, origin: diagnostic.origin ?? "bootstrap" })),
+    );
+  }
+
+  const selection =
+    options.file !== undefined
+      ? selectFile(options.file, rootDir, bootstrap.registry)
+      : selectTypes(options.selector ?? "", rootDir, bootstrap.registry);
+  if (!selection.ok) {
+    return stoppedCompile(rootDir, outputBasePath, selection.diagnostics);
+  }
+  const planning = planOutputs(selection.documents, bootstrap.registry, options.configSet !== undefined);
+  if (planning.length > 0) {
+    return stoppedCompile(rootDir, outputBasePath, planning);
+  }
+
+  resetBootstrapTargets();
+  registerTargetFactory(TARGET_NAME, createRenderTarget);
+  const runs: Array<{ document: Selected; report: CompileReport }> = [];
+  for (const document of selection.documents) {
+    // compileProject runs synchronously; yield so a host such as an editor stays responsive between documents.
+    await new Promise<void>((done) => setImmediate(done));
+    const report = await compileProject({
+      rootDir,
+      target: TARGET_NAME,
+      file: document.filePath,
+      outDir,
+      write: false,
+      ...(options.configSet !== undefined ? { targetOptions: { configSet: options.configSet } } : {}),
+    });
+    runs.push({ document, report });
+  }
+
+  const merged = appendReportDiagnostics(
+    {
+      success: runs.every((run) => run.report.success),
+      target: TARGET_NAME,
+      rootDir,
+      outDir: outputBasePath,
+      written: false,
+      diagnostics: uniqueDiagnostics(runs.flatMap((run) => run.report.diagnostics)),
+      files: runs.flatMap((run) => run.report.files),
+    },
+    returnedCollisions(runs),
+  );
+  if (options.write !== true) {
+    return merged;
+  }
+  if (!merged.success) {
+    return { ...merged, files: merged.files.map(withoutContent) };
+  }
+  try {
+    const written = writeOutputFiles(renderOutputOf(merged.files), outDir, rootDir, { cleanOutDir: false });
+    return { ...merged, written: true, files: written.files };
+  } catch (error) {
+    return appendReportDiagnostics({ ...merged, files: merged.files.map(withoutContent) }, [
+      cliError(CLI_INTERNAL_ERROR, `Writing the output failed: ${errorMessage(error)}`, outputBasePath),
+    ]);
+  }
+}
+
+function selectTypes(selector: string, rootDir: string, registry: Registry): Selection {
+  const scan = scanTypes([selector], registry);
+  if (!scan.ok) {
+    return { ok: false, diagnostics: [cliError(CLI_USAGE, scan.message, rootDir)] };
+  }
+  const documents = scan.hits.flatMap((fqn) => {
+    const document = renderable(fqn, registry);
+    return document ? [document] : [];
+  });
+  if (documents.length === 0) {
+    return {
+      ok: false,
+      diagnostics: [targetError(SELECTOR_EMPTY, `No block matches selector ${selector}.`, rootDir)],
+    };
+  }
+  return { ok: true, documents };
+}
+
+function selectFile(file: string, rootDir: string, registry: Registry): Selection {
+  const filePath = resolve(rootDir, file);
+  if (!existsSync(filePath)) {
+    return { ok: false, diagnostics: [cliError(CLI_FILE_NOT_FOUND, `File not found: ${file}`, filePath)] };
+  }
+  const fqn = rootFqnOf(filePath, registry);
+  if (fqn === undefined) {
+    return {
+      ok: false,
+      diagnostics: [targetError(SELECTOR_EMPTY, `${file} is not a definition of this project.`, filePath)],
+    };
+  }
+  const document = renderable(fqn, registry);
+  if (!document) {
+    return {
+      ok: false,
+      diagnostics: [targetError(SELECTOR_EMPTY, `${fqn} in ${file} is neither a Block nor a Set.`, filePath)],
+    };
+  }
+  return { ok: true, documents: [document] };
+}
+
+function rootFqnOf(filePath: string, registry: Registry): string | undefined {
+  const byPath = rootFqnByFilePath(registry);
+  const direct = byPath.get(filePath);
+  if (direct !== undefined) {
+    return direct;
+  }
+  const real = realpathSync(filePath);
+  for (const [path, fqn] of byPath) {
+    if (existsSync(path) && realpathSync(path) === real) {
+      return fqn;
+    }
+  }
+  return undefined;
+}
+
+function renderable(fqn: string, registry: Registry): Selected | undefined {
+  const document = registry.get(fqn);
+  const filePath = document?.source.filePath;
+  if (!document || !filePath || !isRenderBlock(document.block, registry)) {
+    return undefined;
+  }
+  return { fqn, block: document.block, filePath };
+}
+
+/** Output path checks before any compile; an empty result means every block may compile. */
+function planOutputs(documents: readonly Selected[], registry: Registry, configSetGiven: boolean): Diagnostic[] {
+  const diagnostics: Diagnostic[] = [];
+  const owners = new Map<string, Selected>();
+  for (const document of documents) {
+    const output = plannedOutputPath(document.block, registry);
+    if (!output.ok) {
+      diagnostics.push(targetError(output.code, output.message, document.filePath));
+      continue;
+    }
+    const owner = owners.get(output.path);
+    if (owner) {
+      diagnostics.push(...collision(output.path, owner, document));
+      continue;
+    }
+    owners.set(output.path, document);
+  }
+  if (configSetGiven) {
+    for (const document of documents) {
+      if (isConfigSet(document.block, registry)) {
+        diagnostics.push(
+          targetError(CONFIG_SET_UNEXPECTED, "--config-set cannot be set when compiling a ConfigSet.", document.filePath),
+        );
+      }
+    }
+  }
+  return diagnostics;
+}
+
+function returnedCollisions(runs: ReadonlyArray<{ document: Selected; report: CompileReport }>): Diagnostic[] {
+  const diagnostics: Diagnostic[] = [];
+  const owners = new Map<string, Selected>();
+  for (const { document, report } of runs) {
+    for (const file of report.files) {
+      const owner = owners.get(file.absolutePath);
+      if (owner) {
+        diagnostics.push(...collision(file.path, owner, document));
+        continue;
+      }
+      owners.set(file.absolutePath, document);
+    }
+  }
+  return uniqueDiagnostics(diagnostics);
+}
+
+/** One diagnostic per source file, so each file shows the collision. */
+function collision(path: string, first: Selected, second: Selected): Diagnostic[] {
+  const message =
+    first.fqn === second.fqn
+      ? `${path} is claimed by more than one artifact of ${first.fqn}.`
+      : `${path} is the target of both ${first.fqn} and ${second.fqn}.`;
+  const files = first.filePath === second.filePath ? [first.filePath] : [first.filePath, second.filePath];
+  return files.map((file) => targetError(TARGET_COLLISION, message, file));
+}
+
+function renderOutputOf(files: readonly OutputFileEntry[]): RenderOutput {
+  const entry = (file: OutputFileEntry) => ({ path: file.path, content: file.content ?? "" });
+  return {
+    files: files.filter((file) => !file.rootFile).map(entry),
+    rootFiles: files.filter((file) => file.rootFile).map(entry),
+  };
+}
+
+function withoutContent({ content: _content, ...entry }: OutputFileEntry): OutputFileEntry {
+  return entry;
+}
+
+function configuredOutputDir(overrides: Record<string, unknown>): string | undefined {
+  const value = overrides.outputDir;
+  return typeof value === "string" && value.trim().length > 0 ? value.trim() : undefined;
+}

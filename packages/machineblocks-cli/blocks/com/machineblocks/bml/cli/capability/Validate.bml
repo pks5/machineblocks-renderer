@@ -1,0 +1,42 @@
+<!--MachineBlocks CLI Capability — Validate
+  FQN: com.machineblocks.bml.cli.capability.Validate-->
+<mbclicap:Validate xmlns="http://blockml.org/bml"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:cliapi="org.blockml.bml.cli.api"
+  xmlns:clicap="org.blockml.bml.cli.capability"
+  xmlns:mbcliapi="com.machineblocks.bml.cli.api"
+  xmlns:mbclicap="com.machineblocks.bml.cli.capability"
+  xmlns:clidoc="com.machineblocks.bml.cli.documentation">
+
+  <baseType>
+    core:Capability
+  </baseType>
+  <is>
+    Host API that validates the project and returns a ValidateReport
+  </is>
+  <documentation>
+    Public entry validate(options) of @machineblocks/cli. A thin wrapper around
+    org.blockml.bml.cli.capability.ValidateProject with rootDir, file, and all.
+    The report is the one blockml validate --json prints.
+
+    An exception (for
+    example an unreadable package.json) becomes a report with success false,
+    blocksTested 0, and one BML_CLI_INTERNAL_ERROR diagnostic.
+  </documentation>
+  <references>
+    <see type="clicap:ValidateProject" relation="SeeAlso" />
+    <see type="clidoc:ValidateCommand" relation="SeeAlso" />
+  </references>
+  <properties>
+    <options type="mbcliapi:ValidateOptions">
+      <documentation>
+        rootDir and optional file or all. (required)
+      </documentation>
+    </options>
+    <result type="cliapi:ValidateReport">
+      <documentation>
+        ValidateReport. (required)
+      </documentation>
+    </result>
+  </properties>
+</mbclicap:Validate>

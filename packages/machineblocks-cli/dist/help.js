@@ -1,12 +1,12 @@
 /** Short syntax printed on usage errors. Not the --help page. */
-export const USAGE = `Usage: machineblocks validate [--all] [<file>]
-       machineblocks compile <source-selector> [--config-set <FQN>] [--out <dir>]
+export const USAGE = `Usage: machineblocks validate [--all] [--json] [<file>]
+       machineblocks compile <source-selector | file.bml> [--config-set <FQN>] [--out <dir>] [--json]
        machineblocks init <package-fqn> [--src dir] [--no-install]
        machineblocks update [--no-install]
        machineblocks --help`;
-export const VALIDATE_USAGE = `Usage: machineblocks validate [--all] [<file>]
+export const VALIDATE_USAGE = `Usage: machineblocks validate [--all] [--json] [<file>]
        machineblocks validate --help`;
-export const COMPILE_USAGE = `Usage: machineblocks compile <source-selector> [--config-set <FQN>] [--out <dir>]
+export const COMPILE_USAGE = `Usage: machineblocks compile <source-selector | file.bml> [--config-set <FQN>] [--out <dir>] [--json]
        machineblocks compile --help`;
 export const INIT_USAGE = `Usage: machineblocks init <package-fqn> [--src dir] [--no-install]
        machineblocks init --help`;
@@ -30,9 +30,9 @@ A new project starts with npx @machineblocks/cli init <package-fqn>.
 Commands:
   validate    Parser + semantic check. Same project check as blockml validate.
               Does not write SCAD.
-              machineblocks validate [--all] [<file>]
+              machineblocks validate [--all] [--json] [<file>]
   compile     Render selected Block and Set types to SCAD under the output directory (default scad).
-              machineblocks compile <source-selector> [--config-set <FQN>] [--out <dir>]
+              machineblocks compile <source-selector | file.bml> [--config-set <FQN>] [--out <dir>] [--json]
   init        Scaffold a BlockML project, record the MachineBlocks profile,
               and add a default ConfigSet.
               machineblocks init <package-fqn> [--src dir] [--no-install]
@@ -42,10 +42,12 @@ Commands:
 
 Search, scan, inspect, graph, new, agents-md, and transform stay on blockml.
 Exit codes: 0 success, 1 diagnostic errors, 2 usage or configuration error.
+compile and validate --json print one BlockML report (CompileReport or ValidateReport) on stdout.
+The same reports come from compile() and validate() of @machineblocks/cli.
 
 Run \`machineblocks <command> --help\` for flags, defaults, output, and constraints.`;
 /** Printed help. SSOT: com.machineblocks.bml.cli.documentation.ValidateCommand */
-export const VALIDATE_HELP = `Usage: machineblocks validate [--all] [<file>]
+export const VALIDATE_HELP = `Usage: machineblocks validate [--all] [--json] [<file>]
        machineblocks validate --help
 
 When: check the model after edits. Ordinary project work.
@@ -60,24 +62,26 @@ This host does not accept --src, --libraries, or --verbose.
 
 Flags:
   --all         entire reachable corpus, including npm
+  --json        print only the ValidateReport as JSON on stdout
 
 Exit 0 on success; 1 on diagnostic errors; 2 on config or usage errors.
-After diagnostics: Validated N block(s). or Validated N block(s) with errors.
+After diagnostics: Validation succeeded. or Validation failed. with block, error, warning, and recommendation counts.
 
 Related: compile. Search, scan, inspect, and graph stay on blockml.`;
 /** Printed help. SSOT: com.machineblocks.bml.cli.documentation.CompileCommand */
-export const COMPILE_HELP = `Usage: machineblocks compile <source-selector> [--config-set <FQN>] [--out <dir>]
+export const COMPILE_HELP = `Usage: machineblocks compile <source-selector | file.bml> [--config-set <FQN>] [--out <dir>] [--json]
        machineblocks compile --help
 
 When: render selected Block and Set types to OpenSCAD. Change BML first, then recompile.
 
 A convenience layer over target machineblocks-v3-scad. Each written file equals
 the output of npx blockml compile machineblocks-v3-scad <file> for that block.
-The selector is one BlockML type selector: an exact FQN, pkg.*, or pkg.**.
+The argument is a file path when it ends in .bml or contains / or \\.
+Anything else is one BlockML type selector: an exact FQN, pkg.*, or pkg.**.
 Quote tokens that contain * or ** so the shell does not expand them.
 Resolution is scanTypes. This host does not define a second selector language.
 Types whose baseType chain is neither com.machineblocks.bml.core.Block nor
-com.machineblocks.bml.core.Set are skipped.
+com.machineblocks.bml.core.Set are skipped. A file must define such a block.
 
 Output goes to --out, else package.json blockml.targets["machineblocks-v3-scad"].outputDir,
 else scad. The path is the definition FQN unchanged:
@@ -89,11 +93,13 @@ An open T exits 1 (BML_PRESET_TARGET_OPEN). Nothing is written into the source f
 Flags:
   --config-set <FQN>   ConfigSet used by geometry blocks and sets.
   --out <dir>          output directory for this run, relative to the project root.
+  --json               print only the CompileReport as JSON on stdout.
 
 Other options (mbLibPath, configSet, settingsFormat, outputDir) come from
 package.json blockml.targets["machineblocks-v3-scad"].
-A missing selector, an unknown flag, or a selector scanTypes rejects exits 2.
-If no Block or Set remains, exit 1 (MB_SELECTOR_EMPTY) and the message names the selector.
+A missing argument, an unknown flag, or a selector scanTypes rejects exits 2 (BML_CLI_USAGE).
+A missing file exits 2 (BML_CLI_FILE_NOT_FOUND).
+If no Block or Set remains, exit 1 (MB_SELECTOR_EMPTY) and the message names the selector or file.
 When no ConfigSet is set and a block needs one, the target takes the first concrete
 ConfigSet under the project source folder, ordered by relative path. Otherwise the
 first concrete ConfigSet in @machineblocks/core. Abstract sets are skipped.
@@ -105,7 +111,8 @@ and lib/block.scad is at that root, otherwise to the installed @machineblocks/co
 Without either, exit 1 (BML_MB_LIB_PATH_MISSING).
 
 Exit 0 writes the SCAD or preset JSON files and each .map file the target returned.
-The status line is Wrote N file(s) to <outDir>. N counts every written file, including .map files.
+The status line is Compilation succeeded. Wrote N file(s) to <outDir>/.
+N counts every written file, including .map files.
 One failure writes nothing. Collisions, illegal paths, and target errors exit 1:
   MB_TARGET_COLLISION — two selected blocks share an output path.
   MB_OUTPUT_ESCAPES_OUT — a resolved path is outside the output directory.
@@ -115,6 +122,10 @@ One failure writes nothing. Collisions, illegal paths, and target errors exit 1:
   MB_CONFIG_SET_UNKNOWN — --config-set is not a concrete ConfigSet.
   MB_CONFIG_SET_MISSING — a geometry block or set needs a ConfigSet and none was found.
   BML_PRESET_TARGET_OPEN — a BlockPresets catalog leaves parameter T open.
+
+--json prints one CompileReport (the blockml compile --json schema) and nothing else,
+also on exit 1 and 2. Diagnostics carry an absolute source.file and an origin;
+files carry absolutePath.
 
 Related: validate. Search, inspect, graph, and new stay on blockml.`;
 /** Printed help. SSOT: com.machineblocks.bml.cli.documentation.InitCommand */
