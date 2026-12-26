@@ -27,9 +27,10 @@
        consuming project depends on @machineblocks/core. The CLI may depend on
        the render target, on @blockml/cli, and on @machineblocks/core. The
        engine is not authored here and must not depend on MachineBlocks packages.
-    6. Domain SSOT stays outside. Native parameters, type shapes, and the SCAD
-       library are @machineblocks/core. This repo specifies how a compiler target
-       emits SCAD from that model.
+    6. Domain SSOT is @machineblocks/core in packages/machineblocks-core.
+       Native parameters, type shapes, and the SCAD library stay in that
+       package. The render target specifies how a compiler emits SCAD from
+       that model and does not copy those blocks.
     7. Rename. Do not reintroduce the names maker-engine, MakerEngine,
        @blockml/engine-maker, or @machineblocks/machineblocks-v3-scad-target.
        Registry id machineblocks-v3-scad remains.

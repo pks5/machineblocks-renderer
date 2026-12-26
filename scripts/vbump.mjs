@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 /**
- * Synchronously bump versions of the workspace packages and their BML libraries.
+ * Synchronously bump versions of the three workspace packages and their BML libraries.
  *
+ * Packages: @machineblocks/core, @machineblocks/render-target, @machineblocks/cli.
  * Updates workspace package.json files, their BML Library.bml versions,
- * the workspace Library, and package-lock.json (via npm install, unless --dry-run).
+ * the workspace Library, matching workspace dependency ranges, and
+ * package-lock.json (via npm install, unless --dry-run).
  *
  * Usage:
  *   node scripts/vbump.mjs major|minor|patch [--dry-run]

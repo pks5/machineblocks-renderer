@@ -15,7 +15,11 @@
     How the engine, render target, and host CLI compose
   </is>
   <documentation>
-    Two packages in this repo, one product path: BML in, MachineBlocks V3 SCAD out.
+    Three packages in this repo, one product path: BML in, MachineBlocks V3 SCAD out.
+
+    @machineblocks/core holds the domain BML, NativeBlock parameters, example
+    bricks, and the SCAD runtime lib/block.scad. The other two packages emit
+    against that library.
 
     @blockml/block-render-engine implements the RenderEngine contract (the
     CompilerEngine). It is a BlockML toolchain package and does not know

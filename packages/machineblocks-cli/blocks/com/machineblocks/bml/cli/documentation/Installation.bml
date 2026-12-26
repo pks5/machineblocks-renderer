@@ -63,8 +63,8 @@
     Domain users should not be sent to npm link of the blockml monorepo. The
     universal installation note that says "install @machineblocks/cli from the
     MachineBlocks mono-repo" now means this package (@machineblocks/cli in the
-    machineblocks-renderer repository). @machineblocks/core remains the separate
-    domain library.
+    machineblocks-renderer repository). @machineblocks/core is the domain
+    library in the same monorepo.
 
   </documentation>
   <references>

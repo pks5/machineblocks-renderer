@@ -1,15 +1,16 @@
 # MachineBlocks Renderer
 
-Monorepo for rendering MachineBlocks BML to OpenSCAD, and for the host CLI that makes that path usable.
+Monorepo for the MachineBlocks domain library, for rendering MachineBlocks BML to OpenSCAD, and for the host CLI that makes that path usable.
 
-This workspace authors two publishable BML libraries:
+This workspace authors three publishable BML libraries that share one version:
 
 | Package | Role |
 |---|---|
-| **[@machineblocks/render-target](packages/machineblocks-render-target)** | Regular BlockML compiler target `machineblocks-v3-scad`, discovered by `blockml compile`. Renders `.bml` to MachineBlocks V3 `.scad` against [@machineblocks/core](https://www.npmjs.com/package/@machineblocks/core). |
+| **[@machineblocks/core](packages/machineblocks-core)** | Domain library: NativeBlock, bricks, examples, and the MachineBlocks V3 SCAD runtime. |
+| **[@machineblocks/render-target](packages/machineblocks-render-target)** | Regular BlockML compiler target `machineblocks-v3-scad`, discovered by `blockml compile`. Renders `.bml` to MachineBlocks V3 `.scad` against `@machineblocks/core`. |
 | **[@machineblocks/cli](packages/machineblocks-cli)** | Convenience layer over the target: block selectors, batch runs, short flags. Writes the same files as `blockml compile machineblocks-v3-scad`. |
 
-BML is the source of truth. The domain library and the SCAD runtime stay in `@machineblocks/core`. The BlockML toolchain, including `@blockml/block-render-engine`, stays in `@blockml/*` and shares one version.
+BML is the source of truth. The domain library and the SCAD runtime live in `@machineblocks/core`. The BlockML toolchain, including `@blockml/block-render-engine`, stays in `@blockml/*` and shares one version.
 
 ## Documentation (SSOT)
 
@@ -24,6 +25,7 @@ Read the library `README`, then `documentation.Introduction`. Package contracts 
 
 ```text
 blocks/                              Workspace BML library (monorepo hub)
+packages/machineblocks-core          @machineblocks/core
 packages/machineblocks-render-target @machineblocks/render-target
 packages/machineblocks-cli           @machineblocks/cli
 ```
@@ -44,7 +46,7 @@ npx blockml validate
 
 `npx blockml` is the toolchain CLI used to check these libraries. The MachineBlocks user commands are `machineblocks init <package-fqn>`, `machineblocks update`, and `machineblocks compile <source-selector | file.bml>`. Compile writes selected blocks to SCAD under the output directory, `scad` by default. How to stand up that command in another Node project is the next section.
 
-Toolchain: `@blockml/cli` ^0.9.27, with the other `@blockml/*` 0.9 packages at ^0.9.27, including `@blockml/block-render-engine`. `@blockml/core` ^1.4.6. Domain library: `@machineblocks/core` ^3.0.0-A11.
+Toolchain: `@blockml/cli` ^0.9.27, with the other `@blockml/*` 0.9 packages at ^0.9.27, including `@blockml/block-render-engine`. `@blockml/core` ^1.4.7. Domain library: `@machineblocks/core`, versioned with the other two packages in this repo.
 
 ## Use the renderer in another project
 
@@ -71,7 +73,7 @@ npx @machineblocks/cli init com.example.bml
 | `@machineblocks/core` | Domain types and the SCAD runtime. Default `mbLibPath`. Recorded as a dependency, beside `@blockml/core`. The render target peers this package, so the project selects the installed version. |
 | `@blockml/block-render-engine` | Engine the SCAD target runs on. Installed with the render target. |
 
-`@machineblocks/cli` depends on `@machineblocks/render-target` ^0.3.9 and `@machineblocks/core` ^3.0.0-A11. `@machineblocks/render-target` depends on `@blockml/block-render-engine` ^0.9.27 and peers `@machineblocks/core`. The project dependency selects the core version.
+`@machineblocks/cli` depends on `@machineblocks/render-target` and `@machineblocks/core` at the shared package version. `@machineblocks/render-target` depends on `@blockml/block-render-engine` ^0.9.27 and peers `@machineblocks/core`. The project dependency selects the core version.
 
 On a project that `blockml init` already created, `npx machineblocks init com.example.bml` adds the missing dependencies, the library dependency, and `DefaultConfigSet.bml` when absent. Other BML files and `CLAUDE.md` stay. `AGENTS.md` is regenerated. If `@machineblocks/cli`, `@machineblocks/render-target`, or `@machineblocks/core` is already listed, that entry stays where it is.
 

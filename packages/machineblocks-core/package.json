@@ -1,0 +1,34 @@
+{
+  "name": "@machineblocks/core",
+  "version": "3.0.1",
+  "description": "The MachineBlocks Core Library",
+  "license": "Apache-2.0",
+  "publishConfig": {
+    "access": "public"
+  },
+  "blockml": {
+    "library": "./blocks/com/machineblocks/bml/Library.bml"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pks5/machineblocks-renderer.git",
+    "directory": "packages/machineblocks-core"
+  },
+  "files": [
+    "blocks",
+    "lib",
+    "pattern",
+    "README.md",
+    "LICENSE"
+  ],
+  "dependencies": {
+    "@blockml/core": "^1.4.7"
+  },
+  "devDependencies": {
+    "@blockml/cli": "^0.9.27",
+    "@machineblocks/cli": "^3.0.1"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

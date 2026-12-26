@@ -15,7 +15,10 @@ function workspaceSourceAliases(): { find: RegExp; replacement: string }[] {
       name: string;
       exports?: Record<string, unknown>;
     };
-    for (const subpath of Object.keys(exports ?? { ".": null })) {
+    if (!exports) {
+      continue;
+    }
+    for (const subpath of Object.keys(exports)) {
       const entry = subpath === "." ? "index" : subpath.slice(2);
       const escaped = `${name}${subpath === "." ? "" : subpath.slice(1)}`.replace(/[/.]/g, "\\$&");
       aliases.push({

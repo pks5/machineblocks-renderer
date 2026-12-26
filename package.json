@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@blockml/core": "^1.4.7",
-    "@machineblocks/core": "^3.0.0-A11"
+    "@machineblocks/core": "workspace:*"
   },
   "devDependencies": {
     "@blockml/cli": "^0.9.27",

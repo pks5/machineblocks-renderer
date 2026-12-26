@@ -1,6 +1,6 @@
 {
   "name": "@machineblocks/cli",
-  "version": "0.4.0",
+  "version": "3.0.1",
   "description": "MachineBlocks host CLI — simplified BlockML entry that renders BML to SCAD",
   "license": "Apache-2.0",
   "publishConfig": {
@@ -37,8 +37,8 @@
     "@blockml/framework": "^0.9.27",
     "@blockml/parser": "^0.9.27",
     "@blockml/serializer": "^0.9.27",
-    "@machineblocks/core": "^3.0.0-A11",
-    "@machineblocks/render-target": "^0.4.0"
+    "@machineblocks/core": "^3.0.1",
+    "@machineblocks/render-target": "^3.0.1"
   },
   "engines": {
     "node": ">=20"

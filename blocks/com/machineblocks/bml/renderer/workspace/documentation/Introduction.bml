@@ -4,6 +4,7 @@
   xmlns:core="org.blockml.bml.core"
   xmlns:wsdocumentation="com.machineblocks.bml.renderer.workspace.documentation"
   xmlns:engine="org.blockml.bml.engine.blockrender"
+  xmlns:mb="com.machineblocks.bml"
   xmlns:render="com.machineblocks.bml.target.render"
   xmlns:mbcli="com.machineblocks.bml.cli">
 
@@ -14,15 +15,14 @@
     Purpose and scope of the MachineBlocks Renderer workspace library
   </is>
   <documentation>
-    This repository is the MachineBlocks Renderer monorepo. It authors the
-    compiler target that renders MachineBlocks BML to OpenSCAD and the thin host
-    CLI for that target. The processors call @blockml/block-render-engine from
-    the BlockML toolchain.
+    This repository is the MachineBlocks monorepo. It authors the domain
+    library @machineblocks/core, the compiler target that renders MachineBlocks
+    BML to OpenSCAD, and the thin host CLI for that target. The processors call
+    @blockml/block-render-engine from the BlockML toolchain.
 
-    Domain BML, the SCAD library, and example pairs live in @machineblocks/core
-    (sibling repository machineblocks, npm @machineblocks/core). This repo
-    consumes that package. It does not re-author NativeBlock, bricks, or the
-    scad-lib.
+    Domain BML, the SCAD library, and example pairs live in
+    packages/machineblocks-core (@machineblocks/core). NativeBlock, bricks, and
+    the scad-lib stay in that package. The render target and the CLI consume it.
 
     The BlockML toolchain (parser, validator, compiler, block render engine,
     universal CLI) stays in the blockml repository. This repo depends on the
@@ -41,6 +41,7 @@
   <references>
     <see type="wsdocumentation:PackageMap" relation="ReadNext" />
     <see type="wsdocumentation:TransferredSources" relation="SeeAlso" />
+    <see type="mb:Library" relation="SeeAlso" />
     <see type="render:Library" relation="SeeAlso" />
     <see type="mbcli:Library" relation="SeeAlso" />
     <see type="engine:Library" relation="SeeAlso" />

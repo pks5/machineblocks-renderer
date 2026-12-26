@@ -16,21 +16,21 @@
     The MachineBlocks Renderer monorepo workspace library catalog
   </is>
   <version>
-    0.4.0
+    3.0.1
   </version>
   <documentation>
     Documentation and SSOT hub for the MachineBlocks Renderer monorepo.
 
-    This workspace orients two publishable packages:
+    This workspace orients three publishable packages:
 
+    - @machineblocks/core — domain library and the SCAD runtime
     - @machineblocks/render-target — BML to MachineBlocks V3 SCAD
     - @machineblocks/cli — thin MachineBlocks host over the BlockML compiler
 
-    @blockml/block-render-engine is the CompilerEngine those processors call.
-    It is authored in the BlockML toolchain and versioned with the other
-    @blockml/* packages. @blockml/core supplies the language.
-    @machineblocks/core supplies the domain library and the SCAD runtime this
-    target emits against. None of those three is authored here.
+    The three packages share one version. @blockml/block-render-engine is the
+    CompilerEngine those processors call. It is authored in the BlockML
+    toolchain and versioned with the other @blockml/* packages. @blockml/core
+    supplies the language. Neither of those two is authored here.
 
     Direction is workspace to packages only. Membership is the file tree under
     this Library.bml. This hub does not contain package block files; package

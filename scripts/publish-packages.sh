@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Publish the two workspace packages to npm in dependency order.
+# Publish the three workspace packages to npm in dependency order.
 # Prerequisites: npm login, versions already bumped.
 set -euo pipefail
 
@@ -7,6 +7,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 PACKAGES=(
+  "@machineblocks/core"
   "@machineblocks/render-target"
   "@machineblocks/cli"
 )

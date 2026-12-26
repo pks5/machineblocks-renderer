@@ -156,7 +156,7 @@ describe("machineblocks compile", () => {
 
     expect(result.code).toBe(0);
     const text = readFileSync(scad(root, "com/example/bml/bricks/Brick.scad"), "utf8");
-    expect(text).toContain("node_modules/@machineblocks/core/lib/block.scad");
+    expect(text).toContain(installedCoreLib());
   });
 
   it("uses the installed core for a consumer project", async () => {
@@ -167,7 +167,7 @@ describe("machineblocks compile", () => {
 
     expect(result.code).toBe(0);
     const text = readFileSync(scad(root, "com/example/bml/bricks/Brick.scad"), "utf8");
-    expect(text).toContain("node_modules/@machineblocks/core/lib/block.scad");
+    expect(text).toContain(installedCoreLib());
   });
 
   it("rejects --config-set when the selection is a ConfigSet", async () => {
@@ -1103,6 +1103,10 @@ function cliRange(): string {
 
 function coreRange(): string {
   return hostPackage().dependencies?.["@machineblocks/core"] ?? "";
+}
+
+function installedCoreLib(): string {
+  return join(dirname(require.resolve("@machineblocks/core/package.json")), "lib", "block.scad").replace(/\\/g, "/");
 }
 
 function renderTargetRange(): string {

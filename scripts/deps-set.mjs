@@ -8,9 +8,11 @@
  *
  * Families:
  *   core       @blockml/core
- *   mb-core    @machineblocks/core
  *   toolchain  direct @blockml/* except @blockml/core and workspace packages,
  *              including @blockml/block-render-engine
+ *
+ * @machineblocks/core, @machineblocks/cli, and @machineblocks/render-target
+ * are workspace packages. Their versions stay in sync through vbump.
  *
  * A bare version keeps each entry's existing ^ or ~ prefix. A version that
  * already starts with ^ or ~ is written as that range everywhere.
@@ -25,7 +27,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const FAMILIES = new Set(["core", "mb-core", "toolchain"]);
+const FAMILIES = new Set(["core", "toolchain"]);
 const DEP_FIELDS = [
   "dependencies",
   "devDependencies",
@@ -39,9 +41,11 @@ const TARGET_VERSION = new RegExp(`^([~^])?(${VERSION})$`);
 const USAGE = `Usage: node scripts/deps-set.mjs <family> [version] [--dry-run]
 
   core       @blockml/core
-  mb-core    @machineblocks/core
   toolchain  direct @blockml/* except @blockml/core and workspace packages,
              including @blockml/block-render-engine
+
+  Workspace packages @machineblocks/core, @machineblocks/cli, and
+  @machineblocks/render-target share one version via vbump.
 
   node scripts/deps-set.mjs core                 list current ranges
   node scripts/deps-set.mjs core 1.5.0           keep each entry's ^ or ~
@@ -91,9 +95,6 @@ function rel(file) {
 function matchesFamily(name, family, workspaceNames) {
   if (family === "core") {
     return name === "@blockml/core";
-  }
-  if (family === "mb-core") {
-    return name === "@machineblocks/core";
   }
   return (
     name.startsWith("@blockml/") &&
