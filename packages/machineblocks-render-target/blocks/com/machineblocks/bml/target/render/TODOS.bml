@@ -1,0 +1,68 @@
+<!--Render Target — open todos of the render target library
+  FQN: com.machineblocks.bml.target.render.TODOS-->
+<render:TODOS xmlns="http://blockml.org/bml"
+  xmlns:bml="org.blockml.bml.annotation.BmlAnnotation"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:render="com.machineblocks.bml.target.render">
+
+  <baseType>
+    core:Todos
+  </baseType>
+  <is>
+    The open todos of the MachineBlocks render target library
+  </is>
+  <documentation>
+    Concrete Todos block for com.machineblocks.bml.target.render.Library.
+    Library.bml points here via the optional todos aggregation. For each
+    entry: check the model first (documentation.CustomizerBindings,
+    documentation.Customizer, api.*), then fix, document, or reject with a
+    reason. BML first, then code.
+  </documentation>
+  <references>
+    <see type="core:Todos" relation="Extends">
+      Base type for library todo lists.
+    </see>
+  </references>
+  <aggregations>
+    <todos override="true">
+      <composition>
+        <core:Todos.Todo bml:id="setBindingPlan">
+          <summary><![CDATA[Binding plan for a Set]]></summary>
+          <description><![CDATA[customizerBindings returns MB_BINDINGS_UNSUPPORTED for a Set. A Set file has a STEPS array and view submodules (SetRendering); its customizer variables are not block properties. Decide what a Set customizer edits (set properties, per-instance values, the view) and how those reach top-level variables, then extend the plan.]]></description>
+        </core:Todos.Todo>
+        <core:Todos.Todo bml:id="presetBindingPlan">
+          <summary><![CDATA[Presets and ConfigSets in the customizer]]></summary>
+          <description><![CDATA[V1 sends changed values as defines only; it creates no preset and has no plan for a BlockPresets catalog or a ConfigSet. Open: choose a preset of a closed BlockPresets(T) as a starting value set (the catalog JSON already holds the values), and save edited values as a preset. Both need a decision on where presets live (BML or JSON) before code.]]></description>
+        </core:Todos.Todo>
+        <core:Todos.Todo bml:id="configProfileDefine">
+          <summary><![CDATA[Select the config profile through the plan]]></summary>
+          <description><![CDATA[configProfile is a plan variable (source config) and informative only; encodeDefines never writes it. A customizer could offer the profile ids of the ConfigSet as a dropdown and send configProfile as a define. Needs the profile list in the plan and a decision whether the profile is a customizer value.]]></description>
+        </core:Todos.Todo>
+        <core:Todos.Todo bml:id="compositeEffect">
+          <summary><![CDATA[Composite path: bound does not prove an effect]]></summary>
+          <description><![CDATA[On the composite path every constant property is bound: the main call passes it to the module. Whether a child reads it is not analyzed, unlike the leaf path (feeds). Add a reachability check over child expressions, bml:with, and Sub-Block calls, then report a property no child reads as notEmitted.]]></description>
+        </core:Todos.Todo>
+        <core:Todos.Todo bml:id="leafShadowedProperty">
+          <summary><![CDATA[Leaf path: inherited property shadowed by a NativeBlock literal]]></summary>
+          <description><![CDATA[When a leaf block does not declare a property (for example size) but its NativeBlock child sets it with a literal, the file has a variable with that name, while the inherited property is notEmitted. The plan lists the variable with source native. Decide whether the property should be bound to that variable.]]></description>
+        </core:Todos.Todo>
+        <core:Todos.Todo bml:id="customizerHints">
+          <summary><![CDATA[Carry customizer hints into the plan]]></summary>
+          <description><![CDATA[Customizer documents dropdowns from suggestions and ranges from Min and Max constraints. The writer does not emit them yet, and the plan has only the TypeSplit range and the enum options. Once the writer emits them, put the same data into the binding so the editor shows the same hints.]]></description>
+        </core:Todos.Todo>
+        <core:Todos.Todo bml:id="recursiveCodec">
+          <summary><![CDATA[Recursive struct types in a codec]]></summary>
+          <description><![CDATA[A struct type that contains itself compiles to a recursive codec node, which writes nothing. A bound property whose codec contains it is unsupported. No MachineBlocks type is recursive today. If one appears, add a named codec table to the plan instead of inlining.]]></description>
+        </core:Todos.Todo>
+        <core:Todos.Todo bml:id="customizerRulesInProjects">
+          <summary><![CDATA[CustomizerRules are missing in consumer projects]]></summary>
+          <description><![CDATA[Projections apply only when com.machineblocks.bml.target.render.CustomizerRules is in the registry. In this repository it is (the render target is a local library). A consumer project such as one created by machineblocks init does not load the render target library, so the writer emits every property Direct (for example bevel = [[0, 0], …] instead of bevel0 … bevel3), and the plan follows the writer. Decide whether the target registers its own library during a compile or whether projects depend on it as a BlockML library.]]></description>
+        </core:Todos.Todo>
+        <core:Todos.Todo bml:id="modelValueTypes">
+          <summary><![CDATA[BML has no map type and no JSON value type]]></summary>
+          <description><![CDATA[The api blocks model Record<string, X> as a list with a "TS: Record keyed by" note, and BML values and ScadValue as Text | Integer | Decimal | Boolean with a "BML type gap" note, as the BOM does for LiteralValue.value. Replace both once @blockml/core offers a map type and an unknown or JSON value type. Upstream gap, not a renderer decision.]]></description>
+        </core:Todos.Todo>
+      </composition>
+    </todos>
+  </aggregations>
+</render:TODOS>

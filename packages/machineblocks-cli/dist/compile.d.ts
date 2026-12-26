@@ -1,4 +1,5 @@
 import { type CompileReport } from "@blockml/cli";
+import { type BindingPlan } from "@machineblocks/render-target";
 /** Options of compile; mirrors machineblocks compile. Exactly one of selector and file. */
 export interface CompileOptions {
     /** Project root; relative paths resolve against it. */
@@ -14,9 +15,17 @@ export interface CompileOptions {
     /** Write files to disk. Default false: nothing is written and files carry content. */
     write?: boolean;
 }
+/** CompileReport of machineblocks compile. */
+export interface MachineBlocksCompileReport extends CompileReport {
+    /**
+     * Binding plan of each compiled block file, keyed by its path in files.
+     * Omitted when the run failed or compiled no block file.
+     */
+    customizer?: Record<string, BindingPlan>;
+}
 /**
  * Compile the selected blocks with target machineblocks-v3-scad and return one
  * CompileReport. Never throws; every failure is a diagnostic.
  */
-export declare function compile(options: CompileOptions): Promise<CompileReport>;
+export declare function compile(options: CompileOptions): Promise<MachineBlocksCompileReport>;
 //# sourceMappingURL=compile.d.ts.map

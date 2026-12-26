@@ -1,6 +1,11 @@
 import type { BlockDefinition, LiteralValue, TypeExpression } from "@blockml/bom";
 import { collectBaseTypeChain, resolveEffectiveMembers, type TypeRegistry } from "@blockml/framework";
+import { encodeValue, type EnumOption, type FieldCodec, type ScalarCodec, type StructShape, type ValueCodec } from "./codec.js";
 import { compositionChildren } from "./composition.js";
+import { formatScad, type ScadValue } from "./scad-value.js";
+
+export { scadString } from "./scad-value.js";
+export type { EnumOption } from "./codec.js";
 
 const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
@@ -16,6 +21,7 @@ const FACE_MAP_XY = "com.machineblocks.bml.type.FaceMapXY";
 const FACE_MAP_XYZ = "com.machineblocks.bml.type.FaceMapXYZ";
 const WALL_GAP = "com.machineblocks.bml.type.WallGap";
 const SELECTIVE_GRID = "com.machineblocks.bml.type.SelectiveGrid";
+const FACE_AXIS_XY = "com.machineblocks.bml.type.FaceAxisXY";
 const NUMBER_TYPE = "org.blockml.bml.type.Number";
 const BOOLEAN_TYPE = "org.blockml.bml.type.Boolean";
 /**
@@ -32,19 +38,12 @@ const NUMBER_TYPES: ReadonlySet<string> = new Set([
   "org.blockml.bml.type.Integer",
   "org.blockml.bml.type.Float",
 ]);
-const NUMERIC_TEXT = /^-?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/;
-
-const TRIPLE = ["x", "y", "z"] as const;
-const FACE4 = ["xNeg", "xPos", "yNeg", "yPos"] as const;
-const FACE6 = ["xNeg", "xPos", "yNeg", "yPos", "zNeg", "zPos"] as const;
-const FACE_TOKEN: Record<string, string> = {
-  xNeg: "x-",
-  xPos: "x+",
-  yNeg: "y-",
-  yPos: "y+",
-  zNeg: "z-",
-  zPos: "z+",
-};
+/** Their members are facets such as precision or minLength, not value fields. */
+const FACET_BASES: ReadonlySet<string> = new Set([
+  "org.blockml.bml.type.PrimitiveType",
+  "org.blockml.bml.type.ConstantType",
+  ENUM_TYPE,
+]);
 
 export interface SerializeOptions {
   registry?: TypeRegistry | undefined;
@@ -64,10 +63,6 @@ export interface SerializeFailure {
 
 export function isIdentifier(raw: string): boolean {
   return IDENTIFIER.test(raw.trim());
-}
-
-export function scadString(value: string): string {
-  return `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
 }
 
 /** Customizer JSON stores every value as a string. Strings stay unquoted. */
@@ -92,7 +87,38 @@ export function serializeLiteral(value: LiteralValue, options?: SerializeOptions
 }
 
 export function serializeTyped(value: unknown, options: SerializeOptions = {}): SerializeSuccess | SerializeFailure {
-  return writeValue(value, options.type, options.typeFqn, options.registry);
+  return written(compileCodec(options), value);
+}
+
+/** Codec of the type serializeTyped writes with the same options. */
+export function compileCodec(options: SerializeOptions = {}): ValueCodec {
+  return compileValue(options.type, options.typeFqn, options.registry, []);
+}
+
+/** Codec of a literal, the one serializeLiteral writes with the same options. */
+export function literalCodec(value: LiteralValue, options?: SerializeOptions): ValueCodec {
+  return compileCodec({ registry: options?.registry, typeFqn: options?.typeFqn ?? value.typeFqn, type: options?.type });
+}
+
+/** What serializeLiteral writes, with the codec and the value before printing. */
+export function encodeLiteral(
+  value: LiteralValue,
+  options?: SerializeOptions,
+): { ok: true; codec: ValueCodec; value: ScadValue; scad: string } | SerializeFailure {
+  const codec = literalCodec(value, options);
+  const encoded = encodeValue(codec, value.value);
+  return encoded.ok ? { ok: true, codec, value: encoded.value, scad: formatScad(encoded.value) } : encoded;
+}
+
+/** Codec of one struct property, the one serializeStructProperty writes with. */
+export function structFieldCodec(ownerFqn: string, field: string, registry: TypeRegistry): ValueCodec {
+  const fieldType = fieldTypeOf(ownerFqn, field, registry);
+  return compileValue(fieldType?.type, fieldType?.typeFqn, registry, []);
+}
+
+function written(codec: ValueCodec, value: unknown): SerializeSuccess | SerializeFailure {
+  const encoded = encodeValue(codec, value);
+  return encoded.ok ? { ok: true, scad: formatScad(encoded.value) } : encoded;
 }
 
 /** Property names of a struct, in declaration order. Undefined when the type is absent. */
@@ -119,43 +145,124 @@ export function serializeStructProperty(
   if (!(field in value)) {
     return { ok: false, message: `Struct is missing ${field}.` };
   }
-  const fieldType = fieldTypeOf(ownerFqn, field, registry);
-  return writeValue(value[field], fieldType?.type, fieldType?.typeFqn, registry);
+  return written(structFieldCodec(ownerFqn, field, registry), value[field]);
 }
 
-function writeValue(
-  value: unknown,
+function compileValue(
   type: TypeExpression | undefined,
   typeFqn: string | undefined,
   registry: TypeRegistry | undefined,
-): SerializeSuccess | SerializeFailure {
+  stack: readonly string[],
+): ValueCodec {
   const described = describe(type, typeFqn);
   if (described.kind === "union") {
-    let failure: SerializeFailure = { ok: false, message: "Value matches no alternative of the union." };
-    for (const alternative of described.alternatives) {
-      const attempt = writeValue(value, alternative, undefined, registry);
-      if (attempt.ok) {
-        return attempt;
-      }
-      failure = attempt;
-    }
-    return failure;
+    return {
+      kind: "union",
+      alternatives: described.alternatives.map((alternative) => compileValue(alternative, undefined, registry, stack)),
+    };
   }
   if (described.list) {
-    if (!Array.isArray(value)) {
-      return { ok: false, message: "A list value must be an array." };
-    }
-    const items: string[] = [];
-    for (const item of value) {
-      const written = writeValue(item, described.element, described.elementFqn, registry);
-      if (!written.ok) {
-        return written;
-      }
-      items.push(written.scad);
-    }
-    return { ok: true, scad: `[${items.join(", ")}]` };
+    return { kind: "list", element: compileValue(described.element, described.elementFqn, registry, stack) };
   }
-  return writeScalar(value, described.fqn, registry);
+  return compileScalar(described.fqn, registry, stack);
+}
+
+function compileScalar(fqn: string | undefined, registry: TypeRegistry | undefined, stack: readonly string[]): ValueCodec {
+  if (!fqn) {
+    return { kind: "scalar" };
+  }
+  if (stack.includes(fqn)) {
+    return { kind: "recursive", type: fqn };
+  }
+  const inner = [...stack, fqn];
+  const codec: ScalarCodec = { kind: "scalar", type: fqn };
+  const pinned = BOOLEAN_CONSTANTS[fqn];
+  if (pinned !== undefined) {
+    codec.pinned = pinned;
+  }
+  if (fqn === BOOLEAN_TYPE) {
+    codec.boolean = true;
+  }
+  if (fqn === AUTO_TYPE) {
+    codec.auto = true;
+  }
+  if (isEnum(fqn, registry)) {
+    codec.enum = enumOptions(fqn, registry) ?? [];
+  }
+  if (isColor(fqn, registry)) {
+    codec.color = true;
+  }
+  if (isNumber(fqn, registry)) {
+    codec.number = true;
+  }
+  const shape = structShape(fqn, registry, inner);
+  if (shape) {
+    codec.shape = shape;
+    return codec;
+  }
+  const fields = valueFields(fqn, registry, inner);
+  if (fields) {
+    codec.fields = fields;
+  }
+  return codec;
+}
+
+/** Struct types with their own vector form, in the serializer's order. */
+function structShape(fqn: string, registry: TypeRegistry | undefined, stack: readonly string[]): StructShape | undefined {
+  if (isWallGap(fqn, registry)) {
+    const face = registry && isEnum(FACE_AXIS_XY, registry) ? FACE_AXIS_XY : undefined;
+    return { kind: "wallGap", face: compileValue(undefined, face, registry, stack) };
+  }
+  if (fqn === SELECTIVE_GRID) {
+    return {
+      kind: "selectiveGrid",
+      fields: ["start", "end", "value"].map((name) => fieldCodec(fqn, name, registry, stack)),
+    };
+  }
+  if (fqn === FACE_MAP_XY) {
+    return { kind: "faceMapXY" };
+  }
+  if (fqn === FACE_MAP_XYZ) {
+    return { kind: "faceMapXYZ" };
+  }
+  if (fqn === AXIS_XYZ) {
+    return { kind: "axisXYZ" };
+  }
+  if (fqn === AXIS_XY) {
+    return { kind: "vector", vectorFields: ["x", "y"] };
+  }
+  if (fqn === SIZE_XYZ || fqn === OFFSET_XYZ || fqn === ROTATION_XYZ) {
+    return { kind: "vector", vectorFields: ["x", "y", "z"] };
+  }
+  return undefined;
+}
+
+/** Declared value fields of a struct. Primitive, constant, and enum members are facets, not fields. */
+function valueFields(fqn: string, registry: TypeRegistry | undefined, stack: readonly string[]): FieldCodec[] | undefined {
+  const block = registry?.get(fqn)?.block;
+  if (!block || !registry) {
+    return undefined;
+  }
+  if (collectBaseTypeChain(block, registry).some((entry) => FACET_BASES.has(entry.type))) {
+    return undefined;
+  }
+  return declaredFields(fqn, registry)?.map((name) => fieldCodec(fqn, name, registry, stack));
+}
+
+function fieldCodec(ownerFqn: string, name: string, registry: TypeRegistry | undefined, stack: readonly string[]): FieldCodec {
+  const fieldType = fieldTypeOf(ownerFqn, name, registry);
+  return { name, codec: compileValue(fieldType?.type, fieldType?.typeFqn, registry, stack) };
+}
+
+function isNumber(fqn: string, registry: TypeRegistry | undefined): boolean {
+  if (NUMBER_TYPES.has(fqn)) {
+    return true;
+  }
+  const block = registry?.get(fqn)?.block;
+  if (!block || !registry) {
+    return false;
+  }
+  return collectBaseTypeChain(block, registry).some((entry) => entry.type === NUMBER_TYPE);
 }
 
 interface DescribedType {
@@ -200,278 +307,6 @@ function bareFqn(typeFqn: string | undefined): string | undefined {
   }
   const head = trimmed.split("(")[0]?.replace(/\[\]/g, "").trim();
   return head || undefined;
-}
-
-function writeScalar(
-  value: unknown,
-  fqn: string | undefined,
-  registry: TypeRegistry | undefined,
-): SerializeSuccess | SerializeFailure {
-  const flag = value === "true" || value === true ? true : value === "false" || value === false ? false : undefined;
-  const pinned = fqn ? BOOLEAN_CONSTANTS[fqn] : undefined;
-  if (flag !== undefined && pinned !== undefined) {
-    return flag === pinned ? { ok: true, scad: String(flag) } : { ok: false, message: `${fqn} only accepts ${String(pinned)}.` };
-  }
-  if (flag !== undefined && fqn === BOOLEAN_TYPE) {
-    return { ok: true, scad: String(flag) };
-  }
-  if (typeof value === "boolean" || typeof value === "number") {
-    return { ok: true, scad: String(value) };
-  }
-  if (typeof value === "string") {
-    return writeString(value, fqn, registry);
-  }
-  if (Array.isArray(value)) {
-    const items: string[] = [];
-    for (const item of value) {
-      const written = writeScalar(item, undefined, registry);
-      if (!written.ok) {
-        return written;
-      }
-      items.push(written.scad);
-    }
-    return { ok: true, scad: `[${items.join(", ")}]` };
-  }
-  if (!isRecord(value)) {
-    return { ok: false, message: "Value cannot be serialized." };
-  }
-  return writeStruct(value, fqn, registry);
-}
-
-function writeString(
-  value: string,
-  fqn: string | undefined,
-  registry: TypeRegistry | undefined,
-): SerializeSuccess | SerializeFailure {
-  if (fqn === AUTO_TYPE) {
-    return value === "Auto" || value === "auto"
-      ? { ok: true, scad: scadString("auto") }
-      : { ok: false, message: `Auto does not accept ${value}.` };
-  }
-  if (fqn && isEnum(fqn, registry)) {
-    const token = enumToken(fqn, value, registry);
-    if (!token) {
-      return { ok: false, message: `Unknown enum member ${value} on ${fqn}.` };
-    }
-    return { ok: true, scad: scadString(token) };
-  }
-  if (fqn === COLOR_TYPE || isColor(fqn, registry)) {
-    return { ok: true, scad: scadString(value) };
-  }
-  if (isNumber(fqn, registry)) {
-    return NUMERIC_TEXT.test(value.trim())
-      ? { ok: true, scad: String(Number(value)) }
-      : { ok: false, message: `${value} is not a number.` };
-  }
-  return { ok: true, scad: scadString(value) };
-}
-
-function isNumber(fqn: string | undefined, registry: TypeRegistry | undefined): boolean {
-  if (!fqn) {
-    return false;
-  }
-  if (NUMBER_TYPES.has(fqn)) {
-    return true;
-  }
-  const block = registry?.get(fqn)?.block;
-  if (!block || !registry) {
-    return false;
-  }
-  return collectBaseTypeChain(block, registry).some((entry) => entry.type === NUMBER_TYPE);
-}
-
-function writeStruct(
-  value: Record<string, unknown>,
-  fqn: string | undefined,
-  registry: TypeRegistry | undefined,
-): SerializeSuccess | SerializeFailure {
-  const head = resolvedHead(fqn, registry);
-  if (head === WALL_GAP || isWallGap(fqn, registry)) {
-    return writeWallGap(value, registry);
-  }
-  if (head === SELECTIVE_GRID) {
-    return writeSelectiveGrid(value, registry);
-  }
-  if (head === FACE_MAP_XY) {
-    return writeFace4(value, registry);
-  }
-  if (head === FACE_MAP_XYZ) {
-    return writeFace6(value, registry);
-  }
-  if (head === AXIS_XYZ) {
-    return writeAxisXYZ(value, registry);
-  }
-  if (head === AXIS_XY || head === SIZE_XYZ || head === OFFSET_XYZ || head === ROTATION_XYZ) {
-    const fields = head === AXIS_XY ? (["x", "y"] as const) : TRIPLE;
-    return writeFields(value, [...fields], undefined, registry);
-  }
-  if (fqn === COLOR_TYPE || isColor(fqn, registry)) {
-    const hex = value.hex;
-    if (typeof hex === "string") {
-      return { ok: true, scad: scadString(hex) };
-    }
-  }
-  const declared = declaredFields(fqn, registry);
-  if (declared && declared.length > 0) {
-    const last = Math.max(0, ...declared.map((field, index) => (field in value ? index : -1)));
-    return writeFields(value, declared.slice(0, last + 1), fqn, registry);
-  }
-  if (hasTriple(value)) {
-    return writeFields(value, [...TRIPLE], undefined, registry);
-  }
-  return { ok: false, message: `Struct ${fqn ?? "value"} cannot be serialized.` };
-}
-
-function writeFields(
-  value: Record<string, unknown>,
-  fields: readonly string[],
-  ownerFqn: string | undefined,
-  registry: TypeRegistry | undefined,
-): SerializeSuccess | SerializeFailure {
-  const parts: string[] = [];
-  for (const field of fields) {
-    if (!(field in value)) {
-      return { ok: false, message: `Struct is missing ${field}.` };
-    }
-    const fieldType = ownerFqn ? fieldTypeOf(ownerFqn, field, registry) : undefined;
-    const written = writeValue(value[field], fieldType?.type, fieldType?.typeFqn, registry);
-    if (!written.ok) {
-      return written;
-    }
-    parts.push(written.scad);
-  }
-  return { ok: true, scad: `[${parts.join(", ")}]` };
-}
-
-function writeAxisXYZ(value: Record<string, unknown>, registry: TypeRegistry | undefined): SerializeSuccess | SerializeFailure {
-  const parts: SerializeSuccess[] = [];
-  for (const field of TRIPLE) {
-    if (!(field in value)) {
-      return { ok: false, message: `AxisXYZ is missing ${field}.` };
-    }
-    const written = writeValue(value[field], undefined, undefined, registry);
-    if (!written.ok) {
-      return written;
-    }
-    parts.push(written);
-  }
-  const [x, y, z] = parts;
-  if (!x || !y || !z) {
-    return { ok: false, message: "AxisXYZ is missing a component." };
-  }
-  if (x.scad === y.scad && y.scad === z.scad) {
-    return x;
-  }
-  if (x.scad === y.scad) {
-    return { ok: true, scad: `[${x.scad}, ${z.scad}]` };
-  }
-  return { ok: true, scad: `[${x.scad}, ${y.scad}, ${z.scad}]` };
-}
-
-function writeFace4(value: Record<string, unknown>, registry: TypeRegistry | undefined): SerializeSuccess | SerializeFailure {
-  const written = faceParts(value, FACE4, registry);
-  if (!written.ok) {
-    return written;
-  }
-  const [xNeg, xPos, yNeg, yPos] = written.parts;
-  if (!xNeg || !xPos || !yNeg || !yPos) {
-    return { ok: false, message: "FaceMapXY is missing a face." };
-  }
-  if (xNeg === xPos && yNeg === yPos && xNeg === yNeg) {
-    return { ok: true, scad: xNeg };
-  }
-  if (xNeg === xPos && yNeg === yPos) {
-    return { ok: true, scad: `[${xNeg}, ${yNeg}]` };
-  }
-  return { ok: true, scad: `[${xNeg}, ${xPos}, ${yNeg}, ${yPos}]` };
-}
-
-function writeFace6(value: Record<string, unknown>, registry: TypeRegistry | undefined): SerializeSuccess | SerializeFailure {
-  const extra = Object.keys(value).filter((key) => !FACE6.includes(key as (typeof FACE6)[number]));
-  const missing = FACE6.filter((key) => !(key in value));
-  if (extra.length > 0 || missing.length > 0) {
-    return writeFacePairs(value, registry);
-  }
-  const written = faceParts(value, FACE6, registry);
-  if (!written.ok) {
-    return written;
-  }
-  return { ok: true, scad: `[${written.parts.join(", ")}]` };
-}
-
-function writeFacePairs(value: Record<string, unknown>, registry: TypeRegistry | undefined): SerializeSuccess | SerializeFailure {
-  const pairs: string[] = [];
-  for (const [key, raw] of Object.entries(value)) {
-    const token = FACE_TOKEN[key] ?? key;
-    const written = writeValue(raw, undefined, undefined, registry);
-    if (!written.ok) {
-      return written;
-    }
-    pairs.push(`[${scadString(token)}, ${written.scad}]`);
-  }
-  return { ok: true, scad: `[${pairs.join(", ")}]` };
-}
-
-function faceParts(
-  value: Record<string, unknown>,
-  fields: readonly string[],
-  registry: TypeRegistry | undefined,
-): { ok: true; parts: string[] } | SerializeFailure {
-  const parts: string[] = [];
-  for (const field of fields) {
-    if (!(field in value)) {
-      return { ok: false, message: `Face map is missing ${field}.` };
-    }
-    const written = writeValue(value[field], undefined, undefined, registry);
-    if (!written.ok) {
-      return written;
-    }
-    parts.push(written.scad);
-  }
-  return { ok: true, parts };
-}
-
-function writeWallGap(value: Record<string, unknown>, registry: TypeRegistry | undefined): SerializeSuccess | SerializeFailure {
-  if (!("face" in value)) {
-    return { ok: false, message: "WallGap is missing face." };
-  }
-  const faceType = isEnum("com.machineblocks.bml.type.FaceAxisXY", registry)
-    ? "com.machineblocks.bml.type.FaceAxisXY"
-    : undefined;
-  const face = writeValue(value.face, undefined, faceType, registry);
-  if (!face.ok) {
-    return face;
-  }
-  return finishWallGap(face.scad, value, registry);
-}
-
-function finishWallGap(
-  face: string,
-  value: Record<string, unknown>,
-  registry: TypeRegistry | undefined,
-): SerializeSuccess | SerializeFailure {
-  const lenRaw = value.len ?? value.length;
-  const posRaw = value.pos ?? value.position;
-  const lenIsFull = lenRaw === "full" || lenRaw === "Full" || lenRaw === undefined;
-  if (lenIsFull && (posRaw === undefined || posRaw === 0)) {
-    return { ok: true, scad: `[${face}]` };
-  }
-  const pos = posRaw === undefined ? { ok: true as const, scad: "0" } : writeValue(posRaw, undefined, undefined, registry);
-  if (!pos.ok) {
-    return pos;
-  }
-  if (lenIsFull) {
-    return { ok: true, scad: `[${face}, ${pos.scad}]` };
-  }
-  const len = writeValue(lenRaw, undefined, undefined, registry);
-  if (!len.ok) {
-    return len;
-  }
-  return { ok: true, scad: `[${face}, ${pos.scad}, ${len.scad}]` };
-}
-
-function writeSelectiveGrid(value: Record<string, unknown>, registry: TypeRegistry | undefined): SerializeSuccess | SerializeFailure {
-  return writeFields(value, ["start", "end", "value"], SELECTIVE_GRID, registry);
 }
 
 function fieldTypeOf(
@@ -622,27 +457,6 @@ function declaredFields(fqn: string | undefined, registry: TypeRegistry | undefi
   );
 }
 
-function resolvedHead(fqn: string | undefined, registry: TypeRegistry | undefined): string | undefined {
-  if (!fqn || !registry) {
-    return fqn;
-  }
-  const block = registry.get(fqn)?.block;
-  if (!block) {
-    return fqn;
-  }
-  const chain = collectBaseTypeChain(block, registry).map((entry) => entry.type);
-  if (chain.includes(WALL_GAP) || fqn === WALL_GAP) {
-    return WALL_GAP;
-  }
-  if (fqn === SIZE_XYZ || fqn === OFFSET_XYZ || fqn === ROTATION_XYZ || fqn === AXIS_XY || fqn === AXIS_XYZ) {
-    return fqn;
-  }
-  if (fqn === FACE_MAP_XY || fqn === FACE_MAP_XYZ || fqn === SELECTIVE_GRID) {
-    return fqn;
-  }
-  return fqn;
-}
-
 function isWallGap(fqn: string | undefined, registry: TypeRegistry | undefined): boolean {
   if (!fqn) {
     return false;
@@ -685,11 +499,6 @@ function isColor(fqn: string | undefined, registry: TypeRegistry | undefined): b
     return false;
   }
   return collectBaseTypeChain(block, registry).some((entry) => entry.type === COLOR_TYPE || entry.baseType === COLOR_TYPE);
-}
-
-export interface EnumOption {
-  id: string;
-  token: string;
 }
 
 /** Members of an enum, in values order. Undefined when the type is not an enum. */
@@ -762,33 +571,4 @@ function namedFqns(type: TypeExpression | undefined): string[] {
     return namedFqns(type.expression);
   }
   return [];
-}
-
-function enumToken(fqn: string, memberId: string, registry: TypeRegistry | undefined): string | undefined {
-  const block = registry?.get(fqn)?.block;
-  if (!block) {
-    return undefined;
-  }
-  for (const child of compositionChildren(block, "values")) {
-    if (child.kind !== "blockInstance") {
-      continue;
-    }
-    const id = child.instance.id;
-    if (!id || id.kind !== "literal" || id.value !== memberId) {
-      continue;
-    }
-    const catalog = child.instance.memberValues.value;
-    if (catalog?.kind === "literal" && typeof catalog.value === "string") {
-      return catalog.value;
-    }
-  }
-  return undefined;
-}
-
-function hasTriple(value: Record<string, unknown>): boolean {
-  return typeof value.x === "number" && typeof value.y === "number" && typeof value.z === "number";
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

@@ -4,6 +4,7 @@
   xmlns:core="org.blockml.bml.core"
   xmlns:clidoc="com.machineblocks.bml.cli.documentation"
   xmlns:mbclicap="com.machineblocks.bml.cli.capability"
+  xmlns:mbcliapi="com.machineblocks.bml.cli.api"
   xmlns:rdoc="com.machineblocks.bml.target.render.documentation">
 
   <baseType>
@@ -77,7 +78,10 @@
         (the schema of blockml compile --json), and nothing else. That holds
         for exit 0, 1, and 2, usage errors included. The exit code follows from
         the report as in text mode. Report fields, host diagnostic codes, and
-        their origins: clidoc:ProgrammaticApi.
+        their origins: clidoc:ProgrammaticApi. The report is a
+        MachineBlocksCompileReport: after a successful run it also holds
+        customizer, the binding plan of each compiled block file, keyed by
+        the file path. Text mode does not print the plans.
 
         Host diagnostic codes:
 
@@ -147,7 +151,8 @@
 
     --json prints one CompileReport (the blockml compile --json schema) and nothing else,
     also on exit 1 and 2. Diagnostics carry an absolute source.file and an origin;
-    files carry absolutePath.
+    files carry absolutePath. On success, customizer holds the binding plan of each
+    compiled block file, keyed by its path in files.
 
     Related: validate. Search, inspect, graph, and new stay on blockml.
     ]]>
@@ -159,5 +164,6 @@
     <see type="mbclicap:Compile" relation="SeeAlso" />
     <see type="rdoc:FqnNaming" relation="SeeAlso" />
     <see type="rdoc:TargetRegistration" relation="SeeAlso" />
+    <see type="mbcliapi:MachineBlocksCompileReport" relation="SeeAlso" />
   </references>
 </clidoc:CompileCommand>

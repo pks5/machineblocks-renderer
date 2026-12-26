@@ -1,7 +1,9 @@
 import { resolveEffectiveMembers } from "@blockml/framework";
+import { encodeBinding, } from "./binding.js";
 import { compositionChildren } from "./composition.js";
 import { hiddenCustomizer } from "./naming.js";
-import { enumDropdown, enumOptions, isIdentifier, scadString, serializeStructProperty, serializeTyped, structPropertyNames } from "./serialize.js";
+import { formatScad, parseScadLiteral } from "./scad-value.js";
+import { compileCodec, enumDropdown, enumOptions, isIdentifier, structFieldCodec, structPropertyNames } from "./serialize.js";
 export const CUSTOMIZER_RULES_FQN = "com.machineblocks.bml.target.render.CustomizerRules";
 export const SENTINEL_TOGGLE_FQN = "com.machineblocks.bml.target.render.SentinelToggle";
 export const AXIS_VECTOR_FQN = "com.machineblocks.bml.target.render.AxisVector";
@@ -76,60 +78,87 @@ export function readCustomizerRules(registry) {
     }
     return { ok: true, rules: { splits, axes, components, sentinels } };
 }
+/**
+ * Projection of one property, chosen by its type and checked against its default
+ * value. The writer prints the fields; a binding plan carries the binding.
+ */
 export function projectCustomizer(input) {
-    const split = projectTypeSplit(input.name, input.type, input.value, input.registry, input.rules.splits, input.names);
-    if (split) {
-        return split;
+    const split = typeSplitBinding(input.name, input.type, input.registry, input.rules.splits, input.names);
+    const splitProjection = split ? projected(split, input.value) : undefined;
+    if (splitProjection) {
+        return splitProjection;
     }
     const alternatives = namedPair(input.type);
     if (!alternatives) {
         return undefined;
     }
-    const axis = projectAxis(input.name, input.value, alternatives, input.rules.axes);
-    if (axis !== undefined) {
-        return axis;
+    const axis = axisVectorBinding(input.name, alternatives, input.rules.axes);
+    const axisProjection = axis ? projected(axis, input.value) : undefined;
+    if (axisProjection) {
+        return axisProjection;
     }
-    const components = projectComponents(input.name, input.value, alternatives, input.rules.components, input.names, input.registry);
-    if (components !== undefined) {
-        return components;
+    const components = componentsBinding(input.name, alternatives, input.rules.components, input.names, input.registry);
+    if (components.matched) {
+        return components.binding ? projected(components.binding, input.value) : undefined;
     }
     for (const rule of input.rules.sentinels) {
         const sentinel = alternatives.find((alternative) => alternative.fqn === rule.sentinel);
         const valueArm = alternatives.find((alternative) => alternative.fqn === rule.valueType);
-        if (!sentinel || !valueArm || sentinel === valueArm) {
-            continue;
-        }
         const kind = VALUE_KINDS[rule.valueType];
-        if (!kind) {
+        if (!sentinel || !valueArm || sentinel === valueArm || !kind) {
             continue;
         }
-        const sentinelHit = serializedAs(input.value, sentinel, input.registry) === rule.sentinelLiteral;
-        const valueHit = typeof input.value === kind && !sentinelHit;
-        if (!sentinelHit && !valueHit) {
-            return undefined;
-        }
-        const checkbox = `${input.name}${rule.checkboxSuffix}`;
-        const hiddenName = hiddenCustomizer(`${input.name}Resolved`);
-        if (!isIdentifier(checkbox) || !isIdentifier(hiddenName) || input.names.has(checkbox) || input.names.has(hiddenName)) {
-            return undefined;
-        }
-        const checked = rule.checkboxSelects === "sentinel" ? sentinelHit : !sentinelHit;
-        const valueScad = valueHit ? serializedAs(input.value, valueArm, input.registry) : rule.inactiveDefault;
-        if (valueScad === undefined) {
-            return undefined;
-        }
-        const whenChecked = rule.checkboxSelects === "sentinel" ? rule.sentinelLiteral : input.name;
-        const whenCleared = rule.checkboxSelects === "sentinel" ? input.name : rule.sentinelLiteral;
-        return {
-            fields: [
-                { name: checkbox, scad: checked ? "true" : "false" },
-                { name: input.name, scad: valueScad },
-            ],
-            hiddenName,
-            expression: `${checkbox} ? ${whenChecked} : ${whenCleared}`,
-        };
+        const binding = sentinelBinding(input.name, rule, kind, valueArm, input.names, input.registry);
+        return binding ? projected(binding, input.value) : undefined;
     }
     return undefined;
+}
+function projected(binding, value) {
+    const encoded = encodeBinding(binding, value);
+    if (!encoded.ok) {
+        return undefined;
+    }
+    const fields = encoded.assignments.map((assignment) => {
+        const field = { name: assignment.variable, value: assignment.value, scad: formatScad(assignment.value) };
+        if (binding.kind === "typeSplit") {
+            const description = binding.fields.find((candidate) => candidate.variable === assignment.variable)?.description;
+            if (description) {
+                field.description = description;
+            }
+            field.hint = binding.range;
+        }
+        return field;
+    });
+    switch (binding.kind) {
+        case "typeSplit":
+            return {
+                binding,
+                fields,
+                hiddenName: binding.hidden,
+                expression: `[${binding.fields.map((field) => field.variable).join(", ")}]`,
+                group: binding.group,
+            };
+        case "axisComponents":
+            return {
+                binding,
+                fields,
+                hiddenName: binding.hidden,
+                expression: `[${binding.fields.map((field) => field.variable).join(", ")}]`,
+            };
+        case "sentinelToggle": {
+            const sentinel = formatScad(binding.sentinelValue);
+            const whenChecked = binding.checkboxSelects === "sentinel" ? sentinel : binding.variable;
+            const whenCleared = binding.checkboxSelects === "sentinel" ? binding.variable : sentinel;
+            return {
+                binding,
+                fields,
+                hiddenName: binding.hidden,
+                expression: `${binding.checkbox} ? ${whenChecked} : ${whenCleared}`,
+            };
+        }
+        case "axisVector":
+            return { binding, fields };
+    }
 }
 export function formatHidden(configAssignment, projections) {
     const lines = projections.flatMap((projection) => projection.hiddenName !== undefined && projection.expression !== undefined
@@ -180,47 +209,36 @@ function fieldText(field, type, registry) {
 function assignment(name, scad, hint) {
     return hint ? `${name} = ${scad}; // ${hint}` : `${name} = ${scad};`;
 }
-function projectTypeSplit(name, type, value, registry, rules, names) {
+function typeSplitBinding(name, type, registry, rules, names) {
     if (type?.kind !== "named") {
         return undefined;
     }
     const rule = rules.find((candidate) => candidate.type === type.fqn);
-    if (!rule || !isRecord(value)) {
+    if (!rule) {
         return undefined;
     }
-    const fields = structPropertyNames(rule.type, registry);
-    if (!fields || fields.length === 0 || fields.length !== rule.descriptions.length) {
+    const declared = structPropertyNames(rule.type, registry);
+    if (!declared || declared.length === 0 || declared.length !== rule.descriptions.length) {
         return undefined;
     }
-    const parts = [];
-    const customizerFields = [];
-    for (let index = 0; index < fields.length; index += 1) {
-        const field = fields[index];
+    const fields = [];
+    for (let index = 0; index < declared.length; index += 1) {
+        const field = declared[index];
         const description = rule.descriptions[index];
         if (!field || !description) {
             return undefined;
         }
-        const written = serializeStructProperty(value, field, rule.type, registry);
-        if (!written.ok) {
+        const variable = `${name}${index}`;
+        if (!isIdentifier(variable) || names.has(variable) || fields.some((entry) => entry.variable === variable)) {
             return undefined;
         }
-        const fieldName = `${name}${index}`;
-        if (!isIdentifier(fieldName) || names.has(fieldName) || parts.includes(fieldName)) {
-            return undefined;
-        }
-        parts.push(fieldName);
-        customizerFields.push({ name: fieldName, scad: written.scad, description, hint: rule.range });
+        fields.push({ variable, field, description, codec: structFieldCodec(rule.type, field, registry) });
     }
-    const hiddenName = hiddenCustomizer(name);
-    if (!isIdentifier(hiddenName) || names.has(hiddenName)) {
+    const hidden = hiddenCustomizer(name);
+    if (!isIdentifier(hidden) || names.has(hidden)) {
         return undefined;
     }
-    return {
-        fields: customizerFields,
-        hiddenName,
-        expression: `[${parts.join(", ")}]`,
-        group: rule.group,
-    };
+    return { kind: "typeSplit", type: rule.type, group: rule.group, range: rule.range, hidden, fields };
 }
 function splitRuleOf(instance, registry) {
     const id = literalString(instance.id) ?? instance.typeFqn;
@@ -252,44 +270,31 @@ function descriptionLines(value) {
         .map((line) => line.trim())
         .filter((line) => line.length > 0);
 }
-function projectComponents(name, value, alternatives, rules, names, registry) {
+/** matched is true once a rule fits the type; the binding is then the only candidate. */
+function componentsBinding(name, alternatives, rules, names, registry) {
     for (const rule of rules) {
         const valueFqn = componentType(alternatives, rule, registry);
         if (!valueFqn) {
             continue;
         }
-        const literals = rule.valueType === ENUM_MARKER
-            ? enumComponents(value, rule.fields, valueFqn, registry)
-            : booleanComponents(value, rule.fields);
-        if (!literals) {
-            return undefined;
-        }
-        const fieldNames = [];
         const fields = [];
-        for (let index = 0; index < rule.fields.length; index += 1) {
-            const axis = rule.fields[index];
-            const literal = literals[index];
-            if (!axis || literal === undefined) {
-                return undefined;
+        for (const axis of rule.fields) {
+            const variable = `${name}${axisSuffix(axis)}`;
+            if (!isIdentifier(variable) || names.has(variable) || fields.some((entry) => entry.variable === variable)) {
+                return { matched: true };
             }
-            const fieldName = `${name}${axisSuffix(axis)}`;
-            if (!isIdentifier(fieldName) || names.has(fieldName) || fieldNames.includes(fieldName)) {
-                return undefined;
-            }
-            fieldNames.push(fieldName);
-            fields.push({ name: fieldName, scad: literal });
+            fields.push({ variable, field: axis });
         }
-        const hiddenName = hiddenCustomizer(name);
-        if (!isIdentifier(hiddenName) || names.has(hiddenName)) {
-            return undefined;
+        const hidden = hiddenCustomizer(name);
+        if (!isIdentifier(hidden) || names.has(hidden)) {
+            return { matched: true };
         }
-        return {
-            fields,
-            hiddenName,
-            expression: `[${fieldNames.join(", ")}]`,
-        };
+        const binding = rule.valueType === ENUM_MARKER
+            ? { kind: "axisComponents", element: "enum", options: enumOptions(valueFqn, registry) ?? [], hidden, fields }
+            : { kind: "axisComponents", element: "boolean", hidden, fields };
+        return { matched: true, binding };
     }
-    return undefined;
+    return { matched: false };
 }
 function componentType(alternatives, rule, registry) {
     const axis = alternatives.find((alternative) => alternative.fqn === rule.axis);
@@ -307,32 +312,6 @@ function componentType(alternatives, rule, registry) {
     }
     return valueFqn;
 }
-function enumComponents(value, fields, fqn, registry) {
-    if (typeof value === "string") {
-        const literal = enumLiteral(fqn, value, registry);
-        return literal === undefined ? undefined : fields.map(() => literal);
-    }
-    if (!isRecord(value)) {
-        return undefined;
-    }
-    const parts = [];
-    for (const field of fields) {
-        const component = value[field];
-        if (typeof component !== "string") {
-            return undefined;
-        }
-        const literal = enumLiteral(fqn, component, registry);
-        if (literal === undefined) {
-            return undefined;
-        }
-        parts.push(literal);
-    }
-    return parts;
-}
-function enumLiteral(fqn, member, registry) {
-    const option = enumOptions(fqn, registry)?.find((candidate) => candidate.id === member || candidate.token === member);
-    return option ? scadString(option.token) : undefined;
-}
 function axisShape(alternatives, rule) {
     const scalar = alternatives.find((alternative) => alternative.fqn === rule.valueType);
     const axis = alternatives.find((alternative) => alternative.fqn === rule.axis);
@@ -341,24 +320,6 @@ function axisShape(alternatives, rule) {
     }
     const argument = axis.typeArguments?.[0];
     return argument?.kind === "named" && argument.fqn === rule.valueType;
-}
-function booleanComponents(value, fields) {
-    if (typeof value === "boolean") {
-        const literal = value ? "true" : "false";
-        return fields.map(() => literal);
-    }
-    if (!isRecord(value)) {
-        return undefined;
-    }
-    const parts = [];
-    for (const field of fields) {
-        const component = value[field];
-        if (typeof component !== "boolean") {
-            return undefined;
-        }
-        parts.push(component ? "true" : "false");
-    }
-    return parts;
 }
 function axisSuffix(field) {
     return field.length === 0 ? field : `${field[0]?.toUpperCase() ?? ""}${field.slice(1)}`;
@@ -379,35 +340,30 @@ function componentRuleOf(instance) {
     }
     return { ok: true, rule: { id, valueType, axis, fields } };
 }
-function projectAxis(name, value, alternatives, rules) {
-    for (const rule of rules) {
-        if (!axisShape(alternatives, rule)) {
-            continue;
-        }
-        const scad = axisLiteral(value, rule.fields);
-        if (scad === undefined) {
-            return undefined;
-        }
-        return { fields: [{ name, scad }] };
-    }
-    return undefined;
+function axisVectorBinding(name, alternatives, rules) {
+    const rule = rules.find((candidate) => axisShape(alternatives, candidate));
+    return rule ? { kind: "axisVector", variable: name, axes: [...rule.fields] } : undefined;
 }
-function axisLiteral(value, fields) {
-    if (typeof value === "number") {
-        return `[${fields.map(() => String(value)).join(", ")}]`;
-    }
-    if (!isRecord(value)) {
+function sentinelBinding(name, rule, valueKind, valueArm, names, registry) {
+    const checkbox = `${name}${rule.checkboxSuffix}`;
+    const hidden = hiddenCustomizer(`${name}Resolved`);
+    if (!isIdentifier(checkbox) || !isIdentifier(hidden) || names.has(checkbox) || names.has(hidden)) {
         return undefined;
     }
-    const parts = [];
-    for (const field of fields) {
-        const component = value[field];
-        if (typeof component !== "number") {
-            return undefined;
-        }
-        parts.push(String(component));
-    }
-    return `[${parts.join(", ")}]`;
+    return {
+        kind: "sentinelToggle",
+        checkbox,
+        variable: name,
+        hidden,
+        checkboxSelects: rule.checkboxSelects,
+        sentinelType: rule.sentinel,
+        sentinel: rule.sentinelCodec,
+        sentinelValue: rule.sentinelValue,
+        valueType: rule.valueType,
+        valueKind,
+        value: namedCodec(valueArm.fqn, registry),
+        inactiveDefault: rule.inactiveDefault,
+    };
 }
 function axisRuleOf(instance) {
     const id = literalString(instance.id) ?? instance.typeFqn;
@@ -431,8 +387,8 @@ function ruleOf(instance, registry) {
     const valueType = literalString(instance.memberValues.valueType);
     const checkboxSelects = literalString(instance.memberValues.checkboxSelects);
     const checkboxSuffix = literalString(instance.memberValues.checkboxSuffix);
-    const inactiveDefault = scadLiteral(instance.memberValues.inactiveDefault);
-    if (!sentinel || !valueType || !checkboxSuffix || inactiveDefault === undefined) {
+    const inactiveText = scadLiteral(instance.memberValues.inactiveDefault);
+    if (!sentinel || !valueType || !checkboxSuffix || inactiveText === undefined) {
         return { ok: false, message: `SentinelToggle ${id} is missing a field.` };
     }
     if (checkboxSelects !== "sentinel" && checkboxSelects !== "value") {
@@ -441,16 +397,25 @@ function ruleOf(instance, registry) {
     if (!VALUE_KINDS[valueType]) {
         return { ok: false, message: `SentinelToggle ${id} value type ${valueType} is not a flat customizer field.` };
     }
-    const sentinelLiteral = sentinelScad(sentinel, registry);
-    if (sentinelLiteral === undefined) {
+    const inactiveDefault = parseScadLiteral(inactiveText);
+    if (inactiveDefault === undefined) {
+        return { ok: false, message: `SentinelToggle ${id} inactiveDefault ${inactiveText} is not a SCAD literal.` };
+    }
+    const sentinelCodec = namedCodec(sentinel, registry);
+    const sentinelValue = sentinelLiteral(sentinel, sentinelCodec, registry);
+    if (sentinelValue === undefined) {
         return { ok: false, message: `SentinelToggle ${id} cannot serialize ${sentinel}.` };
     }
     return {
         ok: true,
-        rule: { id, sentinel, valueType, checkboxSelects, checkboxSuffix, inactiveDefault, sentinelLiteral },
+        rule: { id, sentinel, valueType, checkboxSelects, checkboxSuffix, inactiveDefault, sentinelCodec, sentinelValue },
     };
 }
-function sentinelScad(fqn, registry) {
+function namedCodec(fqn, registry) {
+    return compileCodec({ registry, typeFqn: fqn, type: { kind: "named", fqn } });
+}
+/** The constant's own value, written with the constant type. */
+function sentinelLiteral(fqn, codec, registry) {
     const block = registry.get(fqn)?.block;
     if (!block) {
         return undefined;
@@ -459,12 +424,11 @@ function sentinelScad(fqn, registry) {
     if (!property || property.kind !== "property" || property.value?.kind !== "literal") {
         return undefined;
     }
-    const written = serializeTyped(property.value.value, {
-        registry,
-        typeFqn: fqn,
-        type: { kind: "named", fqn },
-    });
-    return written.ok ? written.scad : undefined;
+    return encodedValue(codec, property.value.value);
+}
+function encodedValue(codec, value) {
+    const encoded = encodeBinding({ kind: "direct", variable: "value", codec }, value);
+    return encoded.ok ? encoded.assignments[0]?.value : undefined;
 }
 function namedPair(type) {
     if (type?.kind !== "union" || type.alternatives.length !== 2) {
@@ -472,17 +436,6 @@ function namedPair(type) {
     }
     const named = type.alternatives.filter((alternative) => alternative.kind === "named");
     return named.length === 2 ? named : undefined;
-}
-function isRecord(value) {
-    return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-function serializedAs(value, alternative, registry) {
-    const written = serializeTyped(value, {
-        registry,
-        typeFqn: alternative.fqn,
-        type: { kind: "named", fqn: alternative.fqn },
-    });
-    return written.ok ? written.scad : undefined;
 }
 function scadLiteral(value) {
     if (!value || value.kind !== "literal") {

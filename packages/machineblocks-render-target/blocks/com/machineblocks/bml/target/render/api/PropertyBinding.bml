@@ -1,0 +1,83 @@
+<!--Render Target API — PropertyBinding
+  FQN: com.machineblocks.bml.target.render.api.PropertyBinding-->
+<rapi:PropertyBinding xmlns="http://blockml.org/bml"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:type="org.blockml.bml.type"
+  xmlns:rapi="com.machineblocks.bml.target.render.api"
+  xmlns:rdoc="com.machineblocks.bml.target.render.documentation">
+
+  <baseType>
+    core:Block
+  </baseType>
+  <is>
+    Binding status of one effective property
+  </is>
+  <documentation>
+    status is bound, derived, notEmitted, or unsupported
+    (rdoc:CustomizerBindings). binding and defaults are set only for bound.
+    expression is set only for derived. reason is set for every status
+    except bound.
+  </documentation>
+  <references>
+    <see type="rdoc:CustomizerBindings" relation="SeeAlso" />
+  </references>
+  <properties>
+    <name type="type:Text">
+      <documentation>
+        Property name. (required)
+      </documentation>
+    </name>
+    <status type="type:Text">
+      <documentation>
+        bound, derived, notEmitted, or unsupported. (required)
+      </documentation>
+    </status>
+    <declaredBy type="type:Text">
+      <documentation>
+        FQN of the block that declares the effective member: the compiled
+        block, or an ancestor for an inherited property. (required)
+      </documentation>
+    </declaredBy>
+    <typeFqn type="type:Text">
+      <documentation>
+        Declared type FQN as in the BOM; empty for a union. (optional)
+      </documentation>
+    </typeFqn>
+    <value type="type:Text | type:Integer | type:Decimal | type:Boolean">
+      <documentation>
+        Default BML value in authored JSON form, when the effective value is
+        a literal. BML type gap: TS unknown (objects and arrays included), as
+        LiteralValue.value. (optional)
+      </documentation>
+    </value>
+    <expression type="type:Text">
+      <documentation>
+        The BML expression of a derived property, for display. (optional)
+      </documentation>
+    </expression>
+    <reason type="type:Text">
+      <documentation>
+        Why the property is not bound. (optional)
+      </documentation>
+    </reason>
+    <binding type="rapi:Binding">
+      <documentation>
+        Target variables and projection of a bound property. (optional)
+      </documentation>
+    </binding>
+    <feeds type="type:Text[]">
+      <documentation>
+        Leaf path only: the NativeBlock settings this property reaches,
+        directly or through derived properties. (optional)
+      </documentation>
+    </feeds>
+  </properties>
+  <aggregations>
+    <defaults type="rapi:PlanVariable[]">
+      <documentation>
+        The top-level assignments of a bound property as written in the file.
+        TS: Record keyed by variable name, value ScadValue. (optional)
+      </documentation>
+    </defaults>
+  </aggregations>
+</rapi:PropertyBinding>

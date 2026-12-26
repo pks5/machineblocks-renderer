@@ -2,7 +2,6 @@
   FQN: com.machineblocks.bml.cli.capability.Compile-->
 <mbclicap:Compile xmlns="http://blockml.org/bml"
   xmlns:core="org.blockml.bml.core"
-  xmlns:cliapi="org.blockml.bml.cli.api"
   xmlns:clicap="org.blockml.bml.cli.capability"
   xmlns:mbcliapi="com.machineblocks.bml.cli.api"
   xmlns:mbclicap="com.machineblocks.bml.cli.capability"
@@ -40,6 +39,13 @@
     6. When write is true and the merged report has no error, write every file in
        one writeOutputFiles call without cleaning. files then holds the entries of
        that write (no content) and written is true.
+    7. When the merged report has no error, add customizer: for each selected
+       document on the block path (leaf or composite), customizerBindings of
+       @machineblocks/render-target on the host registry, with the run's
+       configSet, keyed by the planned SCAD path (plannedOutputPath), which is
+       the path of that file in files. A document without a plan is left out.
+       customizerBindings runs on the same model and the same code path as the
+       writer, so the plan describes exactly the returned file.
 
     The merged report has target machineblocks-v3-scad, the absolute rootDir and
     outDir, every diagnostic of every run with exact duplicates removed (each run
@@ -63,9 +69,10 @@
         rootDir and exactly one of selector or file; optional configSet, out, write. (required)
       </documentation>
     </options>
-    <result type="cliapi:CompileReport">
+    <result type="mbcliapi:MachineBlocksCompileReport">
       <documentation>
-        One CompileReport for the whole selection. (required)
+        One CompileReport for the whole selection, with the binding plans in
+        customizer. (required)
       </documentation>
     </result>
   </properties>

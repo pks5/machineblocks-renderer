@@ -6,7 +6,8 @@
   xmlns:ucli="org.blockml.bml.cli.documentation"
   xmlns:mbcliapi="com.machineblocks.bml.cli.api"
   xmlns:mbclicap="com.machineblocks.bml.cli.capability"
-  xmlns:clidoc="com.machineblocks.bml.cli.documentation">
+  xmlns:clidoc="com.machineblocks.bml.cli.documentation"
+  xmlns:rdoc="com.machineblocks.bml.target.render.documentation">
 
   <baseType>
     core:Documentation
@@ -18,16 +19,24 @@
     <![CDATA[
     Package @machineblocks/cli exports:
 
-    • compile(options) → Promise<CompileReport> (mbclicap:Compile, mbcliapi:CompileOptions)
+    • compile(options) → Promise<MachineBlocksCompileReport> (mbclicap:Compile,
+      mbcliapi:CompileOptions, mbcliapi:MachineBlocksCompileReport)
     • validate(options) → ValidateReport (mbclicap:Validate, mbcliapi:ValidateOptions)
     • execute(argv, rootDir) → Promise<HostResult> — the bin without process I/O
-    • types CompileOptions, ValidateOptions, HostResult, and the re-exported
-      CompileReport, ValidateReport, OutputFileEntry of @blockml/cli
+    • types CompileOptions, ValidateOptions, HostResult,
+      MachineBlocksCompileReport, the re-exported CompileReport, ValidateReport,
+      OutputFileEntry of @blockml/cli, and BindingPlan of
+      @machineblocks/render-target
 
     The reports are the @blockml/cli schema (cliapi:CompileReport,
     cliapi:ValidateReport), not a format of this host. A caller reads the output of
     blockml compile --json and machineblocks compile --json the same way:
     success, diagnostics with source.file absolute, files with absolutePath.
+    MachineBlocksCompileReport only adds the optional customizer field: the
+    binding plan of each compiled block file, keyed by its path in files
+    (rdoc:CustomizerBindings). An editor passes a plan and the changed BML
+    values to encodeDefines of @machineblocks/render-target/customizer and
+    renders with the resulting defines.
     Nothing throws for usage, configuration, or model errors.
 
     Exit codes follow from the report with compileReportExitCode and
@@ -74,6 +83,8 @@
     <see type="mbclicap:Validate" relation="Defines" />
     <see type="mbcliapi:CompileOptions" relation="Defines" />
     <see type="mbcliapi:ValidateOptions" relation="Defines" />
+    <see type="mbcliapi:MachineBlocksCompileReport" relation="Defines" />
+    <see type="rdoc:CustomizerBindings" relation="SeeAlso" />
     <see type="cliapi:CompileReport" relation="SeeAlso" />
     <see type="cliapi:ValidateReport" relation="SeeAlso" />
     <see type="ucli:ExitCodesAndDiagnostics" relation="SeeAlso" />

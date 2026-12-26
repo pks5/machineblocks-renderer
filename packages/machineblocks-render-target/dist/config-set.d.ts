@@ -7,6 +7,8 @@ export interface ConfigPrelude {
     dropdown: string;
     /** Assignment of hlp_config from the selected set. */
     hidden: string;
+    /** Default configProfile, the id of the first profile. */
+    profile: string;
 }
 export declare function needsConfigSet(block: BlockDefinition, registry: Registry): boolean;
 export declare function resolveConfigSet(registry: Registry, sourceRoot: string): {

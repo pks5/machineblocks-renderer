@@ -1,0 +1,42 @@
+<!--Render Target Capability — EncodeDefines
+  FQN: com.machineblocks.bml.target.render.capability.EncodeDefines-->
+<rcap:EncodeDefines xmlns="http://blockml.org/bml"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:rapi="com.machineblocks.bml.target.render.api"
+  xmlns:rcap="com.machineblocks.bml.target.render.capability"
+  xmlns:rdoc="com.machineblocks.bml.target.render.documentation">
+
+  <baseType>
+    core:Capability
+  </baseType>
+  <is>
+    Changed BML values to SCAD defines, without a registry
+  </is>
+  <documentation>
+    encodeDefines(plan, values) of @machineblocks/render-target/customizer.
+    Pure and browser compatible: no node:* import, no @blockml package.
+    Never throws. See rdoc:CustomizerBindings for the value form and the
+    rules.
+  </documentation>
+  <references>
+    <see type="rdoc:CustomizerBindings" relation="SeeAlso" />
+  </references>
+  <properties>
+    <plan type="rapi:BindingPlan">
+      <documentation>
+        Plan from customizerBindings. (required)
+      </documentation>
+    </plan>
+    <values type="rapi:PlanVariable[]">
+      <documentation>
+        Changed properties only. TS: Record keyed by property name, value in
+        authored BML JSON form (unknown). (required)
+      </documentation>
+    </values>
+    <result type="rapi:EncodeDefinesResult">
+      <documentation>
+        defines, ignored, errors. (required)
+      </documentation>
+    </result>
+  </properties>
+</rcap:EncodeDefines>

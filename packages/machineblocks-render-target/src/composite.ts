@@ -10,7 +10,8 @@ import type {
 import type { RenderContext, RenderOutput } from "@blockml/compiler";
 import { parseExpression, resolveEffectiveMembers } from "@blockml/framework";
 import { beansIn, ScadFunctions, type BeanScope } from "./capabilities.js";
-import { loadConfigPrelude } from "./config-set.js";
+import type { ValueCodec } from "./codec.js";
+import { loadConfigPrelude, type ConfigPrelude } from "./config-set.js";
 import { compositionChildren } from "./composition.js";
 import {
   formatCustomizer,
@@ -30,12 +31,13 @@ import {
   errorOutput,
 } from "./diagnostics.js";
 import { baseTypeChain } from "./dispatch.js";
-import { lowerExpression, propertyTypesOf, type LowerScope, type PropertyType } from "./lower.js";
+import { lowerExpression, propertyTypesOf, type LowerScope, type Lowered, type PropertyType } from "./lower.js";
 import { dirnamePosix, joinPosix, relativePosix } from "./paths.js";
 import { generatedLocal, hiddenCustomizer, moduleNameForManifestation } from "./naming.js";
 import { generatedFilePath } from "./project.js";
 import { orderByDependencies, referencedNames } from "./property-order.js";
-import { isIdentifier, serializeLiteral } from "./serialize.js";
+import { parseScadLiteral, type ScadValue } from "./scad-value.js";
+import { compileCodec, encodeLiteral, isIdentifier, serializeLiteral } from "./serialize.js";
 import { withSourceMap } from "./source-map.js";
 import { BLOCK_FQN, BLOCK_PRESETS_FQN, CONFIG_SET_FQN, NATIVE_BLOCK_FQN, RENDER_TARGET_VERSION, SET_FQN } from "./version.js";
 
@@ -50,13 +52,27 @@ interface ChildSetting {
   expression: string;
 }
 
-interface ReadyProperty {
+export interface ReadyProperty {
   name: string;
   scad?: string;
   constant: boolean;
   native: boolean;
   deps: ReadonlySet<string>;
   type?: TypeExpression | undefined;
+  /** Codec of the declared type. A constant scad is this codec applied to value. */
+  codec?: ValueCodec;
+  value?: ScadValue | undefined;
+}
+
+/** Data of the customizer section of a composite file. */
+export interface CompositeSection {
+  path: "composite";
+  /** Properties of the main module in declaration order. */
+  ready: ReadyProperty[];
+  /** The ready properties the main call passes: the top-level variables. */
+  passed: ReadyProperty[];
+  projections: ReadonlyMap<string, CustomizerProjection>;
+  config: ConfigPrelude;
 }
 
 /** State shared by every module written into one file. */
@@ -84,7 +100,8 @@ interface RenderedModule {
   ready: ReadyProperty[];
 }
 
-export function renderCompositeFile(
+/** The composite file and, on success, the section data it was written from. */
+export function buildCompositeFile(
   block: BlockDefinition,
   outputRelativePath: string,
   outputBasePath: string,
@@ -92,11 +109,11 @@ export function renderCompositeFile(
   registry: Registry,
   sourceRoot: string | undefined,
   configSet: string | undefined,
-): RenderOutput {
+): { output: RenderOutput; section?: CompositeSection } {
   const source = block.source ?? { file: "", line: 1, column: 1 };
   const rules = readCustomizerRules(registry);
   if (!rules.ok) {
-    return errorOutput(CUSTOMIZER_RULE_INVALID, rules.message, source);
+    return { output: errorOutput(CUSTOMIZER_RULE_INVALID, rules.message, source) };
   }
   const projections = projectionsOf(block, rules.rules, registry);
   const moduleName = moduleNameForManifestation(block.type);
@@ -105,7 +122,7 @@ export function renderCompositeFile(
   const blockImport = relativePosix(outputDir, joinPosix(mbLibPath, "lib/block.scad"));
   const config = loadConfigPrelude(registry, configSet, outputRelativePath, outputBasePath, sourceRoot);
   if (!config.ok) {
-    return config.output;
+    return { output: config.output };
   }
   const file: FileScope = {
     registry,
@@ -119,15 +136,15 @@ export function renderCompositeFile(
   const beans = beansIn(block);
   const main = renderModule(block, file, beans);
   if (isOutput(main)) {
-    return main;
+    return { output: main };
   }
   const subModules = renderSubModules(block, file, beans);
   if (isOutput(subModules)) {
-    return subModules;
+    return { output: subModules };
   }
   const functions = file.functions.render();
   if (!functions.ok) {
-    return errorOutput(functions.code, functions.message, functions.source ?? source);
+    return { output: errorOutput(functions.code, functions.message, functions.source ?? source) };
   }
   const passed = main.ready.filter((property) => property.scad !== undefined && property.constant);
   const imports = [`use <${blockImport}>;`, config.prelude.useLine, ...file.imports].filter((line) => line.length > 0);
@@ -157,7 +174,10 @@ ${subModules.map((text) => `${text}\n\n`).join("")}/* Optional Helper Modules */
 /* Optional Global Functions */
 ${functions.text.length > 0 ? `${functions.text}\n` : ""}`;
 
-  return { files: withSourceMap(block, { path: outputRelativePath, content }) };
+  return {
+    output: { files: withSourceMap(block, { path: outputRelativePath, content }) },
+    section: { path: "composite", ready: main.ready, passed, projections, config: config.prelude },
+  };
 }
 
 /** One typed module per renderable Sub-Block, depth first in declaration order. */
@@ -508,15 +528,34 @@ function lowerExpressionLiteral(
   value: unknown,
   parameterType: PropertyType,
   registry: Registry,
-): { ok: true; scad: string; constant: boolean } | { ok: false; code: string; message: string } {
-  const outcome = serializeLiteral(
+):
+  | { ok: true; scad: string; constant: boolean; codec: ValueCodec; value: ScadValue }
+  | { ok: false; code: string; message: string } {
+  const outcome = encodeLiteral(
     { kind: "literal", value, typeFqn: parameterType.typeFqn ?? "" },
     { registry, typeFqn: parameterType.typeFqn, type: parameterType.type },
   );
-  if (!outcome) {
+  if (!outcome.ok) {
     return { ok: false, code: LEAF_VALUE_UNSUPPORTED, message: "Parameter cannot be serialized." };
   }
-  return { ok: true, scad: outcome, constant: true };
+  return { ok: true, scad: outcome.scad, constant: true, codec: outcome.codec, value: outcome.value };
+}
+
+function withCodec(
+  lowered: Lowered | { ok: false; code: string; message: string },
+  propertyType: PropertyType,
+  registry: Registry,
+):
+  | { ok: true; scad: string; constant: boolean; codec: ValueCodec; value: ScadValue | undefined }
+  | { ok: false; code: string; message: string } {
+  if (!lowered.ok) {
+    return lowered;
+  }
+  return {
+    ...lowered,
+    codec: compileCodec({ registry, ...propertyType }),
+    value: lowered.constant ? parseScadLiteral(lowered.scad) : undefined,
+  };
 }
 
 function cutoutToken(
@@ -574,7 +613,7 @@ function readyProperties(
     const propertyType = { typeFqn: property.typeFqn || undefined, type: property.type };
     const lowered =
       property.value.kind === "expression"
-        ? lowerExpression(property.value.raw, { ...base, ...propertyType })
+        ? withCodec(lowerExpression(property.value.raw, { ...base, ...propertyType }), propertyType, scope.file.registry)
         : lowerExpressionLiteral(property.value.value, propertyType, scope.file.registry);
     if (!lowered.ok) {
       return errorOutput(
@@ -584,7 +623,16 @@ function readyProperties(
       );
     }
     const deps = !lowered.constant && property.value.kind === "expression" ? referencedNames(property.value.raw) : new Set<string>();
-    ready.push({ name: property.name, scad: lowered.scad, constant: lowered.constant, native, deps, type: property.type });
+    ready.push({
+      name: property.name,
+      scad: lowered.scad,
+      constant: lowered.constant,
+      native,
+      deps,
+      type: property.type,
+      codec: lowered.codec,
+      value: lowered.value,
+    });
   }
   return ready;
 }

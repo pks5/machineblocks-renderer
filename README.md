@@ -136,6 +136,19 @@ const check = validate({ rootDir, file: "blocks/com/example/bml/bricks/MyBrick.b
 
 `compile` takes exactly one of `selector` and `file`, plus optional `configSet`, `out`, and `write` (default `false`: nothing is written and `files` carry `content`). Neither function throws for usage, configuration, or model errors; those become diagnostics. Codes and exit codes: `com.machineblocks.bml.cli.documentation.ProgrammaticApi`.
 
+`compile` returns a `MachineBlocksCompileReport`, which is a `CompileReport` plus `customizer` on success. `customizer` holds the binding plan of each compiled block file, keyed by its path in `files`, and `--json` prints it too. The plan tells an editor which top-level SCAD variable each BML property sets. `encodeDefines(plan, values)` from the browser-safe export `@machineblocks/render-target/customizer` turns changed BML values into OpenSCAD `-D` defines:
+
+```ts
+import { encodeDefines } from "@machineblocks/render-target/customizer";
+
+const plan = report.customizer?.["com/example/bml/bricks/MyBrick.scad"];
+if (plan) {
+  const { defines, ignored, errors } = encodeDefines(plan, { size: { x: 4, y: 2, z: 3 } }); // defines: { size: [4, 2, 3] }
+}
+```
+
+Model: `com.machineblocks.bml.target.render.documentation.CustomizerBindings`.
+
 Search, inspect, graph, and `new` stay on `blockml`. A new block can use a MachineBlocks base type:
 
 ```bash

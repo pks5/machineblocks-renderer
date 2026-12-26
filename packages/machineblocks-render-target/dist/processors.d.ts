@@ -1,5 +1,8 @@
+import type { BlockDefinition } from "@blockml/bom";
 import type { RenderContext, RenderOutput } from "@blockml/compiler";
 import type { BlockProcessor, CompileBlock, RenderEngine } from "@blockml/block-render-engine";
+import { type CompositeSection } from "./composite.js";
+import { type LeafSection } from "./leaf.js";
 /** Values resolved for the current render call. */
 export interface RenderState {
     mbLibPath?: string;
@@ -39,4 +42,11 @@ export declare class ScadBlockProcessor implements BlockProcessor {
     process(block: CompileBlock, engine: RenderEngine, context: RenderContext): RenderOutput;
     compile(block: CompileBlock, context: RenderContext): RenderOutput;
 }
+/** The main file of a block on the block path, leaf or composite, with its customizer section data. */
+export declare function buildBlockFile(block: BlockDefinition, outputRelativePath: string, outputBasePath: string, mbLibPath: string, registry: RenderContext["session"]["typeRegistry"], sourceRoot: string | undefined, configSet: string | undefined): {
+    output: RenderOutput;
+    section?: LeafSection | CompositeSection;
+};
+/** Leaf path: no directives, no Sub-Blocks, and one NativeBlock child. */
+export declare function isLeafBlock(block: BlockDefinition): boolean;
 //# sourceMappingURL=processors.d.ts.map

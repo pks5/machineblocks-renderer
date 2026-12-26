@@ -3,7 +3,7 @@ import type { RenderContext, RenderOutput } from "@blockml/compiler";
 import type { BlockProcessor, CompileBlock, RenderEngine } from "@blockml/block-render-engine";
 import { compositionChildren, hasDirectives } from "./composition.js";
 import { renderConfigSetFile } from "./config-set.js";
-import { renderCompositeFile } from "./composite.js";
+import { buildCompositeFile, type CompositeSection } from "./composite.js";
 import {
   DIRECTIVE_DEFERRED,
   EMPTY_BLOCK,
@@ -13,7 +13,7 @@ import {
   PRESET_TARGET_OPEN,
   errorOutput,
 } from "./diagnostics.js";
-import { renderLeafFile } from "./leaf.js";
+import { buildLeafFile, type LeafSection } from "./leaf.js";
 import { pathForManifestation } from "./naming.js";
 import { plannedOutputPath, presetTarget } from "./preset-target.js";
 import { renderPresetFile } from "./presets.js";
@@ -125,28 +125,7 @@ export class ScadBlockProcessor implements BlockProcessor {
     if (!mbLibPath) {
       return errorOutput(MB_LIB_PATH_MISSING, MB_LIB_PATH_MESSAGE, blockSource(block));
     }
-    const parts = compositionChildren(block, "parts");
-    if (parts.length === 0) {
-      return errorOutput(EMPTY_BLOCK, "A block with no children has nothing to render.", blockSource(block));
-    }
-    const only = parts.length === 1 ? parts[0] : undefined;
-    if (
-      !hasDirectives(block) &&
-      block.subBlocks.length === 0 &&
-      only?.kind === "blockInstance" &&
-      only.instance.typeFqn === NATIVE_BLOCK_FQN
-    ) {
-      return renderLeafFile(
-        block,
-        context.outputRelativePath,
-        context.session.outputBasePath,
-        mbLibPath,
-        context.session.typeRegistry,
-        this.options.current.sourceRoot,
-        this.options.current.configSet,
-      );
-    }
-    return renderCompositeFile(
+    return buildBlockFile(
       block,
       context.outputRelativePath,
       context.session.outputBasePath,
@@ -154,8 +133,37 @@ export class ScadBlockProcessor implements BlockProcessor {
       context.session.typeRegistry,
       this.options.current.sourceRoot,
       this.options.current.configSet,
-    );
+    ).output;
   }
+}
+
+/** The main file of a block on the block path, leaf or composite, with its customizer section data. */
+export function buildBlockFile(
+  block: BlockDefinition,
+  outputRelativePath: string,
+  outputBasePath: string,
+  mbLibPath: string,
+  registry: RenderContext["session"]["typeRegistry"],
+  sourceRoot: string | undefined,
+  configSet: string | undefined,
+): { output: RenderOutput; section?: LeafSection | CompositeSection } {
+  if (compositionChildren(block, "parts").length === 0) {
+    return { output: errorOutput(EMPTY_BLOCK, "A block with no children has nothing to render.", blockSource(block)) };
+  }
+  const build = isLeafBlock(block) ? buildLeafFile : buildCompositeFile;
+  return build(block, outputRelativePath, outputBasePath, mbLibPath, registry, sourceRoot, configSet);
+}
+
+/** Leaf path: no directives, no Sub-Blocks, and one NativeBlock child. */
+export function isLeafBlock(block: BlockDefinition): boolean {
+  const parts = compositionChildren(block, "parts");
+  const only = parts.length === 1 ? parts[0] : undefined;
+  return (
+    !hasDirectives(block) &&
+    block.subBlocks.length === 0 &&
+    only?.kind === "blockInstance" &&
+    only.instance.typeFqn === NATIVE_BLOCK_FQN
+  );
 }
 
 function isDefinition(block: CompileBlock): block is BlockDefinition {

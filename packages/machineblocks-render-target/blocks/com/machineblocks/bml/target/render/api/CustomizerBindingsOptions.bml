@@ -1,0 +1,34 @@
+<!--Render Target API — CustomizerBindingsOptions
+  FQN: com.machineblocks.bml.target.render.api.CustomizerBindingsOptions-->
+<rapi:CustomizerBindingsOptions xmlns="http://blockml.org/bml"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:type="org.blockml.bml.type"
+  xmlns:rapi="com.machineblocks.bml.target.render.api">
+
+  <baseType>
+    core:Block
+  </baseType>
+  <is>
+    Options of customizerBindings
+  </is>
+  <documentation>
+    The ConfigSet is chosen as for a compile: configSet when given, otherwise
+    the first concrete ConfigSet under the source root of sourceFilePath (by
+    default the file of the block in the registry), otherwise the first one
+    in @machineblocks/core. It only sets the informative configProfile
+    variable. When no ConfigSet resolves, customizerBindings fails with the
+    code a compile reports (MB_CONFIG_SET_UNKNOWN or MB_CONFIG_SET_MISSING).
+  </documentation>
+  <properties>
+    <configSet type="type:Text">
+      <documentation>
+        ConfigSet FQN, the configSet target option. (optional)
+      </documentation>
+    </configSet>
+    <sourceFilePath type="type:Text">
+      <documentation>
+        Absolute path of the block's BML file, used to find the source root. (optional)
+      </documentation>
+    </sourceFilePath>
+  </properties>
+</rapi:CustomizerBindingsOptions>

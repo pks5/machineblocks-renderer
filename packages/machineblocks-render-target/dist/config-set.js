@@ -94,6 +94,7 @@ export function loadConfigPrelude(registry, configSetFqn, outputRelativePath, ou
 // Config profile
 configProfile = "${first.id}"; // [${options}]`,
             hidden: `${hiddenCustomizer("config")} = ${functionName}(configProfile);`,
+            profile: first.id,
         },
     };
 }

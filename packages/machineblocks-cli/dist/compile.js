@@ -2,7 +2,7 @@ import { existsSync, realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { appendReportDiagnostics, bootstrapProjectTypeRegistry, compileProject, loadConfig, registerTargetFactory, resetBootstrapTargets, writeOutputFiles, } from "@blockml/cli";
 import { packageTargetOverrides, rootFqnByFilePath, scanTypes } from "@blockml/framework";
-import createRenderTarget, { CONFIG_SET_UNEXPECTED, DEFAULT_OUTPUT_DIR, SELECTOR_EMPTY, TARGET_COLLISION, TARGET_NAME, isConfigSet, isRenderBlock, plannedOutputPath, } from "@machineblocks/render-target";
+import createRenderTarget, { CONFIG_SET_UNEXPECTED, DEFAULT_OUTPUT_DIR, SELECTOR_EMPTY, TARGET_COLLISION, TARGET_NAME, customizerBindings, isConfigSet, isRenderBlock, plannedOutputPath, } from "@machineblocks/render-target";
 import { CLI_FILE_NOT_FOUND, CLI_INTERNAL_ERROR, CLI_USAGE, cliError, errorMessage, packageJsonOf, stoppedCompile, targetError, uniqueDiagnostics, } from "./report.js";
 /**
  * Compile the selected blocks with target machineblocks-v3-scad and return one
@@ -74,21 +74,45 @@ async function compileSelection(options, rootDir) {
         diagnostics: uniqueDiagnostics(runs.flatMap((run) => run.report.diagnostics)),
         files: runs.flatMap((run) => run.report.files),
     }, returnedCollisions(runs));
+    const customizer = merged.success
+        ? customizerPlans(selection.documents, bootstrap.registry, options.configSet ?? configuredConfigSet(overrides))
+        : undefined;
     if (options.write !== true) {
-        return merged;
+        return withCustomizer(merged, customizer);
     }
     if (!merged.success) {
         return { ...merged, files: merged.files.map(withoutContent) };
     }
     try {
         const written = writeOutputFiles(renderOutputOf(merged.files), outDir, rootDir, { cleanOutDir: false });
-        return { ...merged, written: true, files: written.files };
+        return withCustomizer({ ...merged, written: true, files: written.files }, customizer);
     }
     catch (error) {
         return appendReportDiagnostics({ ...merged, files: merged.files.map(withoutContent) }, [
             cliError(CLI_INTERNAL_ERROR, `Writing the output failed: ${errorMessage(error)}`, outputBasePath),
         ]);
     }
+}
+/** Plans of the block-path documents. The target run has no channel for them, so they are built again. */
+function customizerPlans(documents, registry, configSet) {
+    const plans = {};
+    for (const document of documents) {
+        const output = plannedOutputPath(document.block, registry);
+        if (!output.ok) {
+            continue;
+        }
+        const result = customizerBindings(document.block, registry, {
+            sourceFilePath: document.filePath,
+            ...(configSet !== undefined ? { configSet } : {}),
+        });
+        if (result.ok) {
+            plans[output.path] = result.plan;
+        }
+    }
+    return Object.keys(plans).length > 0 ? plans : undefined;
+}
+function withCustomizer(report, customizer) {
+    return customizer ? { ...report, customizer } : report;
 }
 function selectTypes(selector, rootDir, registry) {
     const scan = scanTypes([selector], registry);
@@ -208,6 +232,10 @@ function renderOutputOf(files) {
 }
 function withoutContent({ content: _content, ...entry }) {
     return entry;
+}
+function configuredConfigSet(overrides) {
+    const value = overrides.configSet;
+    return typeof value === "string" && value.trim().length > 0 ? value.trim() : undefined;
 }
 function configuredOutputDir(overrides) {
     const value = overrides.outputDir;

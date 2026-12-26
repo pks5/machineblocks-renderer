@@ -1,5 +1,8 @@
 import type { BlockDefinition, TypeExpression } from "@blockml/bom";
 import { type TypeRegistry } from "@blockml/framework";
+import { type Binding } from "./binding.js";
+import type { ValueCodec } from "./codec.js";
+import { type ScadValue } from "./scad-value.js";
 export declare const CUSTOMIZER_RULES_FQN = "com.machineblocks.bml.target.render.CustomizerRules";
 export declare const SENTINEL_TOGGLE_FQN = "com.machineblocks.bml.target.render.SentinelToggle";
 export declare const AXIS_VECTOR_FQN = "com.machineblocks.bml.target.render.AxisVector";
@@ -7,6 +10,7 @@ export declare const AXIS_COMPONENTS_FQN = "com.machineblocks.bml.target.render.
 export declare const TYPE_SPLIT_FQN = "com.machineblocks.bml.target.render.TypeSplit";
 export interface CustomizerField {
     name: string;
+    value: ScadValue;
     scad: string;
     /** Comment above the assignment. The customizer shows it as the parameter description. */
     description?: string;
@@ -14,6 +18,9 @@ export interface CustomizerField {
     hint?: string;
 }
 export interface CustomizerProjection {
+    binding: Exclude<Binding, {
+        kind: "direct";
+    }>;
     fields: CustomizerField[];
     /** Set when the property value is a hidden recombination. An axis vector keeps the property name. */
     hiddenName?: string;
@@ -46,8 +53,9 @@ interface SentinelRule {
     valueType: string;
     checkboxSelects: "sentinel" | "value";
     checkboxSuffix: string;
-    inactiveDefault: string;
-    sentinelLiteral: string;
+    inactiveDefault: ScadValue;
+    sentinelCodec: ValueCodec;
+    sentinelValue: ScadValue;
 }
 type Registry = TypeRegistry;
 export declare function readCustomizerRules(registry: Registry): {
@@ -57,6 +65,10 @@ export declare function readCustomizerRules(registry: Registry): {
     ok: false;
     message: string;
 };
+/**
+ * Projection of one property, chosen by its type and checked against its default
+ * value. The writer prints the fields; a binding plan carries the binding.
+ */
 export declare function projectCustomizer(input: {
     name: string;
     type: TypeExpression | undefined;

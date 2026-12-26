@@ -1,0 +1,48 @@
+<!--Render Target Capability — CustomizerBindings
+  FQN: com.machineblocks.bml.target.render.capability.CustomizerBindings-->
+<rcap:CustomizerBindings xmlns="http://blockml.org/bml"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:def="org.blockml.bml.definition"
+  xmlns:rapi="com.machineblocks.bml.target.render.api"
+  xmlns:rcap="com.machineblocks.bml.target.render.capability"
+  xmlns:rdoc="com.machineblocks.bml.target.render.documentation">
+
+  <baseType>
+    core:Capability
+  </baseType>
+  <is>
+    Binding plan of a block on the block path
+  </is>
+  <documentation>
+    customizerBindings(block, registry, options) of @machineblocks/render-target.
+    Node side: reads the type registry and CustomizerRules. Never throws.
+
+    Returns { ok: true, plan } for a block the writer compiles on the leaf or
+    composite path. Returns { ok: false, code, message } when the block is
+    not on the block path (a Set, a ConfigSet, a BlockPresets catalog, or no
+    Block at all; code MB_BINDINGS_UNSUPPORTED), or when the writer itself
+    would fail on the block (the writer's diagnostic code and message, such
+    as BML_LEAF_VALUE_UNSUPPORTED, MB_CUSTOMIZER_RULE_INVALID, or
+    MB_CONFIG_SET_MISSING).
+  </documentation>
+  <references>
+    <see type="rdoc:CustomizerBindings" relation="SeeAlso" />
+  </references>
+  <properties>
+    <block type="def:BlockDefinition">
+      <documentation>
+        The block definition, the BOM BlockDefinition of the block. (required)
+      </documentation>
+    </block>
+    <options type="rapi:CustomizerBindingsOptions">
+      <documentation>
+        configSet and sourceFilePath. (optional)
+      </documentation>
+    </options>
+    <result type="rapi:BindingPlan">
+      <documentation>
+        The plan, inside { ok: true, plan }. (required)
+      </documentation>
+    </result>
+  </properties>
+</rcap:CustomizerBindings>

@@ -1,0 +1,233 @@
+<!--Render Target API — ValueCodec
+  FQN: com.machineblocks.bml.target.render.api.ValueCodec-->
+<rapi:ValueCodec xmlns="http://blockml.org/bml"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:type="org.blockml.bml.type"
+  xmlns:rapi="com.machineblocks.bml.target.render.api"
+  xmlns:rdoc="com.machineblocks.bml.target.render.documentation">
+
+  <baseType>
+    core:Block
+  </baseType>
+  <is>
+    A BML type compiled into registry-free serialization data
+  </is>
+  <documentation>
+    The serializer of this target (rdoc:SerializationRules) in data form.
+    A property type is compiled once with the type registry; encodeValue then
+    turns a BML value into a ScadValue without the registry, and formatScad
+    prints it. The writer uses the same two steps for every value it prints,
+    so a codec in a binding plan writes exactly what the file holds.
+
+    kind selects the Sub-Block: union, list, scalar, or recursive.
+    A union tries its alternatives in order; the first that writes wins.
+    A list needs an array and writes every item with element. A scalar is
+    one named type with the facts the serializer reads from the registry.
+    recursive marks a struct type that contains itself; it writes nothing,
+    and a bound property whose codec contains it is unsupported.
+  </documentation>
+  <references>
+    <see type="rdoc:SerializationRules" relation="SeeAlso" />
+    <see type="rdoc:CustomizerBindings" relation="SeeAlso" />
+  </references>
+  <abstract>
+    true
+  </abstract>
+  <properties>
+    <kind type="type:Text">
+      <documentation>
+        union, list, scalar, or recursive. (required)
+      </documentation>
+    </kind>
+  </properties>
+  <subBlocks>
+    <Union>
+      <baseType>
+        rapi:ValueCodec
+      </baseType>
+      <is>
+        First alternative that writes the value
+      </is>
+      <aggregations>
+        <alternatives type="rapi:ValueCodec[]">
+          <documentation>
+            Alternatives in declaration order. (required)
+          </documentation>
+        </alternatives>
+      </aggregations>
+    </Union>
+    <List>
+      <baseType>
+        rapi:ValueCodec
+      </baseType>
+      <is>
+        Array of one element codec
+      </is>
+      <properties>
+        <element type="rapi:ValueCodec">
+          <documentation>
+            Codec of every item. (required)
+          </documentation>
+        </element>
+      </properties>
+    </List>
+    <Scalar>
+      <baseType>
+        rapi:ValueCodec
+      </baseType>
+      <is>
+        One named type, or no type
+      </is>
+      <documentation>
+        Without type the value is written as it is: number and boolean
+        unchanged, text as a string, an array item by item, an object with
+        numeric x, y, z as a vector. The flags follow the serializer order:
+        pinned and boolean for true and false; then for text auto, enum,
+        color, number; then for an object shape, color hex, declared fields,
+        and the x, y, z fallback.
+      </documentation>
+      <properties>
+        <type type="type:Text">
+          <documentation>
+            Type FQN, for messages. (optional)
+          </documentation>
+        </type>
+        <pinned type="type:Boolean">
+          <documentation>
+            Boolean.True or Boolean.False: only this boolean is accepted. (optional)
+          </documentation>
+        </pinned>
+        <boolean type="type:Boolean">
+          <documentation>
+            org.blockml.bml.type.Boolean: true, false, "true", "false". (optional)
+          </documentation>
+        </boolean>
+        <auto type="type:Boolean">
+          <documentation>
+            com.machineblocks.bml.type.Auto: Auto or auto writes "auto". (optional)
+          </documentation>
+        </auto>
+        <color type="type:Boolean">
+          <documentation>
+            A Color: text, or an object with hex, writes the string. (optional)
+          </documentation>
+        </color>
+        <number type="type:Boolean">
+          <documentation>
+            A number type: numeric text writes the number. (optional)
+          </documentation>
+        </number>
+        <shape type="rapi:ValueCodec.Shape">
+          <documentation>
+            Fixed struct shape of the type. (optional)
+          </documentation>
+        </shape>
+      </properties>
+      <aggregations>
+        <enum type="rapi:ValueCodec.EnumOption[]">
+          <documentation>
+            Enum members: a member id writes its token. (optional)
+          </documentation>
+        </enum>
+        <fields type="rapi:ValueCodec.Field[]">
+          <documentation>
+            Declared struct fields in declaration order. An object is written
+            up to the last field it holds, at least the first one. (optional)
+          </documentation>
+        </fields>
+      </aggregations>
+    </Scalar>
+    <Recursive>
+      <baseType>
+        rapi:ValueCodec
+      </baseType>
+      <is>
+        A struct type that contains itself
+      </is>
+      <properties>
+        <type type="type:Text">
+          <documentation>
+            Type FQN. (required)
+          </documentation>
+        </type>
+      </properties>
+    </Recursive>
+    <Shape>
+      <baseType>
+        core:Block
+      </baseType>
+      <is>
+        Struct shape with its own vector form
+      </is>
+      <documentation>
+        kind is vector (AxisXY, SizeXYZ, OffsetXYZ, RotationXYZ: fields in
+        order), axisXYZ (AxisXYZ, shortened when components repeat),
+        faceMapXY, faceMapXYZ, wallGap, or selectiveGrid.
+      </documentation>
+      <properties>
+        <kind type="type:Text">
+          <documentation>
+            vector, axisXYZ, faceMapXY, faceMapXYZ, wallGap, or selectiveGrid. (required)
+          </documentation>
+        </kind>
+        <vectorFields type="type:Text[]">
+          <documentation>
+            Field order of vector. (optional)
+          </documentation>
+        </vectorFields>
+        <face type="rapi:ValueCodec">
+          <documentation>
+            Codec of the wallGap face. (optional)
+          </documentation>
+        </face>
+      </properties>
+      <aggregations>
+        <fields type="rapi:ValueCodec.Field[]">
+          <documentation>
+            start, end, value of selectiveGrid. (optional)
+          </documentation>
+        </fields>
+      </aggregations>
+    </Shape>
+    <Field>
+      <baseType>
+        core:Block
+      </baseType>
+      <is>
+        One struct field and its codec
+      </is>
+      <properties>
+        <name type="type:Text">
+          <documentation>
+            Field name. (required)
+          </documentation>
+        </name>
+        <codec type="rapi:ValueCodec">
+          <documentation>
+            Codec of the field type. (required)
+          </documentation>
+        </codec>
+      </properties>
+    </Field>
+    <EnumOption>
+      <baseType>
+        core:Block
+      </baseType>
+      <is>
+        Enum member id and its SCAD token
+      </is>
+      <properties>
+        <id type="type:Text">
+          <documentation>
+            Member id, the BML value, such as Standard. (required)
+          </documentation>
+        </id>
+        <token type="type:Text">
+          <documentation>
+            SCAD token, the member value, such as standard. (required)
+          </documentation>
+        </token>
+      </properties>
+    </EnumOption>
+  </subBlocks>
+</rapi:ValueCodec>

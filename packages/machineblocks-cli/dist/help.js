@@ -125,7 +125,8 @@ One failure writes nothing. Collisions, illegal paths, and target errors exit 1:
 
 --json prints one CompileReport (the blockml compile --json schema) and nothing else,
 also on exit 1 and 2. Diagnostics carry an absolute source.file and an origin;
-files carry absolutePath.
+files carry absolutePath. On success, customizer holds the binding plan of each
+compiled block file, keyed by its path in files.
 
 Related: validate. Search, inspect, graph, and new stay on blockml.`;
 /** Printed help. SSOT: com.machineblocks.bml.cli.documentation.InitCommand */

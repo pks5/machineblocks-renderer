@@ -28,10 +28,14 @@ export {
   CONFIG_SET_MISSING,
   CONFIG_SET_UNEXPECTED,
   CONFIG_SET_UNKNOWN,
+  BINDINGS_UNSUPPORTED,
   SELECTOR_EMPTY,
   TARGET_COLLISION,
 } from "./diagnostics.js";
 export { serializeLiteral } from "./serialize.js";
+export { customizerBindings } from "./bindings.js";
+export type { CustomizerBindingsOptions, CustomizerBindingsResult } from "./bindings.js";
+export * from "./customizer.js";
 export { RENDER_TARGET_VERSION, TARGET_NAME } from "./version.js";
 
 /** blockml.target entry: BlockML target discovery calls this with no arguments. */

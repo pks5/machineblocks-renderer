@@ -1,0 +1,153 @@
+<!--Render Target Documentation — CustomizerBindings
+  FQN: com.machineblocks.bml.target.render.documentation.CustomizerBindings-->
+<rdoc:CustomizerBindings xmlns="http://blockml.org/bml"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:render="com.machineblocks.bml.target.render"
+  xmlns:rapi="com.machineblocks.bml.target.render.api"
+  xmlns:rcap="com.machineblocks.bml.target.render.capability"
+  xmlns:rdoc="com.machineblocks.bml.target.render.documentation">
+
+  <baseType>
+    core:Documentation
+  </baseType>
+  <is>
+    Binding plan and defines for BML property values
+  </is>
+  <documentation>
+    <![CDATA[
+    An editor customizer works with BML values only: a property name and the
+    value as it stands in BML, the same JSON form as LiteralValue.value in the
+    BOM. The translation of those values into renderer values belongs to the
+    renderer. For the SCAD renderer the result is a set of defines: top-level
+    variables of the generated main file that OpenSCAD overrides with
+    -D name=value. Nothing is written back to BML and no preset is created.
+
+    Two steps, split by where they run:
+
+    1. customizerBindings(block, registry, options) — Node side, needs the
+       type registry (rcap:CustomizerBindings). It returns a binding plan
+       (rapi:BindingPlan) as plain JSON data.
+    2. encodeDefines(plan, values) — pure, browser compatible, no registry
+       (rcap:EncodeDefines). It turns the changed BML values into defines.
+
+    One code path. The plan is built from the same data the writer uses for
+    the customizer section of the main file: the slots of the leaf or
+    composite path, the projections of CustomizerRules, and the value codecs.
+    customizerBindings runs the writer's own build of the main file and reads
+    the section data that build returns; it fails exactly where the writer
+    fails. Projections exist only when CustomizerRules is in the registry, as
+    for the writer; without it every bound property is Direct.
+    The serializer itself is a codec: a type is compiled with the registry
+    into a rapi:ValueCodec, and every value the writer prints, the
+    customizer section included, is that codec applied to the value, then
+    printed as a SCAD literal. The plan carries those codecs, so
+    encodeDefines produces exactly what the writer would print for the same
+    value. For the default values of every bound property, the defines equal
+    the top-level assignments of the customizer section.
+
+    Paths. A plan exists for a block that compiles on the block path, leaf or
+    composite (LeafOptimization, CompositeRendering). A Set, a ConfigSet, and
+    a BlockPresets catalog have no plan in V1 (see TODOS
+    setBindingPlan and presetBindingPlan).
+
+    The plan has one entry per effective property of the block, inherited
+    ones included, in effective member order. Status:
+
+    - bound — the property acts through top-level variables of the main
+      file. The entry holds a rapi:Binding: the target variables and the
+      projection. For a projected property the targets are the visible
+      fields, never the hlp_ variables; the hidden variables recombine the
+      fields inside the file.
+    - derived — the value is a non-constant expression. The module computes
+      it, so -D cannot change it. The entry carries the BML expression for
+      display.
+    - notEmitted — the property has no variable in the main file. It is
+      inherited and not declared by the block, or it is declared without a
+      value, or, on the leaf path, no NativeBlock setting reads it.
+    - unsupported — the type or the value cannot be translated. The entry
+      carries the reason.
+
+    Leaf path. The customizer variables are the settings of the one
+    NativeBlock child. A block property acts through a binding such as
+    size="${ size }". A renamed binding such as reliefCut="${ baseReliefCut }"
+    keeps the property name as the variable (baseReliefCut); the entry lists
+    the native settings it feeds (reliefCut). A property that feeds no
+    native setting, directly or through a derived property, is notEmitted:
+    the file still declares the variable, and the plan lists it under
+    variables with that property name. Literals in the child, such as
+    baseCutoutType="Standard", are variables but not properties; they appear
+    under variables with the native parameter name.
+
+    Composite path. Only properties with a constant value are variables. A
+    property with a non-constant expression is derived; the main call does
+    not pass it.
+
+    Plan variables (rapi:BindingPlan.variables) are the top-level variables
+    no bound property owns: the config profile, NativeBlock literals, and
+    leaf properties no native setting reads. They are informative only.
+    encodeDefines never writes them.
+
+    BML value form. values holds the authored JSON form, as the parser puts
+    it into LiteralValue.value:
+
+    - a union constant is its constant value: Auto is the text "Auto"
+      (com.machineblocks.bml.type.Auto has value Auto), Boolean.False is the
+      boolean false;
+    - an enum value is the member id, such as "Standard" for
+      BaseCutout.Standard; the codec maps it to the SCAD token "standard";
+    - a Color is the text "#EAC645";
+    - a struct is an object, such as {x:2,y:4,z:3} for SizeXYZ, written as a
+      vector in declaration order;
+    - numbers and booleans are JSON numbers and booleans.
+
+    Projections in a plan, the same rules as Customizer:
+
+    - Direct — one variable with the property name; the codec writes the
+      whole value (enum token table, struct field order, unions).
+    - TypeSplit — {name}0 … {name}N, one per struct field in declaration
+      order; each field has its own codec.
+    - AxisVector — one variable with the property name; a number is
+      repeated per axis, {x, y[, z]} is written in axis order.
+    - AxisComponents — {name}X, {name}Y[, {name}Z]; Boolean, or an enum with
+      its id-to-token table. An enum field accepts the id or the token, as
+      the writer does.
+    - SentinelToggle — the checkbox {name}{suffix} and the value field
+      {name}. The binding carries the sentinel value, the codec of the
+      sentinel arm and of the value arm, checkboxSelects, and
+      inactiveDefault, the value field while the property holds the
+      sentinel.
+
+    encodeDefines(plan, values) returns { defines, ignored, errors }.
+    values holds only the properties the user changed. A bound property adds
+    the variables of its binding to defines. A property with status
+    derived, notEmitted, or unsupported, and a name the plan does not know,
+    goes to ignored with the reason. A value that does not fit the type,
+    such as an unknown enum member, goes to errors with a readable message
+    and adds nothing to defines. defines maps a variable name to a ScadValue:
+    number, boolean, string, null, or a list of ScadValue. That type is
+    structurally the same as RenderRequest.defines of
+    @machineblocks/scad-renderer; this package does not depend on it.
+
+    OpenSCAD -D appends an assignment; the last assignment of a top-level
+    variable wins for the whole file. A hidden variable such as
+    hlp_bevel = [bevel0, bevel1, bevel2, bevel3] therefore sees the overridden
+    fields. No hidden variable is ever a define.
+
+    Entries. The package export @machineblocks/render-target/customizer holds
+    encodeDefines, the plan types, and the codec functions. It imports no
+    node:* module and no @blockml package, so a webview can bundle it. The
+    main export @machineblocks/render-target adds customizerBindings and
+    re-exports the same types.
+    ]]>
+  </documentation>
+  <references>
+    <see type="rdoc:Customizer" relation="SeeAlso" />
+    <see type="rdoc:LeafOptimization" relation="SeeAlso" />
+    <see type="rdoc:CompositeRendering" relation="SeeAlso" />
+    <see type="render:CustomizerRules" relation="SeeAlso" />
+    <see type="rcap:CustomizerBindings" relation="Defines" />
+    <see type="rcap:EncodeDefines" relation="Defines" />
+    <see type="rapi:BindingPlan" relation="Defines" />
+    <see type="render:TODOS" relation="SeeAlso" />
+  </references>
+</rdoc:CustomizerBindings>

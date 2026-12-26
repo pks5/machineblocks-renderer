@@ -1,0 +1,55 @@
+<!--Render Target API — BindingPlan
+  FQN: com.machineblocks.bml.target.render.api.BindingPlan-->
+<rapi:BindingPlan xmlns="http://blockml.org/bml"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:type="org.blockml.bml.type"
+  xmlns:rapi="com.machineblocks.bml.target.render.api"
+  xmlns:rdoc="com.machineblocks.bml.target.render.documentation">
+
+  <baseType>
+    core:Block
+  </baseType>
+  <is>
+    How each property of a block reaches the top-level variables of its main file
+  </is>
+  <documentation>
+    Plain JSON data returned by customizerBindings. encodeDefines reads it
+    without a type registry. Built from the same slots, projections, and
+    codecs the writer uses for the customizer section (rdoc:CustomizerBindings).
+  </documentation>
+  <references>
+    <see type="rdoc:CustomizerBindings" relation="SeeAlso" />
+  </references>
+  <properties>
+    <version type="type:Integer">
+      <documentation>
+        Plan format version. 1 for this format. (required)
+      </documentation>
+      <value>1</value>
+    </version>
+    <block type="type:Text">
+      <documentation>
+        FQN of the compiled block. (required)
+      </documentation>
+    </block>
+    <path type="type:Text">
+      <documentation>
+        leaf or composite, the block path the writer took. (required)
+      </documentation>
+    </path>
+  </properties>
+  <aggregations>
+    <properties type="rapi:PropertyBinding[]">
+      <documentation>
+        One entry per effective property, inherited ones included, in
+        effective member order. (required)
+      </documentation>
+    </properties>
+    <variables type="rapi:PlanVariable[]">
+      <documentation>
+        Top-level customizer variables no bound property owns, in file order.
+        Informative; encodeDefines never writes them. (required)
+      </documentation>
+    </variables>
+  </aggregations>
+</rapi:BindingPlan>

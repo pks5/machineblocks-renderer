@@ -21,9 +21,11 @@ import createRenderTarget, {
   SELECTOR_EMPTY,
   TARGET_COLLISION,
   TARGET_NAME,
+  customizerBindings,
   isConfigSet,
   isRenderBlock,
   plannedOutputPath,
+  type BindingPlan,
 } from "@machineblocks/render-target";
 import {
   CLI_FILE_NOT_FOUND,
@@ -53,6 +55,15 @@ export interface CompileOptions {
   write?: boolean;
 }
 
+/** CompileReport of machineblocks compile. */
+export interface MachineBlocksCompileReport extends CompileReport {
+  /**
+   * Binding plan of each compiled block file, keyed by its path in files.
+   * Omitted when the run failed or compiled no block file.
+   */
+  customizer?: Record<string, BindingPlan>;
+}
+
 type Registry = ReturnType<typeof bootstrapProjectTypeRegistry>["registry"];
 
 interface Selected {
@@ -67,7 +78,7 @@ type Selection = { ok: true; documents: Selected[] } | { ok: false; diagnostics:
  * Compile the selected blocks with target machineblocks-v3-scad and return one
  * CompileReport. Never throws; every failure is a diagnostic.
  */
-export async function compile(options: CompileOptions): Promise<CompileReport> {
+export async function compile(options: CompileOptions): Promise<MachineBlocksCompileReport> {
   const rootDir = resolve(options.rootDir);
   try {
     return await compileSelection(options, rootDir);
@@ -76,7 +87,7 @@ export async function compile(options: CompileOptions): Promise<CompileReport> {
   }
 }
 
-async function compileSelection(options: CompileOptions, rootDir: string): Promise<CompileReport> {
+async function compileSelection(options: CompileOptions, rootDir: string): Promise<MachineBlocksCompileReport> {
   if ((options.selector === undefined) === (options.file === undefined)) {
     return stoppedCompile(rootDir, undefined, [
       cliError(CLI_USAGE, "compile requires exactly one of selector and file.", rootDir),
@@ -143,20 +154,53 @@ async function compileSelection(options: CompileOptions, rootDir: string): Promi
     },
     returnedCollisions(runs),
   );
+  const customizer = merged.success
+    ? customizerPlans(selection.documents, bootstrap.registry, options.configSet ?? configuredConfigSet(overrides))
+    : undefined;
   if (options.write !== true) {
-    return merged;
+    return withCustomizer(merged, customizer);
   }
   if (!merged.success) {
     return { ...merged, files: merged.files.map(withoutContent) };
   }
   try {
     const written = writeOutputFiles(renderOutputOf(merged.files), outDir, rootDir, { cleanOutDir: false });
-    return { ...merged, written: true, files: written.files };
+    return withCustomizer({ ...merged, written: true, files: written.files }, customizer);
   } catch (error) {
     return appendReportDiagnostics({ ...merged, files: merged.files.map(withoutContent) }, [
       cliError(CLI_INTERNAL_ERROR, `Writing the output failed: ${errorMessage(error)}`, outputBasePath),
     ]);
   }
+}
+
+/** Plans of the block-path documents. The target run has no channel for them, so they are built again. */
+function customizerPlans(
+  documents: readonly Selected[],
+  registry: Registry,
+  configSet: string | undefined,
+): Record<string, BindingPlan> | undefined {
+  const plans: Record<string, BindingPlan> = {};
+  for (const document of documents) {
+    const output = plannedOutputPath(document.block, registry);
+    if (!output.ok) {
+      continue;
+    }
+    const result = customizerBindings(document.block, registry, {
+      sourceFilePath: document.filePath,
+      ...(configSet !== undefined ? { configSet } : {}),
+    });
+    if (result.ok) {
+      plans[output.path] = result.plan;
+    }
+  }
+  return Object.keys(plans).length > 0 ? plans : undefined;
+}
+
+function withCustomizer(
+  report: CompileReport,
+  customizer: Record<string, BindingPlan> | undefined,
+): MachineBlocksCompileReport {
+  return customizer ? { ...report, customizer } : report;
 }
 
 function selectTypes(selector: string, rootDir: string, registry: Registry): Selection {
@@ -288,6 +332,11 @@ function renderOutputOf(files: readonly OutputFileEntry[]): RenderOutput {
 
 function withoutContent({ content: _content, ...entry }: OutputFileEntry): OutputFileEntry {
   return entry;
+}
+
+function configuredConfigSet(overrides: Record<string, unknown>): string | undefined {
+  const value = overrides.configSet;
+  return typeof value === "string" && value.trim().length > 0 ? value.trim() : undefined;
 }
 
 function configuredOutputDir(overrides: Record<string, unknown>): string | undefined {

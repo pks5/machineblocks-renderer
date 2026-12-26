@@ -25,7 +25,10 @@
     hlp_ plus the property name plus Resolved.
 
     inactiveDefault is the SCAD literal of the value field while the
-    property holds the sentinel. The sentinel literal itself is read from
+    property holds the sentinel: a number, a double-quoted string, true,
+    false, undef, or a vector of those. Any other text makes the rule set
+    invalid (MB_CUSTOMIZER_RULE_INVALID), because a binding plan carries
+    the parsed value. The sentinel literal itself is read from
     the constant type and serialized like any other property value.
   </documentation>
   <properties>

@@ -8,8 +8,10 @@ export { isConfigSet, isRenderBlock } from "./dispatch.js";
 export { jsonOutputPath, GENERATED_LOCAL_PREFIX, generatedLocal, HIDDEN_CUSTOMIZER_PREFIX, hiddenCustomizer, moduleNameForManifestation, pathForManifestation, scadModuleName, scadOutputPath, } from "./naming.js";
 export { checkOutputPath } from "./output-checks.js";
 export { DEFAULT_OUTPUT_DIR } from "./project.js";
-export { OUTPUT_ESCAPES_OUT, OUTPUT_OVERWRITES_BML, CONFIG_PROFILE_INCOMPLETE, CUSTOMIZER_RULE_INVALID, CONFIG_SET_MISSING, CONFIG_SET_UNEXPECTED, CONFIG_SET_UNKNOWN, SELECTOR_EMPTY, TARGET_COLLISION, } from "./diagnostics.js";
+export { OUTPUT_ESCAPES_OUT, OUTPUT_OVERWRITES_BML, CONFIG_PROFILE_INCOMPLETE, CUSTOMIZER_RULE_INVALID, CONFIG_SET_MISSING, CONFIG_SET_UNEXPECTED, CONFIG_SET_UNKNOWN, BINDINGS_UNSUPPORTED, SELECTOR_EMPTY, TARGET_COLLISION, } from "./diagnostics.js";
 export { serializeLiteral } from "./serialize.js";
+export { customizerBindings } from "./bindings.js";
+export * from "./customizer.js";
 export { RENDER_TARGET_VERSION, TARGET_NAME } from "./version.js";
 /** blockml.target entry: BlockML target discovery calls this with no arguments. */
 export default () => new MachineBlocksRenderTarget(new BlockRenderEngine());

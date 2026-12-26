@@ -5,7 +5,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { initProject } from "@blockml/cli";
-import { compile, type CompileReport } from "@machineblocks/cli";
+import { compile, type BindingPlan, type CompileReport, type MachineBlocksCompileReport } from "@machineblocks/cli";
+import { encodeDefines, parseScadLiteral, type ScadValue } from "@machineblocks/render-target/customizer";
 import { execute } from "../src/execute.js";
 
 vi.mock("node:child_process", async () => {
@@ -529,6 +530,80 @@ describe("compile API and --json", () => {
       success: false,
       diagnostics: [{ code: "BML_CLI_INTERNAL_ERROR", origin: "cli", source: { file: join(broken, "package.json") } }],
     });
+  }, 30_000);
+});
+
+describe("compile customizer plans", () => {
+  it("returns the binding plan of a leaf brick keyed by its file path", async () => {
+    const root = project();
+    writeExampleBrick(root);
+
+    const report = await compile({ rootDir: root, selector: "com.acme.bml.test.examples.Brick" });
+
+    expect(report.success).toBe(true);
+    expect(Object.keys(report.customizer ?? {})).toEqual(["com/acme/bml/test/examples/Brick.scad"]);
+    expect(report.files[0]?.path).toBe("com/acme/bml/test/examples/Brick.scad");
+    const plan = report.customizer?.["com/acme/bml/test/examples/Brick.scad"];
+    expect(plan?.path).toBe("leaf");
+    expect(plan?.properties.map((property) => [property.name, property.status])).toEqual([
+      ["name", "notEmitted"],
+      ["offset", "notEmitted"],
+      ["size", "bound"],
+      ["baseColor", "bound"],
+    ]);
+    expect(plan?.variables).toEqual([
+      { name: "configProfile", value: "fine", source: "config" },
+      { name: "baseCutoutType", value: "standard", source: "native" },
+      { name: "studs", value: true, source: "native" },
+    ]);
+    expect(plan ? encodeDefines(plan, { size: { x: 4, y: 2, z: 3 } }) : undefined).toEqual({
+      defines: { size: [4, 2, 3] },
+      ignored: [],
+      errors: [],
+    });
+    expectInvariant(report.files[0]?.content ?? "", plan);
+  }, 30_000);
+
+  it("plans every projection of the core Standard brick", async () => {
+    // The repository registers the render target library, so CustomizerRules apply.
+    const root = join(dirname(fileURLToPath(import.meta.url)), "../../..");
+
+    const report = await compile({ rootDir: root, selector: "com.machineblocks.bml.bricks.Standard" });
+
+    expect(report.success).toBe(true);
+    const plan = report.customizer?.["com/machineblocks/bml/bricks/Standard.scad"];
+    const kinds = new Map(plan?.properties.map((property) => [property.name, property.binding?.kind]));
+    expect(kinds.get("size")).toBe("direct");
+    expect(kinds.get("bevel")).toBe("typeSplit");
+    expect(kinds.get("holeXYZType")).toBe("axisComponents");
+    expect(kinds.get("holeXYZShift")).toBe("axisComponents");
+    expect(kinds.get("holeXYGridOffsetZ")).toBe("axisVector");
+    expect(kinds.get("recessDepth")).toBe("sentinelToggle");
+    expect(kinds.get("text")).toBe("sentinelToggle");
+    expectInvariant(report.files[0]?.content ?? "", plan);
+  }, 30_000);
+
+  it("omits customizer for a failed run and for a selection without block files", async () => {
+    const root = project();
+    writeNotes(root, "com.example.bml.Notes");
+    const failed = await compile({ rootDir: root, selector: "com.example.bml.Notes" });
+    expect(failed.success).toBe(false);
+    expect("customizer" in failed).toBe(false);
+
+    const presets = await compile({ rootDir: root, selector: "com.machineblocks.bml.bricks.StandardPresets" });
+    expect(presets.success).toBe(true);
+    expect("customizer" in presets).toBe(false);
+  }, 30_000);
+
+  it("prints the plans with --json", async () => {
+    const root = project();
+    writeExampleBrick(root);
+
+    const result = await execute(["compile", "com.acme.bml.test.examples.Brick", "--json"], root);
+
+    expect(result.code).toBe(0);
+    const report = JSON.parse(result.lines[0] ?? "") as MachineBlocksCompileReport;
+    expect(Object.keys(report.customizer ?? {})).toEqual(["com/acme/bml/test/examples/Brick.scad"]);
   }, 30_000);
 });
 
@@ -1068,6 +1143,75 @@ function writePresetCatalog(root: string, fqn: string): void {
 </t:${name}>
 `,
   );
+}
+
+/** The example brick of a generated MachineBlocks project. */
+function writeExampleBrick(root: string): void {
+  const directory = join(root, "blocks", "com", "acme", "bml", "test", "examples");
+  mkdirSync(directory, { recursive: true });
+  writeFileSync(
+    join(directory, "Brick.bml"),
+    `<examples:Brick xmlns="http://blockml.org/bml"
+  xmlns:examples="com.acme.bml.test.examples"
+  xmlns:core="com.machineblocks.bml.core"
+  xmlns:mbt="com.machineblocks.bml.type"
+  xmlns:type="org.blockml.bml.type">
+  <baseType>core:CompositeBlock</baseType>
+  <is>A 2x4 example brick</is>
+  <properties>
+    <size type="mbt:SizeXYZ">
+      <value>{x:2,y:4,z:3}</value>
+    </size>
+    <baseColor type="type:Color">
+      <value>#EAC645</value>
+    </baseColor>
+  </properties>
+  <aggregations>
+    <_parts override="true">
+      <composition>
+        <core:NativeBlock size="\${ size }" baseColor="\${ baseColor }" baseCutoutType="Standard" studs="true" />
+      </composition>
+    </_parts>
+  </aggregations>
+</examples:Brick>
+`,
+  );
+}
+
+/** encodeDefines of the bound defaults plus the plan variables equal the customizer section assignments. */
+function expectInvariant(content: string, plan: BindingPlan | undefined): void {
+  expect(plan).toBeDefined();
+  if (!plan) {
+    return;
+  }
+  const values: Record<string, unknown> = {};
+  for (const property of plan.properties) {
+    if (property.status === "bound") {
+      values[property.name] = property.value;
+    }
+  }
+  const encoded = encodeDefines(plan, values);
+  expect(encoded.errors).toEqual([]);
+  expect(encoded.ignored).toEqual([]);
+  const section = content.slice(content.indexOf("/* Customization */"), content.indexOf("/* [Hidden] */"));
+  const assignments: Record<string, ScadValue> = {};
+  for (const line of section.split("\n")) {
+    const match = /^([A-Za-z_][A-Za-z0-9_]*) = (.*)$/.exec(line);
+    if (!match?.[1] || match[2] === undefined) {
+      continue;
+    }
+    const text = match[2];
+    let value: ScadValue | undefined;
+    for (let index = text.indexOf(";"); index >= 0 && value === undefined; index = text.indexOf(";", index + 1)) {
+      if (/^\s*(\/\/.*)?$/.test(text.slice(index + 1))) {
+        value = parseScadLiteral(text.slice(0, index));
+      }
+    }
+    expect(value, line).toBeDefined();
+    assignments[match[1]] = value ?? null;
+  }
+  const variables = Object.fromEntries(plan.variables.map((variable) => [variable.name, variable.value]));
+  expect({ ...encoded.defines, ...variables }).toEqual(assignments);
 }
 
 function writeBlock(root: string, fqn: string): void {

@@ -1,0 +1,37 @@
+<!--MachineBlocks CLI — open todos of the CLI library
+  FQN: com.machineblocks.bml.cli.TODOS-->
+<mbcli:TODOS xmlns="http://blockml.org/bml"
+  xmlns:bml="org.blockml.bml.annotation.BmlAnnotation"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:mbcli="com.machineblocks.bml.cli">
+
+  <baseType>
+    core:Todos
+  </baseType>
+  <is>
+    The open todos of the MachineBlocks CLI library
+  </is>
+  <documentation>
+    Concrete Todos block for com.machineblocks.bml.cli.Library. Library.bml
+    points here via the optional todos aggregation. BML first, then code.
+  </documentation>
+  <references>
+    <see type="core:Todos" relation="Extends">
+      Base type for library todo lists.
+    </see>
+  </references>
+  <aggregations>
+    <todos override="true">
+      <composition>
+        <core:Todos.Todo bml:id="planFromTargetRun">
+          <summary><![CDATA[Take the binding plan from the target run instead of a second call]]></summary>
+          <description><![CDATA[compile() calls customizerBindings on the host registry after compileProject, because a RenderOutput of @blockml/compiler has no field for target data besides files and diagnostics, and compileProject returns only a CompileReport. Both calls use the same model and the same render-target code path, so the plan matches the file, but the slots and projections are computed twice. Wanted upstream: a typed extra channel on RenderOutput / CompileReport (or a prepared registry, see org.blockml.bml.cli.TODOS multiDocumentCompile). Then the host reads the plan the writer built.]]></description>
+        </core:Todos.Todo>
+        <core:Todos.Todo bml:id="planInTextMode">
+          <summary><![CDATA[Show binding plans outside --json]]></summary>
+          <description><![CDATA[machineblocks compile prints the plans only in --json (customizer field). A flag such as --plan, or an inspect-like command, could print one plan for a block without writing SCAD. Decide whether that belongs into this host.]]></description>
+        </core:Todos.Todo>
+      </composition>
+    </todos>
+  </aggregations>
+</mbcli:TODOS>

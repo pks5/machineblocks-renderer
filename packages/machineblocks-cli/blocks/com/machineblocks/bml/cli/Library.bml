@@ -24,6 +24,14 @@
 
     Membership is the file tree under this Library.bml.
   </documentation>
+  <changelog>
+    <change version="0.3.7">
+      Unreleased. compile() returns a MachineBlocksCompileReport: on success,
+      customizer holds the binding plan of each compiled block file, keyed by
+      its path in files. machineblocks compile --json prints it. No extra
+      file is written.
+    </change>
+  </changelog>
   <references>
     <see type="mbcli:README" relation="ReadFirst" />
   </references>
@@ -48,5 +56,10 @@
         <render:Library />
       </composition>
     </dependencies>
+    <todos override="true">
+      <composition>
+        <mbcli:TODOS />
+      </composition>
+    </todos>
   </aggregations>
 </mbcli:Library>

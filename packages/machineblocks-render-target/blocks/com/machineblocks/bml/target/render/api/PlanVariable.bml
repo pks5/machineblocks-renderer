@@ -1,0 +1,38 @@
+<!--Render Target API — PlanVariable
+  FQN: com.machineblocks.bml.target.render.api.PlanVariable-->
+<rapi:PlanVariable xmlns="http://blockml.org/bml"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:type="org.blockml.bml.type"
+  xmlns:rapi="com.machineblocks.bml.target.render.api">
+
+  <baseType>
+    core:Block
+  </baseType>
+  <is>
+    One top-level customizer variable and its value
+  </is>
+  <documentation>
+    Used for BindingPlan.variables and PropertyBinding.defaults. source tells
+    where a plan variable comes from: config (configProfile), native (a
+    NativeBlock literal on the leaf path), or property (a leaf property no
+    native setting reads).
+  </documentation>
+  <properties>
+    <name type="type:Text">
+      <documentation>
+        Variable name in the main file. (required)
+      </documentation>
+    </name>
+    <value type="type:Text | type:Integer | type:Decimal | type:Boolean">
+      <documentation>
+        ScadValue of the assignment. BML type gap: TS ScadValue, which also
+        allows null and nested lists. (required)
+      </documentation>
+    </value>
+    <source type="type:Text">
+      <documentation>
+        config, native, or property. Plan variables only. (optional)
+      </documentation>
+    </source>
+  </properties>
+</rapi:PlanVariable>

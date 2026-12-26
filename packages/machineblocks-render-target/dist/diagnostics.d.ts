@@ -24,5 +24,6 @@ export declare const CUSTOMIZER_RULE_INVALID = "MB_CUSTOMIZER_RULE_INVALID";
 export declare const PROPERTY_CYCLE = "MB_PROPERTY_CYCLE";
 export declare const CHILD_TYPE_UNSUPPORTED = "MB_CHILD_TYPE_UNSUPPORTED";
 export declare const IMPLEMENTATION_UNSUPPORTED = "MB_IMPLEMENTATION_UNSUPPORTED";
+export declare const BINDINGS_UNSUPPORTED = "MB_BINDINGS_UNSUPPORTED";
 export declare function errorOutput(code: string, message: string, source?: SourceLocation): RenderOutput;
 //# sourceMappingURL=diagnostics.d.ts.map

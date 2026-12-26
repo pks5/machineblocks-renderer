@@ -1,0 +1,38 @@
+<!--MachineBlocks CLI API — MachineBlocksCompileReport
+  FQN: com.machineblocks.bml.cli.api.MachineBlocksCompileReport-->
+<mbcliapi:MachineBlocksCompileReport xmlns="http://blockml.org/bml"
+  xmlns:cliapi="org.blockml.bml.cli.api"
+  xmlns:mbcliapi="com.machineblocks.bml.cli.api"
+  xmlns:rapi="com.machineblocks.bml.target.render.api"
+  xmlns:rdoc="com.machineblocks.bml.target.render.documentation">
+
+  <baseType>
+    cliapi:CompileReport
+  </baseType>
+  <is>
+    CompileReport plus the binding plan of every compiled block file
+  </is>
+  <documentation>
+    Returned by compile() of @machineblocks/cli and printed by machineblocks
+    compile --json. Every CompileReport field keeps its meaning; a reader of
+    the @blockml/cli schema ignores customizer.
+
+    customizer holds one binding plan (rdoc:CustomizerBindings) per block
+    file the run compiled on the block path, leaf or composite. The key is
+    the path of that SCAD file in files, relative to outDir, such as
+    com/acme/bml/test/examples/Brick.scad. A Set, a ConfigSet, and a
+    BlockPresets catalog have no entry. Nothing is written to disk for it;
+    the plan exists only in the report. customizer is omitted when no block
+    file was compiled, and when the run failed.
+  </documentation>
+  <references>
+    <see type="rdoc:CustomizerBindings" relation="SeeAlso" />
+  </references>
+  <aggregations>
+    <customizer type="rapi:BindingPlan[]">
+      <documentation>
+        Binding plans. TS: Record keyed by the SCAD file path in files. (optional)
+      </documentation>
+    </customizer>
+  </aggregations>
+</mbcliapi:MachineBlocksCompileReport>

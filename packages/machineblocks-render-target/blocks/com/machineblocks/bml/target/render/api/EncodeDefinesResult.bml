@@ -1,0 +1,84 @@
+<!--Render Target API — EncodeDefinesResult
+  FQN: com.machineblocks.bml.target.render.api.EncodeDefinesResult-->
+<rapi:EncodeDefinesResult xmlns="http://blockml.org/bml"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:type="org.blockml.bml.type"
+  xmlns:rapi="com.machineblocks.bml.target.render.api">
+
+  <baseType>
+    core:Block
+  </baseType>
+  <is>
+    Defines for the SCAD renderer, plus the values that did not become one
+  </is>
+  <documentation>
+    Result of encodeDefines. A property ends up in exactly one place: its
+    variables in defines, its name in ignored, or its name in errors.
+  </documentation>
+  <aggregations>
+    <defines type="rapi:PlanVariable[]">
+      <documentation>
+        Variable name to ScadValue. TS: Record keyed by variable name,
+        structurally RenderRequest.defines of @machineblocks/scad-renderer. (required)
+      </documentation>
+    </defines>
+    <ignored type="rapi:EncodeDefinesResult.Ignored[]">
+      <documentation>
+        Properties that are not bound, or not in the plan. (required)
+      </documentation>
+    </ignored>
+    <errors type="rapi:EncodeDefinesResult.Error[]">
+      <documentation>
+        Values that do not fit the binding. (required)
+      </documentation>
+    </errors>
+  </aggregations>
+  <subBlocks>
+    <Ignored>
+      <baseType>
+        core:Block
+      </baseType>
+      <is>
+        A changed property that cannot become a define
+      </is>
+      <properties>
+        <property type="type:Text">
+          <documentation>
+            Property name. (required)
+          </documentation>
+        </property>
+        <status type="type:Text">
+          <documentation>
+            derived, notEmitted, unsupported, or unknown when the plan has
+            no such property. (required)
+          </documentation>
+        </status>
+        <reason type="type:Text">
+          <documentation>
+            Readable reason. (required)
+          </documentation>
+        </reason>
+      </properties>
+    </Ignored>
+    <Error>
+      <baseType>
+        core:Block
+      </baseType>
+      <is>
+        A value that does not fit its binding
+      </is>
+      <properties>
+        <property type="type:Text">
+          <documentation>
+            Property name. (required)
+          </documentation>
+        </property>
+        <message type="type:Text">
+          <documentation>
+            Readable message that names the property and what was expected. (required)
+          </documentation>
+        </message>
+      </properties>
+    </Error>
+  </subBlocks>
+</rapi:EncodeDefinesResult>

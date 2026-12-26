@@ -25,6 +25,18 @@
     The target calls @blockml/block-render-engine (compile strategy for the
     V1 processors). It is browser and Node compatible.
 
+    Package exports:
+
+    - @machineblocks/render-target — the target factory (default export),
+      naming and diagnostics, serializeLiteral, and customizerBindings,
+      which returns the binding plan of a block.
+    - @machineblocks/render-target/customizer — encodeDefines, the plan
+      and codec types, encodeValue, formatScad, and parseScadLiteral. Pure
+      functions without node:* or @blockml imports, for a webview bundle.
+
+    Customizer values reach the SCAD renderer as defines, not as BML or a
+    preset: rdoc:CustomizerBindings.
+
     Start at com.machineblocks.bml.target.render.documentation.Introduction.
     For the runtime API, also read
     com.machineblocks.bml.documentation.scad.ScadRenderTarget in @machineblocks/core.
@@ -33,5 +45,7 @@
     <see type="rdoc:Introduction" relation="ReadFirst" />
     <see type="scad:ScadRenderTarget" relation="SeeAlso" />
     <see type="rdoc:V1Scope" relation="SeeAlso" />
+    <see type="rdoc:CustomizerBindings" relation="SeeAlso" />
+    <see type="render:TODOS" relation="SeeAlso" />
   </references>
 </render:README>

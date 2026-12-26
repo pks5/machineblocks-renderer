@@ -1,0 +1,269 @@
+<!--Render Target API — Binding
+  FQN: com.machineblocks.bml.target.render.api.Binding-->
+<rapi:Binding xmlns="http://blockml.org/bml"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:type="org.blockml.bml.type"
+  xmlns:render="com.machineblocks.bml.target.render"
+  xmlns:rapi="com.machineblocks.bml.target.render.api"
+  xmlns:rdoc="com.machineblocks.bml.target.render.documentation">
+
+  <baseType>
+    core:Block
+  </baseType>
+  <is>
+    Target variables and projection of one bound property
+  </is>
+  <documentation>
+    kind selects the Sub-Block: direct, typeSplit, axisVector,
+    axisComponents, or sentinelToggle. Each one is a projection of
+    render:CustomizerRules, except direct, which is one variable with the
+    property name. The variables are always visible customizer fields; the
+    hlp_ variable of a projection is named in hidden for reference only.
+    Everything encodeDefines needs is in the binding: no type registry.
+  </documentation>
+  <references>
+    <see type="rdoc:Customizer" relation="SeeAlso" />
+    <see type="render:CustomizerRules" relation="SeeAlso" />
+  </references>
+  <abstract>
+    true
+  </abstract>
+  <properties>
+    <kind type="type:Text">
+      <documentation>
+        direct, typeSplit, axisVector, axisComponents, or sentinelToggle. (required)
+      </documentation>
+    </kind>
+  </properties>
+  <subBlocks>
+    <Direct>
+      <baseType>
+        rapi:Binding
+      </baseType>
+      <is>
+        One variable with the property name
+      </is>
+      <documentation>
+        The codec writes the whole value: enum id to token, struct fields in
+        declaration order as a vector, unions in alternative order.
+      </documentation>
+      <properties>
+        <variable type="type:Text">
+          <documentation>
+            Variable name, the property name. (required)
+          </documentation>
+        </variable>
+        <codec type="rapi:ValueCodec">
+          <documentation>
+            Codec of the property type. (required)
+          </documentation>
+        </codec>
+      </properties>
+    </Direct>
+    <TypeSplit>
+      <baseType>
+        rapi:Binding
+      </baseType>
+      <is>
+        One numbered variable per struct field
+      </is>
+      <documentation>
+        render:TypeSplit. The value must be an object with every field of
+        type; each field is written with its own codec.
+      </documentation>
+      <properties>
+        <type type="type:Text">
+          <documentation>
+            Struct type FQN, such as com.machineblocks.bml.type.Bevel. (required)
+          </documentation>
+        </type>
+        <group type="type:Text">
+          <documentation>
+            Customizer tab. (required)
+          </documentation>
+        </group>
+        <range type="type:Text">
+          <documentation>
+            Range comment on every field. (required)
+          </documentation>
+        </range>
+        <hidden type="type:Text">
+          <documentation>
+            hlp_ variable that rebuilds the array. Not a define. (required)
+          </documentation>
+        </hidden>
+      </properties>
+      <aggregations>
+        <fields type="rapi:Binding.Field[]">
+          <documentation>
+            One entry per struct field, in declaration order. (required)
+          </documentation>
+        </fields>
+      </aggregations>
+    </TypeSplit>
+    <AxisVector>
+      <baseType>
+        rapi:Binding
+      </baseType>
+      <is>
+        One number vector with the property name
+      </is>
+      <documentation>
+        render:AxisVector. A number is repeated once per axis. An object
+        with a number on every axis is written in axis order.
+      </documentation>
+      <properties>
+        <variable type="type:Text">
+          <documentation>
+            Variable name, the property name. (required)
+          </documentation>
+        </variable>
+        <axes type="type:Text[]">
+          <documentation>
+            x, y or x, y, z. (required)
+          </documentation>
+        </axes>
+      </properties>
+    </AxisVector>
+    <AxisComponents>
+      <baseType>
+        rapi:Binding
+      </baseType>
+      <is>
+        One variable per axis
+      </is>
+      <documentation>
+        render:AxisComponents. element is boolean or enum. A scalar is copied
+        onto every axis; an object fills the axes in order. An enum field
+        accepts the member id or the token and writes the token.
+      </documentation>
+      <properties>
+        <element type="type:Text">
+          <documentation>
+            boolean or enum. (required)
+          </documentation>
+        </element>
+        <hidden type="type:Text">
+          <documentation>
+            hlp_ variable that rebuilds the array. Not a define. (required)
+          </documentation>
+        </hidden>
+      </properties>
+      <aggregations>
+        <options type="rapi:ValueCodec.EnumOption[]">
+          <documentation>
+            Enum members, id and token, in values order. Enum only. (optional)
+          </documentation>
+        </options>
+        <fields type="rapi:Binding.Field[]">
+          <documentation>
+            One entry per axis; field is the axis name. (required)
+          </documentation>
+        </fields>
+      </aggregations>
+    </AxisComponents>
+    <SentinelToggle>
+      <baseType>
+        rapi:Binding
+      </baseType>
+      <is>
+        Checkbox plus one value field
+      </is>
+      <documentation>
+        render:SentinelToggle. A value the sentinel codec writes as
+        sentinelValue selects the sentinel: the checkbox is checked when
+        checkboxSelects is sentinel, and the value field is inactiveDefault.
+        Otherwise the value must have valueKind and is written with the value
+        codec; the checkbox is checked when checkboxSelects is value.
+      </documentation>
+      <properties>
+        <checkbox type="type:Text">
+          <documentation>
+            Checkbox variable, the property name plus the suffix. (required)
+          </documentation>
+        </checkbox>
+        <variable type="type:Text">
+          <documentation>
+            Value field, the property name. (required)
+          </documentation>
+        </variable>
+        <hidden type="type:Text">
+          <documentation>
+            hlp_ variable that resolves the property. Not a define. (required)
+          </documentation>
+        </hidden>
+        <checkboxSelects type="type:Text">
+          <documentation>
+            sentinel or value. (required)
+          </documentation>
+        </checkboxSelects>
+        <sentinelType type="type:Text">
+          <documentation>
+            FQN of the constant arm, such as com.machineblocks.bml.type.Auto. (required)
+          </documentation>
+        </sentinelType>
+        <sentinel type="rapi:ValueCodec">
+          <documentation>
+            Codec of the constant arm. (required)
+          </documentation>
+        </sentinel>
+        <sentinelValue type="type:Text | type:Integer | type:Decimal | type:Boolean">
+          <documentation>
+            ScadValue of the constant, such as "auto" or false. (required)
+          </documentation>
+        </sentinelValue>
+        <valueType type="type:Text">
+          <documentation>
+            FQN of the value arm without type arguments. (required)
+          </documentation>
+        </valueType>
+        <valueKind type="type:Text">
+          <documentation>
+            number, string, or boolean: the JSON type a value-arm value must have. (required)
+          </documentation>
+        </valueKind>
+        <value type="rapi:ValueCodec">
+          <documentation>
+            Codec of the value arm. (required)
+          </documentation>
+        </value>
+        <inactiveDefault type="type:Text | type:Integer | type:Decimal | type:Boolean">
+          <documentation>
+            ScadValue of the value field while the property holds the
+            sentinel, parsed from SentinelToggle.inactiveDefault. (required)
+          </documentation>
+        </inactiveDefault>
+      </properties>
+    </SentinelToggle>
+    <Field>
+      <baseType>
+        core:Block
+      </baseType>
+      <is>
+        One visible field of a projection
+      </is>
+      <properties>
+        <variable type="type:Text">
+          <documentation>
+            Variable name in the main file. (required)
+          </documentation>
+        </variable>
+        <field type="type:Text">
+          <documentation>
+            Struct field or axis this variable holds. (required)
+          </documentation>
+        </field>
+        <description type="type:Text">
+          <documentation>
+            Customizer comment above the variable. (optional)
+          </documentation>
+        </description>
+        <codec type="rapi:ValueCodec">
+          <documentation>
+            Codec of the struct field. TypeSplit only. (optional)
+          </documentation>
+        </codec>
+      </properties>
+    </Field>
+  </subBlocks>
+</rapi:Binding>

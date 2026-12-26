@@ -27,6 +27,19 @@
 
     Membership is the file tree under this Library.bml.
   </documentation>
+  <changelog>
+    <change version="0.3.7">
+      Unreleased. customizerBindings returns the binding plan of a block on
+      the block path; the new export @machineblocks/render-target/customizer
+      holds encodeDefines, the plan and codec types, encodeValue,
+      formatScad, and parseScadLiteral. The serializer and the customizer
+      projections now run through one value codec, so the plan and the file
+      cannot drift. The generated SCAD is unchanged. SentinelToggle
+      inactiveDefault must be a SCAD literal; any other text is
+      MB_CUSTOMIZER_RULE_INVALID. New diagnostic code
+      MB_BINDINGS_UNSUPPORTED for customizerBindings outside the block path.
+    </change>
+  </changelog>
   <references>
     <see type="render:README" relation="ReadFirst" />
   </references>
@@ -51,5 +64,10 @@
         <engine:Library />
       </composition>
     </dependencies>
+    <todos override="true">
+      <composition>
+        <render:TODOS />
+      </composition>
+    </todos>
   </aggregations>
 </render:Library>

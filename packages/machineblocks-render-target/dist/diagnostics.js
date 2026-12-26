@@ -23,6 +23,7 @@ export const CUSTOMIZER_RULE_INVALID = "MB_CUSTOMIZER_RULE_INVALID";
 export const PROPERTY_CYCLE = "MB_PROPERTY_CYCLE";
 export const CHILD_TYPE_UNSUPPORTED = "MB_CHILD_TYPE_UNSUPPORTED";
 export const IMPLEMENTATION_UNSUPPORTED = "MB_IMPLEMENTATION_UNSUPPORTED";
+export const BINDINGS_UNSUPPORTED = "MB_BINDINGS_UNSUPPORTED";
 export function errorOutput(code, message, source = EMPTY_SOURCE) {
     const diagnostic = {
         severity: "error",

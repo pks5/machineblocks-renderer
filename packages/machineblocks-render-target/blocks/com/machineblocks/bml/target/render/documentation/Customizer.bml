@@ -136,8 +136,15 @@
     documentation for the constraint instances. Individual constraints may also
     inform editor range hints.
 
+    Every value in this section is a codec applied to a BML value and
+    printed as a SCAD literal (com.machineblocks.bml.target.render.api.ValueCodec).
+    customizerBindings describes the same section as a binding plan, and
+    encodeDefines turns changed BML values into -D defines for exactly these
+    variables. See CustomizerBindings.
+
   </documentation>
   <references>
     <see type="rdoc:Presets" relation="ReadNext" />
+    <see type="rdoc:CustomizerBindings" relation="SeeAlso" />
   </references>
 </rdoc:Customizer>

@@ -7,15 +7,17 @@ import { lowerExpression, propertyTypesOf } from "./lower.js";
 import { joinPosix, relativePosix, dirnamePosix } from "./paths.js";
 import { hiddenCustomizer, moduleNameForManifestation } from "./naming.js";
 import { orderByDependencies, referencedNames } from "./property-order.js";
-import { isIdentifier, serializeLiteral } from "./serialize.js";
+import { parseScadLiteral } from "./scad-value.js";
+import { compileCodec, encodeLiteral } from "./serialize.js";
 import { withSourceMap } from "./source-map.js";
 import { NATIVE_BLOCK_FQN, RENDER_TARGET_VERSION } from "./version.js";
 const FIXED = ["size", "align", "offset", "direction"];
-export function renderLeafFile(block, outputRelativePath, outputBasePath, mbLibPath, registry, sourceRoot, configSet) {
+/** The leaf file and, on success, the section data it was written from. */
+export function buildLeafFile(block, outputRelativePath, outputBasePath, mbLibPath, registry, sourceRoot, configSet) {
     const source = block.source ?? { file: "", line: 1, column: 1 };
     const child = singleNativeBlock(block);
     if (!child) {
-        return errorOutput(LEAF_VALUE_UNSUPPORTED, "A leaf block needs exactly one NativeBlock child.", source);
+        return failed(errorOutput(LEAF_VALUE_UNSUPPORTED, "A leaf block needs exactly one NativeBlock child.", source));
     }
     const properties = block.members.filter((member) => member.kind === "property");
     const nativeNames = nativeNamesOf(registry);
@@ -26,11 +28,11 @@ export function renderLeafFile(block, outputRelativePath, outputBasePath, mbLibP
             continue;
         }
         if (property.value.kind !== "literal" && property.value.kind !== "expression") {
-            return errorOutput(LEAF_VALUE_UNSUPPORTED, `Property ${property.name} cannot be serialized.`, property.source ?? source);
+            return failed(errorOutput(LEAF_VALUE_UNSUPPORTED, `Property ${property.name} cannot be serialized.`, property.source ?? source));
         }
         const lowered = lowerValue(property.value, { typeFqn: property.typeFqn || undefined, type: property.type }, scope);
         if (!lowered.ok) {
-            return errorOutput(lowered.code, lowered.message, ("source" in property.value ? property.value.source : undefined) ?? source);
+            return failed(errorOutput(lowered.code, lowered.message, ("source" in property.value ? property.value.source : undefined) ?? source));
         }
         slots.set(property.name, {
             name: property.name,
@@ -39,6 +41,8 @@ export function renderLeafFile(block, outputRelativePath, outputBasePath, mbLibP
             native: nativeNames.has(property.name),
             deps: !lowered.constant && property.value.kind === "expression" ? referencedNames(property.value.raw) : new Set(),
             type: property.type,
+            codec: lowered.codec,
+            value: lowered.value,
         });
     }
     const childScad = new Map();
@@ -46,7 +50,7 @@ export function renderLeafFile(block, outputRelativePath, outputBasePath, mbLibP
         const parameterType = propertyOn(child.typeFqn, parameter, registry);
         const lowered = lowerValue(member, parameterType, scope);
         if (!lowered.ok) {
-            return errorOutput(lowered.code, lowered.message, ("source" in member ? member.source : undefined) ?? source);
+            return failed(errorOutput(lowered.code, lowered.message, ("source" in member ? member.source : undefined) ?? source));
         }
         childScad.set(parameter, lowered.scad);
         if (!slots.has(parameter) && lowered.constant) {
@@ -57,6 +61,8 @@ export function renderLeafFile(block, outputRelativePath, outputBasePath, mbLibP
                 native: nativeNames.has(parameter),
                 deps: new Set(),
                 type: parameterType.type,
+                codec: lowered.codec,
+                value: lowered.value,
             });
         }
     }
@@ -64,41 +70,95 @@ export function renderLeafFile(block, outputRelativePath, outputBasePath, mbLibP
     const blockImport = relativePosix(outputDir, joinPosix(mbLibPath, "lib/block.scad"));
     const config = loadConfigPrelude(registry, configSet, outputRelativePath, outputBasePath, sourceRoot);
     if (!config.ok) {
-        return config.output;
+        return failed(config.output);
     }
     const rules = readCustomizerRules(registry);
     if (!rules.ok) {
-        return errorOutput(CUSTOMIZER_RULE_INVALID, rules.message, source);
+        return failed(errorOutput(CUSTOMIZER_RULE_INVALID, rules.message, source));
     }
     const projections = projectionsOf(block, rules.rules, registry);
     const filename = outputRelativePath.split("/").pop() ?? `${block.name}.scad`;
     const moduleName = moduleNameForManifestation(block.type);
     const ordered = orderByDependencies([...slots.values()]);
     if (!ordered.ok) {
-        return errorOutput(PROPERTY_CYCLE, `Properties of ${block.type} depend on each other: ${ordered.cycle.join(", ")}.`, source);
+        return failed(errorOutput(PROPERTY_CYCLE, `Properties of ${block.type} depend on each other: ${ordered.cycle.join(", ")}.`, source));
     }
     return {
-        files: withSourceMap(block, {
-            path: outputRelativePath,
-            content: fileText(block, filename, moduleName, blockImport, config.prelude, ordered.items, childScad, projections, registry),
-        }),
+        output: {
+            files: withSourceMap(block, {
+                path: outputRelativePath,
+                content: fileText(block, filename, moduleName, blockImport, config.prelude, ordered.items, childScad, projections, registry),
+            }),
+        },
+        section: {
+            path: "leaf",
+            slots: ordered.items,
+            projections,
+            feeds: nativeFeeds(child, ordered.items, childScad),
+            config: config.prelude,
+        },
     };
+}
+function failed(output) {
+    return { output };
+}
+/** Which NativeBlock settings each slot reaches, following the mb_block settings of fileText. */
+function nativeFeeds(child, slots, childScad) {
+    const byName = new Map(slots.map((slot) => [slot.name, slot]));
+    const feeds = new Map();
+    for (const setting of blockSettingNames(childScad)) {
+        const member = child.memberValues[setting];
+        const roots = blockExpression(setting, childScad.get(setting), slots) === setting
+            ? new Set([setting])
+            : member?.kind === "expression"
+                ? referencedNames(member.raw)
+                : new Set();
+        const pending = [...roots];
+        const reached = new Set();
+        while (pending.length > 0) {
+            const name = pending.pop();
+            const slot = name === undefined ? undefined : byName.get(name);
+            if (!slot || reached.has(slot.name)) {
+                continue;
+            }
+            reached.add(slot.name);
+            pending.push(...slot.deps);
+        }
+        for (const name of reached) {
+            feeds.set(name, [...(feeds.get(name) ?? []), setting]);
+        }
+    }
+    return feeds;
+}
+function blockSettingNames(childScad) {
+    const names = [...childScad.keys()];
+    for (const name of FIXED) {
+        if (!names.includes(name)) {
+            names.push(name);
+        }
+    }
+    return names;
 }
 function lowerValue(member, parameterType, scope) {
     if (!member) {
         return { ok: false, code: LEAF_VALUE_UNSUPPORTED, message: "Missing value." };
     }
     if (member.kind === "expression") {
-        return lowerExpression(member.raw, { ...scope, typeFqn: parameterType.typeFqn, type: parameterType.type });
+        const lowered = lowerExpression(member.raw, { ...scope, typeFqn: parameterType.typeFqn, type: parameterType.type });
+        if (!lowered.ok) {
+            return lowered;
+        }
+        const codec = compileCodec({ registry: scope.registry, typeFqn: parameterType.typeFqn, type: parameterType.type });
+        return { ...lowered, codec, value: lowered.constant ? parseScadLiteral(lowered.scad) : undefined };
     }
     if (member.kind !== "literal") {
         return { ok: false, code: LEAF_VALUE_UNSUPPORTED, message: "Value cannot be lowered." };
     }
-    const scad = serializeLiteral(member, { registry: scope.registry, typeFqn: parameterType.typeFqn ?? member.typeFqn, type: parameterType.type });
-    if (scad === undefined) {
+    const encoded = encodeLiteral(member, { registry: scope.registry, typeFqn: parameterType.typeFqn ?? member.typeFqn, type: parameterType.type });
+    if (!encoded.ok) {
         return { ok: false, code: LEAF_VALUE_UNSUPPORTED, message: "Parameter cannot be serialized." };
     }
-    return { ok: true, scad, constant: true };
+    return { ok: true, scad: encoded.scad, constant: true, codec: encoded.codec, value: encoded.value };
 }
 function singleNativeBlock(block) {
     const children = compositionChildren(block, "parts");
@@ -139,13 +199,7 @@ function fileText(block, filename, moduleName, blockImport, config, slots, child
         ...slots.map((slot) => getterLine(slot)),
         ...FIXED.filter((name) => !getterNames.has(name)).map((name) => `    ${name} = mb_param_${name}(config, settings);`),
     ].join("\n");
-    const blockNames = [...childScad.keys()];
-    for (const name of FIXED) {
-        if (!blockNames.includes(name)) {
-            blockNames.push(name);
-        }
-    }
-    const blockSettings = blockNames
+    const blockSettings = blockSettingNames(childScad)
         .map((name) => `            ["${name}", ${blockExpression(name, childScad.get(name), slots)}]`)
         .join(",\n");
     return `/**
