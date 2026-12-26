@@ -15,16 +15,18 @@
   </is>
   <documentation>
     This repository is the MachineBlocks Renderer monorepo. It authors the
-    compiler target that renders MachineBlocks BML to OpenSCAD, the thin host
-    CLI for that target, and the block render engine those processors call.
+    compiler target that renders MachineBlocks BML to OpenSCAD and the thin host
+    CLI for that target. The processors call @blockml/block-render-engine from
+    the BlockML toolchain.
 
     Domain BML, the SCAD library, and example pairs live in @machineblocks/core
     (sibling repository machineblocks, npm @machineblocks/core). This repo
     consumes that package. It does not re-author NativeBlock, bricks, or the
     scad-lib.
 
-    The BlockML toolchain (parser, validator, compiler, universal CLI) stays in
-    the blockml repository. This repo depends on the published @blockml/* packages.
+    The BlockML toolchain (parser, validator, compiler, block render engine,
+    universal CLI) stays in the blockml repository. This repo depends on the
+    published @blockml/* packages. Those packages share one version.
 
     Historical holding text in blockml/docs called the SCAD target
     @machineblocks/machineblocks-v3-scad-target and the engine

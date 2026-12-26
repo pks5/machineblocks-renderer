@@ -26,9 +26,9 @@
       Example: com.machineblocks.bml.examples.Cross and its generated
       scad/com/machineblocks/bml/examples/Cross.scad in that package.
 
-    - @blockml/block-render-engine — org.blockml.bml.engine.blockrender.Library
-      packages/block-render-engine/blocks/org/blockml/bml/engine/blockrender/Library.bml
-      CompilerEngine implementation. Formerly maker-engine.
+    - @blockml/block-render-engine (external) — org.blockml.bml.engine.blockrender.Library
+      node_modules/@blockml/block-render-engine/blocks/org/blockml/bml/engine/blockrender/Library.bml
+      CompilerEngine implementation from the BlockML toolchain. Formerly maker-engine.
 
     - @machineblocks/render-target — com.machineblocks.bml.target.render.Library
       packages/machineblocks-render-target/blocks/com/machineblocks/bml/target/render/Library.bml

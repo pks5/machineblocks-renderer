@@ -9,7 +9,8 @@
  * Families:
  *   core       @blockml/core
  *   mb-core    @machineblocks/core
- *   toolchain  direct @blockml/* except @blockml/core and workspace packages
+ *   toolchain  direct @blockml/* except @blockml/core and workspace packages,
+ *              including @blockml/block-render-engine
  *
  * A bare version keeps each entry's existing ^ or ~ prefix. A version that
  * already starts with ^ or ~ is written as that range everywhere.
@@ -39,7 +40,8 @@ const USAGE = `Usage: node scripts/deps-set.mjs <family> [version] [--dry-run]
 
   core       @blockml/core
   mb-core    @machineblocks/core
-  toolchain  direct @blockml/* except @blockml/core and workspace packages
+  toolchain  direct @blockml/* except @blockml/core and workspace packages,
+             including @blockml/block-render-engine
 
   node scripts/deps-set.mjs core                 list current ranges
   node scripts/deps-set.mjs core 1.5.0           keep each entry's ^ or ~

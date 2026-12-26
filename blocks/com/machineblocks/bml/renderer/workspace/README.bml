@@ -15,11 +15,12 @@
     Reading entry for the MachineBlocks Renderer workspace library
   </is>
   <documentation>
-    This monorepo authors three publishable BML libraries.
+    This monorepo authors two publishable BML libraries.
 
-    @blockml/block-render-engine is the CompilerEngine. A RenderTarget uses it so
-    several processors in one project can compile, fill templates, or copy files
-    without each processor owning that infrastructure.
+    @blockml/block-render-engine is the CompilerEngine from the BlockML
+    toolchain. A RenderTarget uses it so several processors in one project can
+    compile, fill templates, or copy files without each processor owning that
+    infrastructure.
 
     @machineblocks/render-target is the MachineBlocks compiler target. It turns
     BML into OpenSCAD that matches the MachineBlocks V3 SCAD library in

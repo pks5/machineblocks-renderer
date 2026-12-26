@@ -39,17 +39,17 @@
     "test": "vitest run --root ../.. packages/machineblocks-render-target/test"
   },
   "dependencies": {
-    "@blockml/block-render-engine": "^0.3.9",
-    "@blockml/bom": "^0.9.26",
-    "@blockml/compiler": "^0.9.26",
+    "@blockml/block-render-engine": "^0.9.27",
+    "@blockml/bom": "^0.9.27",
+    "@blockml/compiler": "^0.9.27",
     "@blockml/core": "^1.4.6",
-    "@blockml/framework": "^0.9.26"
+    "@blockml/framework": "^0.9.27"
   },
   "peerDependencies": {
     "@machineblocks/core": "^3.0.0-A11"
   },
   "devDependencies": {
-    "@blockml/parser": "^0.9.26"
+    "@blockml/parser": "^0.9.27"
   },
   "engines": {
     "node": ">=20"

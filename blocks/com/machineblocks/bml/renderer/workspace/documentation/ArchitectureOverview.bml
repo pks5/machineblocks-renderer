@@ -14,10 +14,11 @@
     How the engine, render target, and host CLI compose
   </is>
   <documentation>
-    Three packages, one product path: BML in, MachineBlocks V3 SCAD out.
+    Two packages in this repo, one product path: BML in, MachineBlocks V3 SCAD out.
 
     @blockml/block-render-engine implements the RenderEngine contract (the
-    CompilerEngine). It does not know MachineBlocks. Processors call
+    CompilerEngine). It is a BlockML toolchain package and does not know
+    MachineBlocks. Processors call
     compile, renderTemplate, renderTemplates, copyTemplate, or callLLM.
     One target may mix those strategies. callLLM is specified and deferred.
 

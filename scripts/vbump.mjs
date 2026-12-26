@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Synchronously bump versions of the three workspace packages and their BML libraries.
+ * Synchronously bump versions of the workspace packages and their BML libraries.
  *
  * Updates workspace package.json files, their BML Library.bml versions,
  * the workspace Library, and package-lock.json (via npm install, unless --dry-run).
