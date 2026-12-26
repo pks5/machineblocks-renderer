@@ -1,0 +1,82 @@
+<!--Render Target Documentation — GeometryEngine
+  FQN: com.machineblocks.bml.target.render.documentation.GeometryEngine-->
+<rdoc:GeometryEngine xmlns="http://blockml.org/bml"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:engine="org.blockml.bml.engine.blockrender"
+  xmlns:rdoc="com.machineblocks.bml.target.render.documentation">
+
+  <baseType>
+    core:Documentation
+  </baseType>
+  <is>
+    Prospective geometry-engine layer of the MachineBlocks renderer
+  </is>
+  <isNot>
+    The BlockML Render Target machineblocks-v3-scad. The Block Render Engine
+    @blockml/block-render-engine. geometry-engine is a planned geometry backend
+    layer of this renderer.
+  </isNot>
+  <summary>
+    Today this renderer always renders MachineBlocks with OpenSCAD. The
+    prospective goal is an additional abstraction layer named geometry-engine,
+    so that backend becomes configurable. The first version hardcodes the
+    default geometry-engine in the render target package.json
+    blockml.target.options. A render call may pass a geometry-engine and
+    override that default for the call. This layer is not implemented yet.
+  </summary>
+  <documentation>
+    Status: prospective goal. The current renderer does not implement
+    geometry-engine. Current output remains MachineBlocks V3 OpenSCAD.
+
+    Background. This renderer currently always renders MachineBlocks with
+    OpenSCAD. That path is the BlockML Render Target named
+    machineblocks-v3-scad. Processors of that target call the Block Render
+    Engine. Those two names stay as they are.
+
+    Goal. The MachineBlocks renderer shall gain an additional abstraction
+    layer named geometry-engine. The layer names the geometry backend of a
+    render. OpenSCAD is the backend in use today and the intended first
+    geometry-engine.
+
+    Configuration. The default geometry-engine is intended to sit with the
+    other target options of @machineblocks/render-target, in package.json
+    under blockml.target.options, beside outputDir and requiresHostFile. A
+    consuming project can later override that default under
+    blockml.targets for machineblocks-v3-scad, using the same merge the host
+    already applies to other target options.
+
+    First version. The first version of this layer hardcodes the
+    geometry-engine as the default in those target options. The hardcoded
+    default is OpenSCAD.
+
+    Render calls. A render call may pass a geometry-engine and override the
+    default geometry-engine for that call. Render calls are
+    RenderTarget.render of this target, blockml compile
+    machineblocks-v3-scad, and machineblocks compile.
+
+    Distinct names:
+
+    - BlockML Render Target — registered compiler target
+      machineblocks-v3-scad of @machineblocks/render-target
+    - Block Render Engine — @blockml/block-render-engine, the CompilerEngine
+      that processors call
+    - geometry-engine — planned geometry backend of this renderer
+  </documentation>
+  <references>
+    <see type="rdoc:TargetRegistration" relation="SeeAlso">
+      Current target options and how a host constructs this Render Target.
+    </see>
+    <see type="rdoc:Introduction" relation="SeeAlso">
+      Current purpose of this SCAD render target.
+    </see>
+    <see type="rdoc:TargetRegistration" relation="ContrastsWith">
+      TargetRegistration describes the BlockML Render Target
+      machineblocks-v3-scad. geometry-engine is the planned geometry backend
+      under that target.
+    </see>
+    <see type="engine:README" relation="ContrastsWith">
+      Block Render Engine is the CompilerEngine. geometry-engine is the
+      planned geometry backend of this renderer.
+    </see>
+  </references>
+</rdoc:GeometryEngine>

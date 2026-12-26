@@ -80,6 +80,10 @@
     - configSet: ConfigSet FQN for a geometry block or a set.
     - settingsFormat: pseudo-map (default) or object.
 
+    Prospective: a later version shall add a geometry-engine option among
+    these target options. The first version hardcodes that default. A render
+    call may override it for that call. Current options stay as listed above.
+
     Output directory:
 
     Order: --out for one run, then blockml.targets["machineblocks-v3-scad"].outputDir,
@@ -119,5 +123,6 @@
   ]]></documentation>
   <references>
     <see type="rdoc:RendererPipeline" relation="ReadNext" />
+    <see type="rdoc:GeometryEngine" relation="SeeAlso" />
   </references>
 </rdoc:TargetRegistration>

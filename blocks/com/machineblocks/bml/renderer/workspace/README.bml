@@ -4,6 +4,7 @@
   xmlns:core="org.blockml.bml.core"
   xmlns:engine="org.blockml.bml.engine.blockrender"
   xmlns:render="com.machineblocks.bml.target.render"
+  xmlns:rdoc="com.machineblocks.bml.target.render.documentation"
   xmlns:mbcli="com.machineblocks.bml.cli"
   xmlns:workspace="com.machineblocks.bml.renderer.workspace"
   xmlns:wsdocumentation="com.machineblocks.bml.renderer.workspace.documentation">
@@ -38,6 +39,7 @@
     <see type="wsdocumentation:Introduction" relation="ReadFirst" />
     <see type="wsdocumentation:PackageMap" relation="SeeAlso" />
     <see type="wsdocumentation:ArchitectureOverview" relation="SeeAlso" />
+    <see type="rdoc:GeometryEngine" relation="SeeAlso" />
     <see type="wsdocumentation:ReadingOrder" relation="SeeAlso" />
     <see type="wsdocumentation:LinkingRules" relation="SeeAlso" />
     <see type="wsdocumentation:TransferredSources" relation="SeeAlso" />

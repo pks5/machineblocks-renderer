@@ -2,7 +2,8 @@
   FQN: com.machineblocks.bml.cli.documentation.Configuration-->
 <clidoc:Configuration xmlns="http://blockml.org/bml"
   xmlns:core="org.blockml.bml.core"
-  xmlns:clidoc="com.machineblocks.bml.cli.documentation">
+  xmlns:clidoc="com.machineblocks.bml.cli.documentation"
+  xmlns:rdoc="com.machineblocks.bml.target.render.documentation">
 
   <baseType>
     core:Documentation
@@ -58,5 +59,6 @@
   ]]></documentation>
   <references>
     <see type="clidoc:TargetBootstrap" relation="ReadNext" />
+    <see type="rdoc:GeometryEngine" relation="SeeAlso" />
   </references>
 </clidoc:Configuration>

@@ -46,6 +46,7 @@
     <see type="scad:ScadRenderTarget" relation="SeeAlso" />
     <see type="rdoc:V1Scope" relation="SeeAlso" />
     <see type="rdoc:CustomizerBindings" relation="SeeAlso" />
+    <see type="rdoc:GeometryEngine" relation="SeeAlso" />
     <see type="render:TODOS" relation="SeeAlso" />
   </references>
 </render:README>
