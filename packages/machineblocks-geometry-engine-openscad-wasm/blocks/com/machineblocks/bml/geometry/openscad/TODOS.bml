@@ -1,0 +1,41 @@
+<!--MachineBlocks OpenSCAD WASM Geometry Engine — open todos
+  FQN: com.machineblocks.bml.geometry.openscad.TODOS-->
+<openscad:TODOS xmlns="http://blockml.org/bml"
+  xmlns:bml="org.blockml.bml.annotation.BmlAnnotation"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:openscad="com.machineblocks.bml.geometry.openscad">
+
+  <baseType>
+    core:Todos
+  </baseType>
+  <is>
+    The open todos of the OpenSCAD WebAssembly geometry engine
+  </is>
+  <references>
+    <see type="core:Todos" relation="Extends">
+      Base type for library todo lists.
+    </see>
+  </references>
+  <aggregations>
+    <todos override="true">
+      <composition>
+        <core:Todos.Todo bml:id="gplCorrespondingSource">
+          <summary><![CDATA[Settle how the OpenSCAD corresponding source is provided]]></summary>
+          <description><![CDATA[Before publishing the package: decide how the publisher provides the corresponding source of the GPL-3.0 runtime (own copy of OpenSCAD at revision ce5039f8a plus the `wasm-base` sources, or a written offer with contact address). The libraries come from the unpinned `openscad/wasm-base:latest` image, so their exact versions are not recorded. Needs a legal review; update `runtime/SOURCE.md` and openscad:OpenScadRuntime. Also confirm the package license expression for Apache-2.0 code plus the GPL runtime.]]></description>
+        </core:Todos.Todo>
+        <core:Todos.Todo bml:id="fonts">
+          <summary><![CDATA[Ship fonts so that text() renders]]></summary>
+          <description><![CDATA[No fonts are shipped, so OpenSCAD `text()` does not render. Choose fonts with a license compatible with distribution, pass them with a `fonts.conf` as `baseFiles` of the renderer, and document them in openscad:OpenScadRuntime.]]></description>
+        </core:Todos.Todo>
+        <core:Todos.Todo bml:id="payloadSize">
+          <summary><![CDATA[Reduce the payload of every prepare]]></summary>
+          <description><![CDATA[Every prepare collects and returns all SCAD files (about 440 KB for Brick) plus the SVG assets (708 KB), although the library and assets rarely change. Consider a contract extension for files the webview part can cache, or loading library files by URL.]]></description>
+        </core:Todos.Todo>
+        <core:Todos.Todo bml:id="windowsPaths">
+          <summary><![CDATA[Test on Windows]]></summary>
+          <description><![CDATA[Path handling (generated definitions under `outDir`, openscad:LibraryAssets, diagnostic paths) is tested only with POSIX paths. Run the tests with Windows-style paths.]]></description>
+        </core:Todos.Todo>
+      </composition>
+    </todos>
+  </aggregations>
+</openscad:TODOS>

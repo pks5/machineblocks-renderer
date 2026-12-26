@@ -1,0 +1,128 @@
+<!--MachineBlocks OpenSCAD WASM Geometry Engine — OpenScadWasmEngine
+  FQN: com.machineblocks.bml.geometry.openscad.OpenScadWasmEngine-->
+<openscad:OpenScadWasmEngine xmlns="http://blockml.org/bml"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:type="org.blockml.bml.type"
+  xmlns:gdoc="com.machineblocks.bml.geometry.documentation"
+  xmlns:gtype="com.machineblocks.bml.geometry.type"
+  xmlns:rapi="com.machineblocks.bml.target.render.api"
+  xmlns:rtype="com.machineblocks.scad.renderer.type"
+  xmlns:openscad="com.machineblocks.bml.geometry.openscad">
+
+  <baseType>
+    core:Block
+  </baseType>
+  <is>
+    The OpenSCAD WebAssembly geometry engine
+  </is>
+  <isnot>
+    A host; it does not compile, show a view, or write files
+  </isnot>
+  <documentation>
+    <![CDATA[
+    Implements gdoc:EngineContract for the compile target `compileTarget`.
+
+    ## Host part: prepareModel
+
+    - The entry file is the first non-root file of the compile whose path ends in `.scad`. Its
+      contents come from `context.readFile`; a compile without such a file, or whose entry is
+      not readable, fails with a message.
+    - The entry is collected with `collectScadFiles` of `@machineblocks/scad-renderer`, reading
+      through `context.readFile`.
+    - A compiled file imports the generated files of other definitions: the ConfigSet, child
+      types of composites, part types of Sets. A compile of one file does not produce them. A
+      `missing` reference that resolves to a `.scad` file under the compile's `outDir` is the
+      output of the definition at that FQN path, so the engine calls
+      `context.compileDefinition(fqn)` and collects again, until no such reference is missing.
+      Each FQN is compiled at most once per prepare. Missing references outside `outDir`
+      belong to other packages, which must ship their output.
+    - The engine adds the MachineBlocks library assets (openscad:LibraryAssets).
+    - `prepare` fails when references stay `missing` or when the collector stops at a limit;
+      the message names at most three references.
+    - `unresolved` references become warnings `Not followed: <reference>` at their file and
+      line.
+    - The payload is the `CollectedScad` (rtype:CollectedScad) plus the binding plan of the
+      entry file (rapi:BindingPlan), the compile's `customizer` entry under the entry's report
+      path. File contents are text or plain `Uint8Array`.
+    - The customization plan (gtype:CustomizationPlan) comes from the binding plan: a property
+      with status `bound` is effective; any other status is not, with the plan's reason, or
+      `Derived from <expression>.`, or the status as reason. The plan's config becomes the
+      customization config without its `variable`. Without binding plan, for example for a
+      Set, there is no customization plan.
+
+    ## Host part: preparePresets
+
+    The target T is prepared like `prepareModel`. The preset file is the `.json` the catalog
+    compile writes at the path of T, next to T's `.scad`; when there is none, the catalog's
+    first non-root `.json`. Its text, read through `context.readFile`, joins the payload. It
+    must be JSON with a non-empty object `parameterSets`; the keys in file order are the
+    `parameterSets` of the result. Preset previews have no customization plan.
+
+    ## Webview part
+
+    - The factory creates one `@machineblocks/scad-renderer-wasm` renderer per view, lazily on
+      the first render, with the runtime files `runtime/openscad.js` and `runtime/openscad.wasm`
+      relative to `baseUrl` (openscad:OpenScadRuntime).
+    - `render` restores file contents that arrive as another buffer type into `Uint8Array`,
+      renders the payload with `presetFile`, `presetName` and the parameters as `-D` defines,
+      and maps diagnostic paths from virtual to real paths (`mapDiagnosticPaths`). A failed
+      render rejects with `GeometryEngineError` carrying the mapped diagnostics.
+    - `encodeParameters` calls `encodeDefines` of `@machineblocks/render-target/customizer`
+      with the payload's binding plan. `parameters` are the defines, or `undefined` when there
+      are none; the errors are the plan's value errors. Without binding plan nothing is encoded.
+    - `dispose` disposes the renderer.
+
+    ## Gaps in the packages it builds on
+
+    - `@machineblocks/scad-renderer`: a run fails as soon as OpenSCAD reports an error.
+      OpenSCAD reports a missing `import()` file as an error but still renders without it;
+      there is no option to render anyway.
+    - `@machineblocks/core`: the package does not declare which files its SCAD library loads by
+      computed `import()` paths (openscad:LibraryAssets).
+    - `@machineblocks/render-target`: the compile report has a binding plan only for block
+      files; `encodeDefines` passes a scalar of the wrong kind through unchanged.
+    - OpenSCAD runtime: no fonts are shipped, and the source of the statically linked libraries
+      is not pinned (openscad:OpenScadRuntime).
+    ]]>
+  </documentation>
+  <references>
+    <see type="gdoc:EngineContract" relation="Requires" />
+    <see type="openscad:LibraryAssets" relation="Requires" />
+    <see type="openscad:OpenScadRuntime" relation="Requires" />
+    <see type="rapi:BindingPlan" relation="Requires" />
+    <see type="rtype:CollectedScad" relation="Requires" />
+    <see type="gtype:CustomizationPlan" relation="SeeAlso" />
+  </references>
+  <properties>
+    <engineId type="type:Text">
+      <value>openscad-wasm</value>
+      <documentation>
+        Manifest id.
+      </documentation>
+    </engineId>
+    <displayName type="type:Text">
+      <value>OpenSCAD WASM</value>
+      <documentation>
+        Manifest displayName.
+      </documentation>
+    </displayName>
+    <compileTarget type="type:Text">
+      <value>machineblocks-v3-scad</value>
+      <documentation>
+        Manifest compileTarget.
+      </documentation>
+    </compileTarget>
+    <hostPath type="type:FilePath">
+      <value>./dist/host.cjs</value>
+      <documentation>
+        Manifest host.
+      </documentation>
+    </hostPath>
+    <webviewPath type="type:FilePath">
+      <value>./dist/webview.js</value>
+      <documentation>
+        Manifest webview.
+      </documentation>
+    </webviewPath>
+  </properties>
+</openscad:OpenScadWasmEngine>

@@ -1,0 +1,109 @@
+<!--MachineBlocks Geometry Engine Contract — CustomizationPlan
+  FQN: com.machineblocks.bml.geometry.type.CustomizationPlan-->
+<gtype:CustomizationPlan xmlns="http://blockml.org/bml"
+  xmlns:type="org.blockml.bml.type"
+  xmlns:gtype="com.machineblocks.bml.geometry.type">
+
+  <baseType>
+    type:StructType
+  </baseType>
+  <is>
+    Which customizer values a geometry engine applies to one prepared preview
+  </is>
+  <documentation>
+    <![CDATA[
+    A host's customizer edits BML values. The plan tells it, per property, whether a value
+    changes the rendering, and which config profiles can be chosen. The values themselves reach
+    the engine through `encodeParameters`. A property the plan does not list has no effect.
+    ]]>
+  </documentation>
+  <properties>
+    <config type="gtype:CustomizationPlan.Config">
+      <documentation>
+        The ConfigSet of the compiled file and its profiles. Absent when the file uses none.
+        (optional)
+      </documentation>
+    </config>
+  </properties>
+  <aggregations>
+    <properties type="gtype:CustomizationPlan.Property[]">
+      <documentation>
+        One entry per property of the definition. (required)
+      </documentation>
+    </properties>
+  </aggregations>
+  <subBlocks>
+    <Property>
+      <baseType>
+        type:StructType
+      </baseType>
+      <is>
+        Whether one property reaches the rendering
+      </is>
+      <properties>
+        <name type="type:Text">
+          <documentation>
+            Property name. (required)
+          </documentation>
+        </name>
+        <effective type="type:Boolean">
+          <documentation>
+            True when a value of this property changes the rendering. (required)
+          </documentation>
+        </effective>
+        <reason type="type:Text">
+          <documentation>
+            Why the property has no effect, for example the expression it derives from. (optional)
+          </documentation>
+        </reason>
+      </properties>
+    </Property>
+    <Config>
+      <baseType>
+        type:StructType
+      </baseType>
+      <is>
+        The selectable config profiles of a compiled file
+      </is>
+      <properties>
+        <configSet type="type:Text">
+          <documentation>
+            FQN of the ConfigSet the compile resolved. (required)
+          </documentation>
+        </configSet>
+        <defaultProfile type="type:Text">
+          <documentation>
+            Profile id the file uses without a choice. (required)
+          </documentation>
+        </defaultProfile>
+      </properties>
+      <aggregations>
+        <profiles type="gtype:CustomizationPlan.Profile[]">
+          <documentation>
+            Profiles in declaration order. (required)
+          </documentation>
+        </profiles>
+      </aggregations>
+    </Config>
+    <Profile>
+      <baseType>
+        type:StructType
+      </baseType>
+      <is>
+        One selectable config profile
+      </is>
+      <properties>
+        <id type="type:Text">
+          <documentation>
+            Profile id, the value of the configProfile option of encodeParameters. (required)
+          </documentation>
+        </id>
+        <name type="type:Text">
+          <documentation>
+            Display name. (optional)
+          </documentation>
+        </name>
+      </properties>
+    </Profile>
+  </subBlocks>
+</gtype:CustomizationPlan>

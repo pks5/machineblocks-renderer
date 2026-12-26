@@ -1,0 +1,35 @@
+<!--MachineBlocks OpenSCAD WASM Geometry Engine — README
+  FQN: com.machineblocks.bml.geometry.openscad.README-->
+<openscad:README xmlns="http://blockml.org/bml"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:gdoc="com.machineblocks.bml.geometry.documentation"
+  xmlns:openscad="com.machineblocks.bml.geometry.openscad">
+
+  <baseType>
+    core:ReadMe
+  </baseType>
+  <is>
+    Reading entry for the OpenSCAD WebAssembly geometry engine library
+  </is>
+  <documentation>
+    <![CDATA[
+    `@machineblocks/geometry-engine-openscad-wasm` is the first geometry engine of
+    MachineBlocks and the reference engine: its result is the baseline other engines are
+    compared with. Hosts install it like any other engine package and load it through the
+    contract (gdoc:EngineContract).
+
+    - `OpenScadWasmEngine`: what the host part prepares and how the webview part renders.
+    - `LibraryAssets`: the asset files of the MachineBlocks SCAD library the engine supplies.
+    - `OpenScadRuntime`: the shipped OpenSCAD WebAssembly build and its GPL obligations.
+    - `TODOS`: open work of the engine.
+
+    Companions: `package.json` (manifest under `machineblocks.geometryEngine`), `src/host`
+    (Node.js part, bundled to `dist/host.cjs`), `src/webview` (browser part, bundled to
+    `dist/webview.js`), `runtime/` (OpenSCAD files and license texts), `test/`.
+    ]]>
+  </documentation>
+  <references>
+    <see type="openscad:OpenScadWasmEngine" relation="ReadFirst" />
+    <see type="gdoc:EngineContract" relation="Requires" />
+  </references>
+</openscad:README>

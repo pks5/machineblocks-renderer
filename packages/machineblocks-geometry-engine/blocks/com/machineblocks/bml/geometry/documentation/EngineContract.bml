@@ -1,0 +1,100 @@
+<!--MachineBlocks Geometry Engine Contract — EngineContract
+  FQN: com.machineblocks.bml.geometry.documentation.EngineContract-->
+<gdoc:EngineContract xmlns="http://blockml.org/bml"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:gdoc="com.machineblocks.bml.geometry.documentation"
+  xmlns:gtype="com.machineblocks.bml.geometry.type">
+
+  <baseType>
+    core:Documentation
+  </baseType>
+  <is>
+    The contract between a geometry engine package and its host
+  </is>
+  <summary>
+    What an engine package declares, what its host and webview parts provide, and what a host
+    may rely on without knowing the engine's geometry backend.
+  </summary>
+  <documentation>
+    <![CDATA[
+    ## API version
+
+    `GEOMETRY_ENGINE_API_VERSION` is 1. A host loads an engine only when the manifest's
+    `apiVersion` equals the version it supports. The version changes only on breaking changes
+    of this contract; additive changes keep it.
+
+    ## Package
+
+    An engine is an npm package whose `package.json` has the key `machineblocks.geometryEngine`
+    (gtype:GeometryEngineManifest). Both bundles are self-contained: a host may load the package
+    from its extracted tarball, without installing its dependencies. Runtime files the webview
+    part loads (for example a WebAssembly binary) ship inside the package. The package version
+    follows the MachineBlocks lockstep; the contract version is `apiVersion`.
+
+    ## Host part
+
+    The `host` file is a CommonJS module for Node.js 20 or newer that exports `host`, a
+    `GeometryEngineHost`:
+
+    - `prepareModel(output, context)` prepares the preview of one compiled Block or Set and
+      returns gtype:PreparedGeometry.
+    - `preparePresets(target, catalog, context)` prepares the preview of a `BlockPresets(T)`
+      catalog: `target` is the compile of T, `catalog` the compile of the catalog. The result
+      also lists `parameterSets`, the names the webview part accepts as `presetName`.
+
+    `output`, `target` and `catalog` are gtype:CompiledOutput, successful compiles whose
+    `target` equals the manifest's `compileTarget`; the host checks this before it calls the
+    engine. `context` offers:
+
+    - `readFile(absolutePath)`: file contents, compile output from the host's memory first,
+      other files (libraries) from disk. `undefined` means the file does not exist. Paths use
+      `/` separators.
+    - `compileDefinition(fqn)`: compiles another definition by FQN and returns its
+      gtype:CompiledOutput. The engine uses it for generated files the entry file needs that a
+      compile of one file does not produce. The host adds such compiles to the preview's
+      inputs, so they are repeated when the preview is refreshed after a save.
+
+    A prepare that cannot produce a renderable payload throws an `Error` whose message the host
+    shows. The payload must be structured-cloneable: plain data, strings, numbers, arrays and
+    `Uint8Array`.
+
+    ## Webview part
+
+    The `webview` file is a classic script for a browser page. Before the host loads it, the
+    page defines `globalThis.machineblocksGeometryEngines`, a registry with
+    `register(id, factory)`. The script calls `registerGeometryEngine(id, factory)` once with
+    the manifest's `id`. The host calls `factory({ baseUrl })`, where `baseUrl` is the URL of
+    the package root with a trailing `/`; the engine finds its runtime files relative to it.
+    The factory returns a `GeometryEngineView`:
+
+    - `render({ payload, presetName?, parameters? }, { signal? })` renders a payload from
+      `prepareModel` or `preparePresets` and resolves to `{ model, diagnostics, elapsedMs }`:
+      the mesh (`MeshModel`), warnings and infos as gtype:EngineMessage with real file paths,
+      and the render time. A failed render rejects with `GeometryEngineError`, whose
+      `diagnostics` hold the engine's messages with real file paths. An aborted render rejects
+      with an error named `AbortError` (`isAbortError`). One view renders one request at a
+      time; the host aborts a running render before it starts the next.
+    - `encodeParameters(payload, values, { configProfile? })` translates customizer values
+      into the opaque `parameters` of `render`. `values` maps property names to BML values in
+      authored JSON form; `configProfile` is the id of a profile of the plan's config.
+      It returns `{ parameters, errors }`; each error has `source` (`property` or `config`),
+      `property` and `message`. `parameters` is `undefined` when nothing changes the rendering.
+    - `dispose()` releases all resources.
+
+    Without registry the script throws; it is not meant to run outside a host page.
+
+    ## What a host may rely on
+
+    The host owns compiling, the customizer UI, the mesh view, and the downloads. It reads
+    `warnings`, `customization`, `parameterSets`, the render result, and the errors of
+    `encodeParameters`. It does not read `payload` or `parameters`.
+    ]]>
+  </documentation>
+  <references>
+    <see type="gtype:GeometryEngineManifest" relation="Requires" />
+    <see type="gtype:CompiledOutput" relation="Requires" />
+    <see type="gtype:PreparedGeometry" relation="Requires" />
+    <see type="gtype:CustomizationPlan" relation="Requires" />
+    <see type="gtype:EngineMessage" relation="Requires" />
+  </references>
+</gdoc:EngineContract>

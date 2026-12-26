@@ -7,6 +7,8 @@
   xmlns:engine="org.blockml.bml.engine.blockrender"
   xmlns:render="com.machineblocks.bml.target.render"
   xmlns:mbcli="com.machineblocks.bml.cli"
+  xmlns:geometry="com.machineblocks.bml.geometry"
+  xmlns:openscad="com.machineblocks.bml.geometry.openscad"
   xmlns:workspace="com.machineblocks.bml.renderer.workspace">
 
   <baseType>
@@ -21,13 +23,15 @@
   <documentation>
     Documentation and SSOT hub for the MachineBlocks Renderer monorepo.
 
-    This workspace orients three publishable packages:
+    This workspace orients five publishable packages:
 
     - @machineblocks/core — domain library and the SCAD runtime
     - @machineblocks/render-target — BML to MachineBlocks V3 SCAD
     - @machineblocks/cli — thin MachineBlocks host over the BlockML compiler
+    - @machineblocks/geometry-engine — contract between hosts and geometry engines
+    - @machineblocks/geometry-engine-openscad-wasm — the OpenSCAD WASM geometry engine
 
-    The three packages share one version. @blockml/block-render-engine is the
+    The packages share one version. @blockml/block-render-engine is the
     CompilerEngine those processors call. It is authored in the BlockML
     toolchain and versioned with the other @blockml/* packages. @blockml/core
     supplies the language. Neither of those two is authored here.
@@ -62,6 +66,8 @@
         <engine:Library />
         <render:Library />
         <mbcli:Library />
+        <geometry:Library />
+        <openscad:Library />
       </composition>
     </dependencies>
   </aggregations>

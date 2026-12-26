@@ -1,0 +1,82 @@
+<!--MachineBlocks Geometry Engine Contract — CompiledOutput
+  FQN: com.machineblocks.bml.geometry.type.CompiledOutput-->
+<gtype:CompiledOutput xmlns="http://blockml.org/bml"
+  xmlns:type="org.blockml.bml.type"
+  xmlns:gtype="com.machineblocks.bml.geometry.type">
+
+  <baseType>
+    type:StructType
+  </baseType>
+  <is>
+    One successful compile handed to a geometry engine
+  </is>
+  <documentation>
+    <![CDATA[
+    The part of a BlockML compile report a geometry engine needs. The host compiles with
+    `write: false`, so `files` carry their contents; the same contents are readable through
+    `context.readFile`.
+    ]]>
+  </documentation>
+  <properties>
+    <target type="type:Text">
+      <documentation>
+        Compile target that produced the output. (required)
+      </documentation>
+    </target>
+    <rootDir type="type:FilePath">
+      <documentation>
+        Absolute project root. (required)
+      </documentation>
+    </rootDir>
+    <outDir type="type:FilePath">
+      <documentation>
+        Absolute output directory of the compile target. (optional)
+      </documentation>
+    </outDir>
+    <customizer type="type:Text">
+      <documentation>
+        Target-specific customizer data per file, keyed by the file's report path.
+        TS type: Record of path to unknown. (optional)
+      </documentation>
+    </customizer>
+  </properties>
+  <aggregations>
+    <files type="gtype:CompiledOutput.File[]">
+      <documentation>
+        Files of the compile in report order. (required)
+      </documentation>
+    </files>
+  </aggregations>
+  <subBlocks>
+    <File>
+      <baseType>
+        type:StructType
+      </baseType>
+      <is>
+        One file of a compile
+      </is>
+      <properties>
+        <path type="type:Text">
+          <documentation>
+            Path as the report lists it, relative to the output directory. (required)
+          </documentation>
+        </path>
+        <absolutePath type="type:FilePath">
+          <documentation>
+            Absolute planned path. (required)
+          </documentation>
+        </absolutePath>
+        <rootFile type="type:Boolean">
+          <documentation>
+            True for a host file the target writes beside the outputs. (required)
+          </documentation>
+        </rootFile>
+        <content type="type:Text">
+          <documentation>
+            File contents. (optional)
+          </documentation>
+        </content>
+      </properties>
+    </File>
+  </subBlocks>
+</gtype:CompiledOutput>

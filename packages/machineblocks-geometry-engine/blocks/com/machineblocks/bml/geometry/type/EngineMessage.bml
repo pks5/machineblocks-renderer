@@ -1,0 +1,42 @@
+<!--MachineBlocks Geometry Engine Contract — EngineMessage
+  FQN: com.machineblocks.bml.geometry.type.EngineMessage-->
+<gtype:EngineMessage xmlns="http://blockml.org/bml"
+  xmlns:type="org.blockml.bml.type"
+  xmlns:gtype="com.machineblocks.bml.geometry.type">
+
+  <baseType>
+    type:StructType
+  </baseType>
+  <is>
+    A warning, error or info of a geometry engine
+  </is>
+  <documentation>
+    <![CDATA[
+    Used for the warnings of a prepare and the diagnostics of a render. `file` is a real
+    absolute path when the engine can map the message to a file; a host can then show it at
+    that file and line.
+    ]]>
+  </documentation>
+  <properties>
+    <severity type="type:Text">
+      <documentation>
+        error, warning or info. (required)
+      </documentation>
+    </severity>
+    <message type="type:Text">
+      <documentation>
+        Readable message. (required)
+      </documentation>
+    </message>
+    <file type="type:FilePath">
+      <documentation>
+        Real absolute path of the file the message refers to. (optional)
+      </documentation>
+    </file>
+    <line type="type:Integer">
+      <documentation>
+        1-based line in file. (optional)
+      </documentation>
+    </line>
+  </properties>
+</gtype:EngineMessage>

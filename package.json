@@ -22,7 +22,7 @@
     "vitest": "^3.0.5"
   },
   "scripts": {
-    "build": "npm run build -w @machineblocks/render-target && npm run build -w @machineblocks/cli",
+    "build": "npm run build -w @machineblocks/render-target && npm run build -w @machineblocks/cli && npm run build -w @machineblocks/geometry-engine && npm run build -w @machineblocks/geometry-engine-openscad-wasm",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "validate": "blockml validate",

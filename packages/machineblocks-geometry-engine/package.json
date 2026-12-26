@@ -1,0 +1,58 @@
+{
+  "name": "@machineblocks/geometry-engine",
+  "version": "3.0.1",
+  "description": "MachineBlocks geometry engine contract — engine manifest, host and webview interfaces, mesh export and viewer",
+  "license": "Apache-2.0",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pks5/machineblocks-renderer.git",
+    "directory": "packages/machineblocks-geometry-engine"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "blockml": {
+    "library": "./blocks/com/machineblocks/bml/geometry/Library.bml"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./viewer": {
+      "types": "./dist/viewer.d.ts",
+      "import": "./dist/viewer.js"
+    }
+  },
+  "files": [
+    "dist",
+    "blocks"
+  ],
+  "scripts": {
+    "build": "tsc --build",
+    "prepublishOnly": "npm run build",
+    "test": "vitest run --root ../.. packages/machineblocks-geometry-engine/test"
+  },
+  "dependencies": {
+    "@blockml/core": "^1.4.7",
+    "@machineblocks/scad-react": "^0.1.2",
+    "@machineblocks/scad-renderer": "^0.1.2"
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "three": ">=0.160"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "three": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

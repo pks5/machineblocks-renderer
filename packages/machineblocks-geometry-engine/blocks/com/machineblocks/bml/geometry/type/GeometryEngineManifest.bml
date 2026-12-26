@@ -1,0 +1,57 @@
+<!--MachineBlocks Geometry Engine Contract — GeometryEngineManifest
+  FQN: com.machineblocks.bml.geometry.type.GeometryEngineManifest-->
+<gtype:GeometryEngineManifest xmlns="http://blockml.org/bml"
+  xmlns:type="org.blockml.bml.type"
+  xmlns:gtype="com.machineblocks.bml.geometry.type"
+  xmlns:gdoc="com.machineblocks.bml.geometry.documentation">
+
+  <baseType>
+    type:StructType
+  </baseType>
+  <is>
+    The geometry engine declaration in an engine package's package.json
+  </is>
+  <documentation>
+    <![CDATA[
+    Value of `machineblocks.geometryEngine` in the engine package's `package.json`.
+    `readGeometryEngineManifest(packageJson)` reads and checks it; it throws when a field is
+    missing or has the wrong type. File paths are relative to the package root
+    (gdoc:EngineContract).
+    ]]>
+  </documentation>
+  <references>
+    <see type="gdoc:EngineContract" relation="SeeAlso" />
+  </references>
+  <properties>
+    <id type="type:Text">
+      <documentation>
+        Stable engine id, for example openscad-wasm. Hosts select engines by this id. (required)
+      </documentation>
+    </id>
+    <displayName type="type:Text">
+      <documentation>
+        Name shown to users. (required)
+      </documentation>
+    </displayName>
+    <apiVersion type="type:Integer">
+      <documentation>
+        Contract version the engine implements, GEOMETRY_ENGINE_API_VERSION. (required)
+      </documentation>
+    </apiVersion>
+    <compileTarget type="type:Text">
+      <documentation>
+        Compile target whose output the engine consumes, for example machineblocks-v3-scad. (required)
+      </documentation>
+    </compileTarget>
+    <host type="type:FilePath">
+      <documentation>
+        CommonJS module of the host part. (required)
+      </documentation>
+    </host>
+    <webview type="type:FilePath">
+      <documentation>
+        Classic script of the webview part. (required)
+      </documentation>
+    </webview>
+  </properties>
+</gtype:GeometryEngineManifest>

@@ -6,7 +6,9 @@
   xmlns:engine="org.blockml.bml.engine.blockrender"
   xmlns:mb="com.machineblocks.bml"
   xmlns:render="com.machineblocks.bml.target.render"
-  xmlns:mbcli="com.machineblocks.bml.cli">
+  xmlns:mbcli="com.machineblocks.bml.cli"
+  xmlns:geometry="com.machineblocks.bml.geometry"
+  xmlns:openscad="com.machineblocks.bml.geometry.openscad">
 
   <baseType>
     core:Documentation
@@ -41,6 +43,16 @@
       packages/machineblocks-cli/blocks/com/machineblocks/bml/cli/Library.bml
       Convenience layer over the target. Recommended entry for MachineBlocks users.
 
+    - @machineblocks/geometry-engine — com.machineblocks.bml.geometry.Library
+      packages/machineblocks-geometry-engine/blocks/com/machineblocks/bml/geometry/Library.bml
+      Contract between hosts such as the MachineBlocks VS Code extension and the
+      geometry engines they install: manifest, host part, webview part, viewer.
+
+    - @machineblocks/geometry-engine-openscad-wasm — com.machineblocks.bml.geometry.openscad.Library
+      packages/machineblocks-geometry-engine-openscad-wasm/blocks/com/machineblocks/bml/geometry/openscad/Library.bml
+      First geometry engine, id openscad-wasm. Renders machineblocks-v3-scad
+      output with the bundled OpenSCAD WebAssembly runtime (GPL-3.0-or-later).
+
     This hub — com.machineblocks.bml.renderer.workspace.Library
       blocks/com/machineblocks/bml/renderer/workspace/Library.bml
       Monorepo orientation only. Not a publishable product library.
@@ -57,5 +69,7 @@
     <see type="engine:Library" relation="SeeAlso" />
     <see type="render:Library" relation="SeeAlso" />
     <see type="mbcli:Library" relation="SeeAlso" />
+    <see type="geometry:Library" relation="SeeAlso" />
+    <see type="openscad:Library" relation="SeeAlso" />
   </references>
 </wsdocumentation:PackageMap>

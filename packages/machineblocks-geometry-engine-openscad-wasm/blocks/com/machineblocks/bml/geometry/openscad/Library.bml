@@ -1,0 +1,69 @@
+<!--MachineBlocks OpenSCAD WASM Geometry Engine Library
+  FQN: com.machineblocks.bml.geometry.openscad.Library-->
+<openscad:Library xmlns="http://blockml.org/bml"
+  xmlns:blockml="org.blockml.bml"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:mb="com.machineblocks.bml"
+  xmlns:geometry="com.machineblocks.bml.geometry"
+  xmlns:render="com.machineblocks.bml.target.render"
+  xmlns:renderer="com.machineblocks.scad.renderer"
+  xmlns:wasm="com.machineblocks.scad.renderer.wasm"
+  xmlns:openscad="com.machineblocks.bml.geometry.openscad">
+
+  <baseType>
+    core:BlockLibrary
+  </baseType>
+  <is>
+    The OpenSCAD WebAssembly geometry engine library catalog
+  </is>
+  <version>
+    3.0.1
+  </version>
+  <documentation>
+    Publishable engine library (com.machineblocks.bml.geometry.openscad.Library).
+    npm package @machineblocks/geometry-engine-openscad-wasm, engine id
+    openscad-wasm. Implements the geometry engine contract
+    (com.machineblocks.bml.geometry) for the compile target
+    machineblocks-v3-scad with the official OpenSCAD WebAssembly build.
+
+    Internally the engine is OpenSCAD-specific: it collects .scad files, supplies
+    the assets of the MachineBlocks SCAD library, renders with
+    @machineblocks/scad-renderer-wasm, and translates customizer values with the
+    binding plan of @machineblocks/render-target. Hosts see only the contract.
+
+    Membership is the file tree under this Library.bml.
+  </documentation>
+  <references>
+    <see type="openscad:README" relation="ReadFirst" />
+  </references>
+  <language>
+    <blockml:language.English />
+  </language>
+  <properties>
+    <description override="true">
+      <value>OpenSCAD WebAssembly geometry engine for MachineBlocks</value>
+    </description>
+  </properties>
+  <aggregations>
+    <readMe override="true">
+      <composition>
+        <openscad:README />
+      </composition>
+    </readMe>
+    <dependencies override="true">
+      <composition>
+        <blockml:Library />
+        <mb:Library />
+        <geometry:Library />
+        <render:Library />
+        <renderer:Library />
+        <wasm:Library />
+      </composition>
+    </dependencies>
+    <todos override="true">
+      <composition>
+        <openscad:TODOS />
+      </composition>
+    </todos>
+  </aggregations>
+</openscad:Library>

@@ -1,0 +1,51 @@
+<!--MachineBlocks Geometry Engine Contract — PreparedGeometry
+  FQN: com.machineblocks.bml.geometry.type.PreparedGeometry-->
+<gtype:PreparedGeometry xmlns="http://blockml.org/bml"
+  xmlns:type="org.blockml.bml.type"
+  xmlns:gtype="com.machineblocks.bml.geometry.type"
+  xmlns:gdoc="com.machineblocks.bml.geometry.documentation">
+
+  <baseType>
+    type:StructType
+  </baseType>
+  <is>
+    What a geometry engine's host part prepares for one preview
+  </is>
+  <documentation>
+    <![CDATA[
+    Result of `prepareModel`, and with `parameterSets` of `preparePresets`
+    (gdoc:EngineContract). The host passes `payload` unchanged to the webview part.
+    ]]>
+  </documentation>
+  <references>
+    <see type="gdoc:EngineContract" relation="SeeAlso" />
+  </references>
+  <properties>
+    <payload type="type:Text">
+      <documentation>
+        Engine-specific, structured-cloneable data for render and encodeParameters. Opaque to
+        the host. TS type: unknown. (required)
+      </documentation>
+    </payload>
+    <customization type="gtype:CustomizationPlan">
+      <documentation>
+        Which customizer values the engine applies. Absent when it applies none, for example
+        for a Set. (optional)
+      </documentation>
+    </customization>
+  </properties>
+  <aggregations>
+    <warnings type="gtype:EngineMessage[]">
+      <documentation>
+        Problems that do not stop rendering, for example references the engine does not follow.
+        (required)
+      </documentation>
+    </warnings>
+    <parameterSets type="type:TextEntity[]">
+      <documentation>
+        Parameter set names in catalog order; only from preparePresets. Values for presetName.
+        (optional)
+      </documentation>
+    </parameterSets>
+  </aggregations>
+</gtype:PreparedGeometry>

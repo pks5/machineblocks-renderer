@@ -1,0 +1,42 @@
+<!--MachineBlocks Geometry Engine Contract — README
+  FQN: com.machineblocks.bml.geometry.README-->
+<geometry:README xmlns="http://blockml.org/bml"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:geometry="com.machineblocks.bml.geometry"
+  xmlns:gdoc="com.machineblocks.bml.geometry.documentation">
+
+  <baseType>
+    core:ReadMe
+  </baseType>
+  <is>
+    Reading entry for the MachineBlocks geometry engine contract library
+  </is>
+  <documentation>
+    <![CDATA[
+    A geometry engine turns compiled MachineBlocks output into a mesh. It is an npm package
+    with two self-contained bundles: a host part that runs in Node.js and prepares a payload
+    from the compile output, and a webview part that renders the payload in a browser page.
+    The package declares both in its `package.json` (`type.GeometryEngineManifest`).
+
+    The host treats the payload as opaque. It sees only the generic parts of the contract:
+    warnings and diagnostics (`type.EngineMessage`), the customization plan
+    (`type.CustomizationPlan`), parameter set names, and the mesh (`MeshModel`).
+
+    Package exports:
+
+    - `@machineblocks/geometry-engine`: the contract types, `GEOMETRY_ENGINE_API_VERSION`,
+      `readGeometryEngineManifest`, `registerGeometryEngine`, `GeometryEngineError`,
+      `isAbortError`, and `serializeStl` / `serialize3mf` for the mesh.
+    - `@machineblocks/geometry-engine/viewer`: `ModelViewer`, a React three.js view of a mesh.
+
+    Mesh type, serializers and viewer currently come from `@machineblocks/scad-renderer` and
+    `@machineblocks/scad-react`. That is an internal detail of this package: hosts import them
+    from here only.
+
+    Start at `documentation.EngineContract`.
+    ]]>
+  </documentation>
+  <references>
+    <see type="gdoc:EngineContract" relation="ReadFirst" />
+  </references>
+</geometry:README>

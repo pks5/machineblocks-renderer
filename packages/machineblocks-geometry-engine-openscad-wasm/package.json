@@ -1,0 +1,53 @@
+{
+  "name": "@machineblocks/geometry-engine-openscad-wasm",
+  "version": "3.0.1",
+  "description": "MachineBlocks geometry engine that renders machineblocks-v3-scad output with the official OpenSCAD WebAssembly build",
+  "license": "Apache-2.0 AND GPL-3.0-or-later",
+  "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pks5/machineblocks-renderer.git",
+    "directory": "packages/machineblocks-geometry-engine-openscad-wasm"
+  },
+  "sideEffects": false,
+  "blockml": {
+    "library": "./blocks/com/machineblocks/bml/geometry/openscad/Library.bml"
+  },
+  "machineblocks": {
+    "geometryEngine": {
+      "id": "openscad-wasm",
+      "displayName": "OpenSCAD WASM",
+      "apiVersion": 1,
+      "compileTarget": "machineblocks-v3-scad",
+      "host": "./dist/host.cjs",
+      "webview": "./dist/webview.js"
+    }
+  },
+  "files": [
+    "dist",
+    "runtime",
+    "blocks",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node scripts/build.mjs",
+    "prepublishOnly": "npm run build",
+    "test": "vitest run --root ../.. packages/machineblocks-geometry-engine-openscad-wasm/test"
+  },
+  "dependencies": {
+    "@blockml/core": "^1.4.7"
+  },
+  "devDependencies": {
+    "@machineblocks/geometry-engine": "^3.0.1",
+    "@machineblocks/render-target": "^3.0.1",
+    "@machineblocks/scad-renderer": "^0.1.2",
+    "@machineblocks/scad-renderer-wasm": "^0.1.2",
+    "esbuild": "^0.25.12"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,51 @@
+<!--MachineBlocks Geometry Engine Contract Library
+  FQN: com.machineblocks.bml.geometry.Library-->
+<geometry:Library xmlns="http://blockml.org/bml"
+  xmlns:blockml="org.blockml.bml"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:geometry="com.machineblocks.bml.geometry">
+
+  <baseType>
+    core:BlockLibrary
+  </baseType>
+  <is>
+    The MachineBlocks geometry engine contract library catalog
+  </is>
+  <version>
+    3.0.1
+  </version>
+  <documentation>
+    Publishable contract library (com.machineblocks.bml.geometry.Library).
+    npm package @machineblocks/geometry-engine.
+
+    Defines what a geometry engine package declares and provides, and what a
+    host such as the MachineBlocks VS Code add-on may rely on. A host knows
+    only this contract; it does not know which geometry backend an engine
+    runs. The first engine is @machineblocks/geometry-engine-openscad-wasm.
+
+    Membership is the file tree under this Library.bml.
+  </documentation>
+  <references>
+    <see type="geometry:README" relation="ReadFirst" />
+  </references>
+  <language>
+    <blockml:language.English />
+  </language>
+  <properties>
+    <description override="true">
+      <value>MachineBlocks geometry engine contract</value>
+    </description>
+  </properties>
+  <aggregations>
+    <readMe override="true">
+      <composition>
+        <geometry:README />
+      </composition>
+    </readMe>
+    <dependencies override="true">
+      <composition>
+        <blockml:Library />
+      </composition>
+    </dependencies>
+  </aggregations>
+</geometry:Library>

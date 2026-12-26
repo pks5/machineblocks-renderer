@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Publish the three workspace packages to npm in dependency order.
+# Publish the workspace packages to npm in dependency order.
 # Prerequisites: npm login, versions already bumped.
 set -euo pipefail
 
@@ -10,6 +10,8 @@ PACKAGES=(
   "@machineblocks/core"
   "@machineblocks/render-target"
   "@machineblocks/cli"
+  "@machineblocks/geometry-engine"
+  "@machineblocks/geometry-engine-openscad-wasm"
 )
 
 echo "Building all packages..."
