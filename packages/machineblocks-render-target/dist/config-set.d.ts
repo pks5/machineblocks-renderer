@@ -9,6 +9,15 @@ export interface ConfigPrelude {
     hidden: string;
     /** Default configProfile, the id of the first profile. */
     profile: string;
+    /** FQN of the selected ConfigSet. */
+    configSet: string;
+    /** Profiles of the selected set, in declaration order. */
+    profiles: {
+        id: string;
+        name: string;
+    }[];
+    /** Customizer variable that selects the profile. */
+    variable: string;
 }
 export declare function needsConfigSet(block: BlockDefinition, registry: Registry): boolean;
 export declare function resolveConfigSet(registry: Registry, sourceRoot: string): {

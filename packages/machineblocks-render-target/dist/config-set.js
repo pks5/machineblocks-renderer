@@ -8,6 +8,7 @@ import { isIdentifier, serializeLiteral } from "./serialize.js";
 import { withSourceMap } from "./source-map.js";
 import { CONFIG_SET_FQN, RENDER_TARGET_VERSION } from "./version.js";
 const CONFIG_SET_FILE = "com/machineblocks/bml/core/ConfigSet.bml";
+const PROFILE_VARIABLE = "configProfile";
 export function needsConfigSet(block, registry) {
     if (!isRenderBlock(block, registry) || isConfigSet(block, registry)) {
         return false;
@@ -92,9 +93,12 @@ export function loadConfigPrelude(registry, configSetFqn, outputRelativePath, ou
             useLine: `use <${relativePosix(outputDir, target)}>;`,
             dropdown: `/* [Config] */
 // Config profile
-configProfile = "${first.id}"; // [${options}]`,
-            hidden: `${hiddenCustomizer("config")} = ${functionName}(configProfile);`,
+${PROFILE_VARIABLE} = "${first.id}"; // [${options}]`,
+            hidden: `${hiddenCustomizer("config")} = ${functionName}(${PROFILE_VARIABLE});`,
             profile: first.id,
+            configSet: document.block.type,
+            profiles: profiles.profiles.map((profile) => ({ id: profile.id, name: profile.name })),
+            variable: PROFILE_VARIABLE,
         },
     };
 }

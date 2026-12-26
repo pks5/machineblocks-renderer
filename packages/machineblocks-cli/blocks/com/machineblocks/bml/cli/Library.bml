@@ -25,6 +25,11 @@
     Membership is the file tree under this Library.bml.
   </documentation>
   <changelog>
+    <change version="0.3.8">
+      Unreleased. The plans in customizer carry config, the resolved
+      ConfigSet with its profiles and default profile, unchanged from
+      @machineblocks/render-target.
+    </change>
     <change version="0.3.7">
       Unreleased. compile() returns a MachineBlocksCompileReport: on success,
       customizer holds the binding plan of each compiled block file, keyed by

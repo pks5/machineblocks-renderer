@@ -194,6 +194,16 @@ const LEAF = `<bricks:Leaf xmlns="http://blockml.org/bml"
 </bricks:Leaf>
 `;
 
+const SHOP_CONFIG = {
+  configSet: SHOP_FQN,
+  profiles: [
+    { id: "draft", name: "Draft" },
+    { id: "final", name: "Final" },
+  ],
+  defaultProfile: "draft",
+  variable: "configProfile",
+};
+
 const SET = `<sets:Kit xmlns="http://blockml.org/bml"
   xmlns:sets="com.example.bml.sets"
   xmlns:mbcore="com.machineblocks.bml.core">
@@ -298,13 +308,14 @@ function expectInvariant(content: string, plan: BindingPlan): void {
       values[property.name] = property.value;
     }
   }
-  const encoded = encodeDefines(plan, values);
+  const encoded = encodeDefines(plan, values, { configProfile: plan.config?.defaultProfile });
   expect(encoded.errors).toEqual([]);
   expect(encoded.ignored).toEqual([]);
+  expect(encoded.defines.configProfile).toBe(plan.config?.defaultProfile);
   const variables = Object.fromEntries(plan.variables.map((variable) => [variable.name, variable.value]));
   const assignments = customizerAssignments(content);
   expect(Object.keys(assignments).some((name) => name.startsWith("hlp_"))).toBe(false);
-  expect({ ...encoded.defines, ...variables }).toEqual(assignments);
+  expect({ ...variables, ...encoded.defines }).toEqual(assignments);
   for (const property of plan.properties) {
     if (property.status === "bound") {
       for (const [variable, value] of Object.entries(property.defaults ?? {})) {
@@ -346,6 +357,28 @@ describe("customizerBindings on the composite path", () => {
     expect(entry(plan, "size").declaredBy).toBe("com.machineblocks.bml.bricks.Sample");
     expect(entry(plan, "grilleHalf").expression).toBe("grilleDepth / 2");
     expect(plan.variables).toEqual([{ name: "configProfile", value: "draft", source: "config" }]);
+    expect(plan.config).toEqual(SHOP_CONFIG);
+  });
+
+  it("selects a config profile by id and rejects an unknown one", () => {
+    expect(encodeDefines(plan, {}, { configProfile: "final" })).toEqual({
+      defines: { configProfile: "final" },
+      ignored: [],
+      errors: [],
+    });
+    const unknown = encodeDefines(plan, { grilleDepth: 2 }, { configProfile: "coarse" });
+    expect(unknown.defines).toEqual({ grilleDepth: 2 });
+    expect(unknown.errors).toEqual([
+      {
+        source: "config",
+        property: "configProfile",
+        message: `configProfile: ${SHOP_FQN} has no profile coarse. Expected one of: draft, final.`,
+      },
+    ]);
+    const { config: _config, ...withoutConfig } = plan;
+    expect(encodeDefines(withoutConfig, {}, { configProfile: "draft" }).errors).toEqual([
+      expect.objectContaining({ source: "config", property: "configProfile" }),
+    ]);
   });
 
   it("carries the projection of each bound property", () => {
@@ -469,6 +502,7 @@ describe("customizerBindings on the composite path", () => {
       "holeXYGridOffsetZ",
       "bevel",
     ]);
+    expect(result.errors.every((error) => error.source === "property")).toBe(true);
     expect(result.errors[0]?.message).toContain("holeType:");
     expect(result.errors[0]?.message).toContain("Drill");
     expect(result.ignored).toEqual([
@@ -500,6 +534,7 @@ describe("customizerBindings on the leaf path", () => {
       { name: "unused", value: 7, source: "property" },
       { name: "baseCutoutType", value: "Standard", source: "native" },
     ]);
+    expect(plan.config).toEqual(SHOP_CONFIG);
   });
 
   it("encodes the defaults into the top-level assignments of the customizer section", () => {

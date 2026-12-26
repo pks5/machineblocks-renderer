@@ -117,16 +117,27 @@
       inactiveDefault, the value field while the property holds the
       sentinel.
 
-    encodeDefines(plan, values) returns { defines, ignored, errors }.
+    encodeDefines(plan, values, options) returns { defines, ignored, errors }.
     values holds only the properties the user changed. A bound property adds
     the variables of its binding to defines. A property with status
     derived, notEmitted, or unsupported, and a name the plan does not know,
     goes to ignored with the reason. A value that does not fit the type,
-    such as an unknown enum member, goes to errors with a readable message
-    and adds nothing to defines. defines maps a variable name to a ScadValue:
+    such as an unknown enum member, goes to errors with source property and a
+    readable message, and adds nothing to defines. defines maps a variable name to a ScadValue:
     number, boolean, string, null, or a list of ScadValue. That type is
     structurally the same as RenderRequest.defines of
     @machineblocks/scad-renderer; this package does not depend on it.
+
+    Config profile. The profile is not a block property; it selects one
+    ConfigProfile of the ConfigSet the compile resolved for the file.
+    BindingPlan.config (rapi:PlanConfig) lists that ConfigSet, its profiles
+    in declaration order with id and name, and defaultProfile, the first
+    profile. encodeDefines(plan, values, { configProfile }) turns a profile
+    id into the define config.variable = id; for the SCAD renderer that is
+    configProfile = "id", which hlp_config reads. An id that is not in
+    profiles, or a configProfile option for a plan without config, goes to
+    errors with source config and property configProfile, the option name.
+    The configProfile plan variable (source config) stays informative.
 
     OpenSCAD -D appends an assignment; the last assignment of a top-level
     variable wins for the whole file. A hidden variable such as

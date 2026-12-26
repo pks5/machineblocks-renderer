@@ -28,6 +28,14 @@
     Membership is the file tree under this Library.bml.
   </documentation>
   <changelog>
+    <change version="0.3.8">
+      Unreleased. BindingPlan.config (rapi:PlanConfig) holds the resolved
+      ConfigSet, its profiles (id, name), and defaultProfile, on the leaf and
+      the composite path. encodeDefines takes options; configProfile
+      selects a profile and adds the define configProfile = "id". An unknown
+      id is an error with source config. Every EncodeDefinesResult error now
+      carries source (property or config). The generated SCAD is unchanged.
+    </change>
     <change version="0.3.7">
       Unreleased. customizerBindings returns the binding plan of a block on
       the block path; the new export @machineblocks/render-target/customizer

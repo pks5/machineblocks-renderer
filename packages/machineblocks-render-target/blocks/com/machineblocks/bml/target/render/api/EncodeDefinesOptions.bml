@@ -1,0 +1,32 @@
+<!--Render Target API — EncodeDefinesOptions
+  FQN: com.machineblocks.bml.target.render.api.EncodeDefinesOptions-->
+<rapi:EncodeDefinesOptions xmlns="http://blockml.org/bml"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:type="org.blockml.bml.type"
+  xmlns:rapi="com.machineblocks.bml.target.render.api">
+
+  <baseType>
+    core:Block
+  </baseType>
+  <is>
+    Settings of encodeDefines that are not block properties
+  </is>
+  <documentation>
+    Renderer neutral: the caller names a profile id, the plan knows how the
+    renderer selects it.
+  </documentation>
+  <references>
+    <see type="rapi:PlanConfig" relation="SeeAlso" />
+  </references>
+  <properties>
+    <configProfile type="type:Text">
+      <documentation>
+        Id of a profile in BindingPlan.config.profiles. Adds the define
+        config.variable = id (configProfile = "id" for SCAD), also when it
+        equals defaultProfile. An id the plan does not list, or any id when
+        the plan has no config, is an error with source config and property
+        configProfile, and adds no define. (optional)
+      </documentation>
+    </configProfile>
+  </properties>
+</rapi:EncodeDefinesOptions>

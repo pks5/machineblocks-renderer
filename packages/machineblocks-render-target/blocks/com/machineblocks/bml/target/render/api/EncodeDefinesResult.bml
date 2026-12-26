@@ -13,7 +13,8 @@
   </is>
   <documentation>
     Result of encodeDefines. A property ends up in exactly one place: its
-    variables in defines, its name in ignored, or its name in errors.
+    variables in defines, its name in ignored, or its name in errors. The
+    configProfile option ends up in defines or in errors (source config).
   </documentation>
   <aggregations>
     <defines type="rapi:PlanVariable[]">
@@ -29,7 +30,8 @@
     </ignored>
     <errors type="rapi:EncodeDefinesResult.Error[]">
       <documentation>
-        Values that do not fit the binding. (required)
+        Values that do not fit the binding, and a configProfile option the
+        plan cannot select. (required)
       </documentation>
     </errors>
   </aggregations>
@@ -65,12 +67,19 @@
         core:Block
       </baseType>
       <is>
-        A value that does not fit its binding
+        A value that does not fit its binding, or an unusable configProfile option
       </is>
       <properties>
+        <source type="type:Text">
+          <documentation>
+            property for a value in values, config for the configProfile
+            option (rapi:EncodeDefinesOptions). (required)
+          </documentation>
+        </source>
         <property type="type:Text">
           <documentation>
-            Property name. (required)
+            Property name; configProfile, the option name, when source is
+            config. (required)
           </documentation>
         </property>
         <message type="type:Text">

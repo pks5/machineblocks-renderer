@@ -147,6 +147,8 @@ if (plan) {
 }
 ```
 
+`plan.config` lists the ConfigSet the compile resolved, its profiles (`id`, `name`), and `defaultProfile`. `encodeDefines(plan, values, { configProfile: "standard" })` selects a profile; an id the plan does not list becomes an error with `source: "config"`.
+
 Model: `com.machineblocks.bml.target.render.documentation.CustomizerBindings`.
 
 Search, inspect, graph, and `new` stay on `blockml`. A new block can use a MachineBlocks base type:

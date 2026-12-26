@@ -4,10 +4,27 @@ import { formatScad } from "./scad-value.js";
  * Defines for the changed properties. values maps a property name to its BML
  * value in authored JSON form, as LiteralValue.value holds it.
  */
-export function encodeDefines(plan, values) {
+export function encodeDefines(plan, values, options = {}) {
     const defines = {};
     const ignored = [];
     const errors = [];
+    if (options.configProfile !== undefined) {
+        const profile = options.configProfile;
+        if (!plan.config) {
+            errors.push({ source: "config", property: "configProfile", message: `configProfile: ${plan.block} uses no ConfigSet.` });
+        }
+        else if (!plan.config.profiles.some((candidate) => candidate.id === profile)) {
+            const known = plan.config.profiles.map((candidate) => candidate.id).join(", ");
+            errors.push({
+                source: "config",
+                property: "configProfile",
+                message: `configProfile: ${plan.config.configSet} has no profile ${profile}. Expected one of: ${known}.`,
+            });
+        }
+        else {
+            defines[plan.config.variable] = profile;
+        }
+    }
     for (const [property, value] of Object.entries(values)) {
         const entry = plan.properties.find((candidate) => candidate.name === property);
         if (!entry) {
@@ -23,12 +40,12 @@ export function encodeDefines(plan, values) {
             continue;
         }
         if (value === undefined) {
-            errors.push({ property, message: `${property}: no value.` });
+            errors.push({ source: "property", property, message: `${property}: no value.` });
             continue;
         }
         const encoded = encodeBinding(entry.binding, value);
         if (!encoded.ok) {
-            errors.push({ property, message: `${property}: ${encoded.message}` });
+            errors.push({ source: "property", property, message: `${property}: ${encoded.message}` });
             continue;
         }
         for (const assignment of encoded.assignments) {

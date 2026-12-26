@@ -564,6 +564,75 @@ describe("compile customizer plans", () => {
     expectInvariant(report.files[0]?.content ?? "", plan);
   }, 30_000);
 
+  it("lists the core DefaultConfigSet profiles and selects one by id", async () => {
+    const root = project();
+    writeExampleBrick(root);
+
+    const report = await compile({ rootDir: root, selector: "com.acme.bml.test.examples.Brick" });
+
+    const plan = report.customizer?.["com/acme/bml/test/examples/Brick.scad"];
+    expect(plan?.config).toEqual({
+      configSet: "com.machineblocks.bml.config.DefaultConfigSet",
+      profiles: [
+        { id: "fine", name: "Fine" },
+        { id: "standard", name: "Standard" },
+      ],
+      defaultProfile: "fine",
+      variable: "configProfile",
+    });
+    expect(report.files[0]?.content).toContain('configProfile = "fine"; // [fine:Fine, standard:Standard]');
+    if (!plan) {
+      return;
+    }
+    expect(encodeDefines(plan, {}, { configProfile: "standard" }).defines).toEqual({ configProfile: "standard" });
+    const unknown = encodeDefines(plan, {}, { configProfile: "coarse" });
+    expect(unknown.defines).toEqual({});
+    expect(unknown.errors).toEqual([
+      {
+        source: "config",
+        property: "configProfile",
+        message: "configProfile: com.machineblocks.bml.config.DefaultConfigSet has no profile coarse. Expected one of: fine, standard.",
+      },
+    ]);
+  }, 30_000);
+
+  it("takes the project ConfigSet, or the configSet option, on the leaf and composite path", async () => {
+    const root = project();
+    writeExampleBrick(root);
+    writeComposite(root, "com.example.bml.bricks.Stack");
+    writeConfigSet(root, "com.example.bml.config.First", "alpha", "Alpha");
+    writeConfigSet(root, "com.example.bml.config.Later", "beta", "Beta");
+
+    const leafRun = await compile({ rootDir: root, selector: "com.acme.bml.test.examples.Brick" });
+    const chosen = await compile({ rootDir: root, selector: "com.example.bml.bricks.Stack" });
+    expect(leafRun.success).toBe(true);
+    expect(chosen.success).toBe(true);
+    const leaf = leafRun.customizer?.["com/acme/bml/test/examples/Brick.scad"];
+    const composite = chosen.customizer?.["com/example/bml/bricks/Stack.scad"];
+    expect(leaf?.path).toBe("leaf");
+    expect(composite?.path).toBe("composite");
+    const first = {
+      configSet: "com.example.bml.config.First",
+      profiles: [{ id: "alpha", name: "Alpha" }],
+      defaultProfile: "alpha",
+      variable: "configProfile",
+    };
+    expect(leaf?.config).toEqual(first);
+    expect(composite?.config).toEqual(first);
+    expect(composite ? encodeDefines(composite, {}, { configProfile: "alpha" }).defines : undefined).toEqual({
+      configProfile: "alpha",
+    });
+    expectInvariant(chosen.files.find((file) => file.path === "com/example/bml/bricks/Stack.scad")?.content ?? "", composite);
+
+    const named = await compile({ rootDir: root, selector: "com.example.bml.bricks.Stack", configSet: "com.example.bml.config.Later" });
+    expect(named.customizer?.["com/example/bml/bricks/Stack.scad"]?.config).toEqual({
+      configSet: "com.example.bml.config.Later",
+      profiles: [{ id: "beta", name: "Beta" }],
+      defaultProfile: "beta",
+      variable: "configProfile",
+    });
+  }, 30_000);
+
   it("plans every projection of the core Standard brick", async () => {
     // The repository registers the render target library, so CustomizerRules apply.
     const root = join(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -1190,9 +1259,10 @@ function expectInvariant(content: string, plan: BindingPlan | undefined): void {
       values[property.name] = property.value;
     }
   }
-  const encoded = encodeDefines(plan, values);
+  const encoded = encodeDefines(plan, values, { configProfile: plan.config?.defaultProfile });
   expect(encoded.errors).toEqual([]);
   expect(encoded.ignored).toEqual([]);
+  expect(encoded.defines.configProfile).toBe(plan.config?.defaultProfile);
   const section = content.slice(content.indexOf("/* Customization */"), content.indexOf("/* [Hidden] */"));
   const assignments: Record<string, ScadValue> = {};
   for (const line of section.split("\n")) {
@@ -1211,7 +1281,7 @@ function expectInvariant(content: string, plan: BindingPlan | undefined): void {
     assignments[match[1]] = value ?? null;
   }
   const variables = Object.fromEntries(plan.variables.map((variable) => [variable.name, variable.value]));
-  expect({ ...encoded.defines, ...variables }).toEqual(assignments);
+  expect({ ...variables, ...encoded.defines }).toEqual(assignments);
 }
 
 function writeBlock(root: string, fqn: string): void {

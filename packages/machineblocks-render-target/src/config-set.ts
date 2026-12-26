@@ -27,7 +27,15 @@ export interface ConfigPrelude {
   hidden: string;
   /** Default configProfile, the id of the first profile. */
   profile: string;
+  /** FQN of the selected ConfigSet. */
+  configSet: string;
+  /** Profiles of the selected set, in declaration order. */
+  profiles: { id: string; name: string }[];
+  /** Customizer variable that selects the profile. */
+  variable: string;
 }
+
+const PROFILE_VARIABLE = "configProfile";
 
 interface ProfileEntry {
   key: string;
@@ -157,9 +165,12 @@ export function loadConfigPrelude(
       useLine: `use <${relativePosix(outputDir, target)}>;`,
       dropdown: `/* [Config] */
 // Config profile
-configProfile = "${first.id}"; // [${options}]`,
-      hidden: `${hiddenCustomizer("config")} = ${functionName}(configProfile);`,
+${PROFILE_VARIABLE} = "${first.id}"; // [${options}]`,
+      hidden: `${hiddenCustomizer("config")} = ${functionName}(${PROFILE_VARIABLE});`,
       profile: first.id,
+      configSet: document.block.type,
+      profiles: profiles.profiles.map((profile) => ({ id: profile.id, name: profile.name })),
+      variable: PROFILE_VARIABLE,
     },
   };
 }

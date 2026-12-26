@@ -60,7 +60,7 @@ function planOf(block, registry, section) {
     const values = section.path === "leaf"
         ? new Map(section.slots.map((slot) => [slot.name, slot]))
         : new Map(section.ready.flatMap((property) => property.scad === undefined ? [] : [[property.name, { ...property, scad: property.scad }]]));
-    const variables = [{ name: "configProfile", value: section.config.profile, source: "config" }];
+    const variables = [{ name: section.config.variable, value: section.config.profile, source: "config" }];
     const properties = [];
     for (const member of resolveEffectiveMembers(block, registry)) {
         if (member.kind !== "property") {
@@ -113,7 +113,9 @@ function planOf(block, registry, section) {
             }
         }
     }
-    return { version: 1, block: block.type, path: section.path, properties, variables };
+    const { configSet, profiles, profile, variable } = section.config;
+    const config = { configSet, profiles: profiles.map(({ id, name }) => ({ id, name })), defaultProfile: profile, variable };
+    return { version: 1, block: block.type, path: section.path, config, properties, variables };
 }
 function bind(entry, value, projection) {
     const binding = projection?.binding ?? (value.codec ? { kind: "direct", variable: value.name, codec: value.codec } : undefined);

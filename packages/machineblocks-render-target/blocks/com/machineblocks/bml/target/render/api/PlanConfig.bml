@@ -1,0 +1,80 @@
+<!--Render Target API — PlanConfig
+  FQN: com.machineblocks.bml.target.render.api.PlanConfig-->
+<rapi:PlanConfig xmlns="http://blockml.org/bml"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:type="org.blockml.bml.type"
+  xmlns:rapi="com.machineblocks.bml.target.render.api"
+  xmlns:rcap="com.machineblocks.bml.target.render.capability"
+  xmlns:rdoc="com.machineblocks.bml.target.render.documentation">
+
+  <baseType>
+    core:Block
+  </baseType>
+  <is>
+    The ConfigSet of a compiled file and its selectable profiles
+  </is>
+  <documentation>
+    The config profile is a setting above the block properties: it selects
+    one ConfigProfile of the ConfigSet the compile resolved for this file.
+    An editor shows profiles as a choice, preselects defaultProfile, and
+    passes the chosen id as the configProfile option of encodeDefines
+    (rapi:EncodeDefinesOptions). It never needs variable; that field is the
+    renderer's target and belongs to the plan like a binding.
+
+    The ConfigSet is resolved as for a compile: the configSet option, else
+    the first concrete ConfigSet under the source root, else the first one
+    in @machineblocks/core (rapi:CustomizerBindingsOptions).
+  </documentation>
+  <references>
+    <see type="rdoc:CustomizerBindings" relation="SeeAlso" />
+    <see type="rcap:EncodeDefines" relation="SeeAlso" />
+  </references>
+  <properties>
+    <configSet type="type:Text">
+      <documentation>
+        FQN of the ConfigSet resolved for this file. (required)
+      </documentation>
+    </configSet>
+    <defaultProfile type="type:Text">
+      <documentation>
+        Profile id the file uses without an override: the first profile. (required)
+      </documentation>
+    </defaultProfile>
+    <variable type="type:Text">
+      <documentation>
+        Top-level variable that selects the profile in the main file,
+        configProfile for the SCAD renderer. Renderer data; an editor does
+        not read it. (required)
+      </documentation>
+    </variable>
+  </properties>
+  <aggregations>
+    <profiles type="rapi:PlanConfig.Profile[]">
+      <documentation>
+        The profiles of the ConfigSet in declaration order. (required)
+      </documentation>
+    </profiles>
+  </aggregations>
+  <subBlocks>
+    <Profile>
+      <baseType>
+        core:Block
+      </baseType>
+      <is>
+        One selectable config profile
+      </is>
+      <properties>
+        <id type="type:Text">
+          <documentation>
+            The bml:id of the ConfigProfile. (required)
+          </documentation>
+        </id>
+        <name type="type:Text">
+          <documentation>
+            Display name, the name property of the ConfigProfile. (optional)
+          </documentation>
+        </name>
+      </properties>
+    </Profile>
+  </subBlocks>
+</rapi:PlanConfig>

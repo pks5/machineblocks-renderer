@@ -34,9 +34,9 @@
           <summary><![CDATA[Presets and ConfigSets in the customizer]]></summary>
           <description><![CDATA[V1 sends changed values as defines only; it creates no preset and has no plan for a BlockPresets catalog or a ConfigSet. Open: choose a preset of a closed BlockPresets(T) as a starting value set (the catalog JSON already holds the values), and save edited values as a preset. Both need a decision on where presets live (BML or JSON) before code.]]></description>
         </core:Todos.Todo>
-        <core:Todos.Todo bml:id="configProfileDefine">
-          <summary><![CDATA[Select the config profile through the plan]]></summary>
-          <description><![CDATA[configProfile is a plan variable (source config) and informative only; encodeDefines never writes it. A customizer could offer the profile ids of the ConfigSet as a dropdown and send configProfile as a define. Needs the profile list in the plan and a decision whether the profile is a customizer value.]]></description>
+        <core:Todos.Todo bml:id="configSetChoice">
+          <summary><![CDATA[Choose the ConfigSet in the customizer]]></summary>
+          <description><![CDATA[BindingPlan.config (rapi:PlanConfig) offers the profiles of the one ConfigSet the compile resolved, and encodeDefines selects a profile through its configProfile option (done in 0.3.8, formerly configProfileDefine). Choosing a different ConfigSet changes the use line and hlp_config of the file, so it is a recompile with the configSet option, not a define. Open: whether the plan should list the selectable ConfigSets.]]></description>
         </core:Todos.Todo>
         <core:Todos.Todo bml:id="compositeEffect">
           <summary><![CDATA[Composite path: bound does not prove an effect]]></summary>

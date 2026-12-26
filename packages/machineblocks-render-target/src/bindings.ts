@@ -109,7 +109,7 @@ function planOf(block: BlockDefinition, registry: Registry, section: LeafSection
             property.scad === undefined ? [] : [[property.name, { ...property, scad: property.scad }] as const],
           ),
         );
-  const variables: PlanVariable[] = [{ name: "configProfile", value: section.config.profile, source: "config" }];
+  const variables: PlanVariable[] = [{ name: section.config.variable, value: section.config.profile, source: "config" }];
   const properties: PropertyBinding[] = [];
   for (const member of resolveEffectiveMembers(block, registry)) {
     if (member.kind !== "property") {
@@ -162,7 +162,9 @@ function planOf(block: BlockDefinition, registry: Registry, section: LeafSection
       }
     }
   }
-  return { version: 1, block: block.type, path: section.path, properties, variables };
+  const { configSet, profiles, profile, variable } = section.config;
+  const config = { configSet, profiles: profiles.map(({ id, name }) => ({ id, name })), defaultProfile: profile, variable };
+  return { version: 1, block: block.type, path: section.path, config, properties, variables };
 }
 
 function bind(entry: PropertyBinding, value: SectionValue, projection: CustomizerProjection | undefined): void {

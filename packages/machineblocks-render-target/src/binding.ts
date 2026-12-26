@@ -98,12 +98,36 @@ export interface PlanVariable {
   source: "config" | "native" | "property";
 }
 
+export interface PlanProfile {
+  /** bml:id of the ConfigProfile. */
+  id: string;
+  name?: string;
+}
+
+/** The ConfigSet resolved for the file and its selectable profiles. */
+export interface PlanConfig {
+  configSet: string;
+  /** Declaration order. */
+  profiles: PlanProfile[];
+  /** Profile the file uses without an override. */
+  defaultProfile: string;
+  /** Renderer target of the profile choice, configProfile for SCAD. Editors do not read it. */
+  variable: string;
+}
+
 export interface BindingPlan {
   version: 1;
   block: string;
   path: "leaf" | "composite";
+  /** Absent for a file that uses no ConfigSet. */
+  config?: PlanConfig;
   properties: PropertyBinding[];
   variables: PlanVariable[];
+}
+
+export interface EncodeDefinesOptions {
+  /** Id of a profile in plan.config.profiles. */
+  configProfile?: string;
 }
 
 export interface IgnoredValue {
@@ -113,6 +137,9 @@ export interface IgnoredValue {
 }
 
 export interface ValueError {
+  /** property for a value in values; config for the configProfile option. */
+  source: "property" | "config";
+  /** Property name, or configProfile, the option name, when source is config. */
   property: string;
   message: string;
 }
@@ -127,10 +154,29 @@ export interface EncodeDefinesResult {
  * Defines for the changed properties. values maps a property name to its BML
  * value in authored JSON form, as LiteralValue.value holds it.
  */
-export function encodeDefines(plan: BindingPlan, values: Readonly<Record<string, unknown>>): EncodeDefinesResult {
+export function encodeDefines(
+  plan: BindingPlan,
+  values: Readonly<Record<string, unknown>>,
+  options: EncodeDefinesOptions = {},
+): EncodeDefinesResult {
   const defines: Record<string, ScadValue> = {};
   const ignored: IgnoredValue[] = [];
   const errors: ValueError[] = [];
+  if (options.configProfile !== undefined) {
+    const profile = options.configProfile;
+    if (!plan.config) {
+      errors.push({ source: "config", property: "configProfile", message: `configProfile: ${plan.block} uses no ConfigSet.` });
+    } else if (!plan.config.profiles.some((candidate) => candidate.id === profile)) {
+      const known = plan.config.profiles.map((candidate) => candidate.id).join(", ");
+      errors.push({
+        source: "config",
+        property: "configProfile",
+        message: `configProfile: ${plan.config.configSet} has no profile ${profile}. Expected one of: ${known}.`,
+      });
+    } else {
+      defines[plan.config.variable] = profile;
+    }
+  }
   for (const [property, value] of Object.entries(values)) {
     const entry = plan.properties.find((candidate) => candidate.name === property);
     if (!entry) {
@@ -146,12 +192,12 @@ export function encodeDefines(plan: BindingPlan, values: Readonly<Record<string,
       continue;
     }
     if (value === undefined) {
-      errors.push({ property, message: `${property}: no value.` });
+      errors.push({ source: "property", property, message: `${property}: no value.` });
       continue;
     }
     const encoded = encodeBinding(entry.binding, value);
     if (!encoded.ok) {
-      errors.push({ property, message: `${property}: ${encoded.message}` });
+      errors.push({ source: "property", property, message: `${property}: ${encoded.message}` });
       continue;
     }
     for (const assignment of encoded.assignments) {

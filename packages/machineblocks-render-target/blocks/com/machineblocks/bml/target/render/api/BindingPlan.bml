@@ -37,6 +37,13 @@
         leaf or composite, the block path the writer took. (required)
       </documentation>
     </path>
+    <config type="rapi:PlanConfig">
+      <documentation>
+        The resolved ConfigSet, its profiles, and the default profile. Set on
+        the leaf and the composite path; absent for a file that uses no
+        ConfigSet. (optional)
+      </documentation>
+    </config>
   </properties>
   <aggregations>
     <properties type="rapi:PropertyBinding[]">

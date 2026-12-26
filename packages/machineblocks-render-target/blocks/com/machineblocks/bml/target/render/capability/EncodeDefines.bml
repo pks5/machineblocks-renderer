@@ -13,7 +13,7 @@
     Changed BML values to SCAD defines, without a registry
   </is>
   <documentation>
-    encodeDefines(plan, values) of @machineblocks/render-target/customizer.
+    encodeDefines(plan, values, options) of @machineblocks/render-target/customizer.
     Pure and browser compatible: no node:* import, no @blockml package.
     Never throws. See rdoc:CustomizerBindings for the value form and the
     rules.
@@ -33,6 +33,11 @@
         authored BML JSON form (unknown). (required)
       </documentation>
     </values>
+    <options type="rapi:EncodeDefinesOptions">
+      <documentation>
+        configProfile, the selected config profile id. (optional)
+      </documentation>
+    </options>
     <result type="rapi:EncodeDefinesResult">
       <documentation>
         defines, ignored, errors. (required)
