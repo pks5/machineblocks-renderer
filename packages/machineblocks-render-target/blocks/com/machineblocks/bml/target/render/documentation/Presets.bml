@@ -18,9 +18,14 @@
     as com.machineblocks.bml.bricks.StandardPresets. presets holds instances of T.
     basePresets stays on Block and names sibling entries in that composition.
 
-    The compiler merges basePresets left to right. A later base overrides an
-    earlier one on the same property, then the entry's own literals override
-    the bases. A cycle returns files: [] and diagnostic BML_PRESET_CYCLE.
+    The merge of basePresets is resolvePresets of @blockml/framework, the
+    same function an editor uses, so the customizer JSON and an editor see
+    the same preset values. It merges basePresets left to right. A later base
+    overrides an earlier one on the same property, then the entry's own
+    literals override the bases. Entries are resolved by bml:id; an entry
+    without a literal bml:id is not written. A basePresets reference that
+    names no sibling is skipped. A cycle returns files: [] and diagnostic
+    BML_PRESET_CYCLE.
     An open T, including the abstract BlockPresets type, returns files: [] and
     diagnostic BML_PRESET_TARGET_OPEN.
 
@@ -59,6 +64,9 @@
     are stored as text. A SizeXYZ value is stored as [x, y, z]. A value that
     does not serialize is omitted. Omitted properties fall back to the
     customizer defaults when OpenSCAD loads the parameter set.
+
+    A merged value is written with the type T declares for that property,
+    without the type registry, as before.
 
   </documentation>
   <references>

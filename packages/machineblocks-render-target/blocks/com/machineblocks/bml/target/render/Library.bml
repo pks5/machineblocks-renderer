@@ -28,6 +28,14 @@
     Membership is the file tree under this Library.bml.
   </documentation>
   <changelog>
+    <change version="0.3.9">
+      Unreleased. The preset merge of a BlockPresets catalog comes from
+      resolvePresets of @blockml/framework, so the customizer JSON and an
+      editor share one preset semantics. A merged value is written with the
+      type the target block declares for the property. Entries without a
+      literal bml:id are not written. The cycle message is the one of
+      resolvePresets. The JSON of the existing catalogs is unchanged.
+    </change>
     <change version="0.3.8">
       Unreleased. BindingPlan.config (rapi:PlanConfig) holds the resolved
       ConfigSet, its profiles (id, name), and defaultProfile, on the leaf and

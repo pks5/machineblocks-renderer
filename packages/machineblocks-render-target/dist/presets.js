@@ -1,32 +1,38 @@
+import { resolveEffectiveMembers, resolvePresets } from "@blockml/framework";
 import { compositionChildren } from "./composition.js";
 import { PRESET_CYCLE, errorOutput } from "./diagnostics.js";
 import { presetParameterValue } from "./serialize.js";
 export function renderPresetFile(block, registry, outputRelativePaths, targetFqn) {
     const instances = compositionChildren(block, "presets").flatMap((child) => child.kind === "blockInstance" ? [child.instance] : []);
+    // The merge is the framework's, so the JSON and an editor resolve presets alike.
+    const merged = resolvePresets(instances, { file: block.source?.file ?? "" });
+    const cycle = merged.diagnostics.find((diagnostic) => diagnostic.code === PRESET_CYCLE);
+    if (cycle) {
+        return errorOutput(PRESET_CYCLE, cycle.message, cycle.source);
+    }
     const byId = new Map();
     for (const instance of instances) {
         const id = literalString(instance.id);
-        if (id) {
+        if (id && !byId.has(id)) {
             byId.set(id, instance);
         }
     }
-    const parameterSets = {};
+    const types = propertyTypesOf(targetFqn, registry);
     const defaults = defaultsFor(targetFqn, registry);
-    for (const instance of instances) {
-        const merged = mergePreset(instance, byId, []);
-        if (isFailure(merged)) {
-            return merged;
-        }
-        const name = literalString(instance.memberValues.name) ?? literalString(instance.id) ?? "preset";
+    const parameterSets = {};
+    for (const preset of merged.presets) {
+        const instance = byId.get(preset.id);
+        const name = literalString(instance?.memberValues.name) ?? preset.id;
         const values = {};
-        for (const [key, value] of Object.entries(merged)) {
+        for (const [key, value] of Object.entries(preset.values)) {
             if (key === "name" || key === "basePresets") {
                 continue;
             }
-            if (defaults.get(key) === value) {
+            const text = presetText(value, types.get(key));
+            if (text === undefined || defaults.get(key) === text) {
                 continue;
             }
-            values[key] = value;
+            values[key] = text;
         }
         parameterSets[name] = values;
     }
@@ -35,34 +41,31 @@ export function renderPresetFile(block, registry, outputRelativePaths, targetFqn
         files: outputRelativePaths.map((path) => ({ path, content })),
     };
 }
-function mergePreset(instance, byId, stack) {
-    const id = literalString(instance.id) ?? "";
-    if (id && stack.includes(id)) {
-        return errorOutput(PRESET_CYCLE, `Preset cycle at ${id}.`, instance.source ?? { file: "", line: 1, column: 1 });
+/** A merged value in authored JSON form, written with the type T declares for the property. */
+function presetText(value, propertyType) {
+    const literal = { kind: "literal", value, typeFqn: propertyType?.typeFqn ?? "" };
+    // Without the registry, as before; see TODOS presetEnumToken.
+    return presetParameterValue(literal, {
+        ...(propertyType?.typeFqn ? { typeFqn: propertyType.typeFqn } : {}),
+        ...(propertyType?.type ? { type: propertyType.type } : {}),
+    });
+}
+/** Declared type of each effective property of T. */
+function propertyTypesOf(typeFqn, registry) {
+    const types = new Map();
+    const definition = registry.get(typeFqn)?.block;
+    if (!definition) {
+        return types;
     }
-    const nextStack = id ? [...stack, id] : stack;
-    const merged = {};
-    for (const baseId of presetIds(instance.memberValues.basePresets)) {
-        const base = byId.get(baseId);
-        if (!base) {
-            continue;
-        }
-        const resolved = mergePreset(base, byId, nextStack);
-        if (isFailure(resolved)) {
-            return resolved;
-        }
-        Object.assign(merged, resolved);
-    }
-    for (const [key, member] of Object.entries(instance.memberValues)) {
-        if (key === "basePresets" || member.kind !== "literal") {
-            continue;
-        }
-        const text = presetParameterValue(member);
-        if (text !== undefined) {
-            merged[key] = text;
+    for (const member of resolveEffectiveMembers(definition, registry)) {
+        if (member.kind === "property") {
+            types.set(member.name, {
+                ...(member.typeFqn ? { typeFqn: member.typeFqn } : {}),
+                ...(member.type ? { type: member.type } : {}),
+            });
         }
     }
-    return merged;
+    return types;
 }
 function defaultsFor(typeFqn, registry) {
     const chain = [];
@@ -91,25 +94,10 @@ function defaultsFor(typeFqn, registry) {
     }
     return defaults;
 }
-function presetIds(value) {
-    if (!value || value.kind !== "literal") {
-        return [];
-    }
-    if (typeof value.value === "string") {
-        return [value.value];
-    }
-    if (Array.isArray(value.value) && value.value.every((item) => typeof item === "string")) {
-        return value.value;
-    }
-    return [];
-}
 function literalString(value) {
     if (!value || value.kind !== "literal" || typeof value.value !== "string") {
         return undefined;
     }
     return value.value;
-}
-function isFailure(value) {
-    return "files" in value;
 }
 //# sourceMappingURL=presets.js.map

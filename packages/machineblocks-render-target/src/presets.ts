@@ -1,5 +1,6 @@
-import type { BlockDefinition, BlockInstance, LiteralValue } from "@blockml/bom";
+import type { BlockDefinition, BlockInstance, LiteralValue, TypeExpression } from "@blockml/bom";
 import type { RenderContext, RenderOutput } from "@blockml/compiler";
+import { resolveEffectiveMembers, resolvePresets } from "@blockml/framework";
 import { compositionChildren } from "./composition.js";
 import { PRESET_CYCLE, errorOutput } from "./diagnostics.js";
 import { presetParameterValue } from "./serialize.js";
@@ -15,30 +16,35 @@ export function renderPresetFile(
   const instances = compositionChildren(block, "presets").flatMap((child) =>
     child.kind === "blockInstance" ? [child.instance] : [],
   );
+  // The merge is the framework's, so the JSON and an editor resolve presets alike.
+  const merged = resolvePresets(instances, { file: block.source?.file ?? "" });
+  const cycle = merged.diagnostics.find((diagnostic) => diagnostic.code === PRESET_CYCLE);
+  if (cycle) {
+    return errorOutput(PRESET_CYCLE, cycle.message, cycle.source);
+  }
   const byId = new Map<string, BlockInstance>();
   for (const instance of instances) {
     const id = literalString(instance.id);
-    if (id) {
+    if (id && !byId.has(id)) {
       byId.set(id, instance);
     }
   }
-  const parameterSets: Record<string, Record<string, string>> = {};
+  const types = propertyTypesOf(targetFqn, registry);
   const defaults = defaultsFor(targetFqn, registry);
-  for (const instance of instances) {
-    const merged = mergePreset(instance, byId, []);
-    if (isFailure(merged)) {
-      return merged;
-    }
-    const name = literalString(instance.memberValues.name) ?? literalString(instance.id) ?? "preset";
+  const parameterSets: Record<string, Record<string, string>> = {};
+  for (const preset of merged.presets) {
+    const instance = byId.get(preset.id);
+    const name = literalString(instance?.memberValues.name) ?? preset.id;
     const values: Record<string, string> = {};
-    for (const [key, value] of Object.entries(merged)) {
+    for (const [key, value] of Object.entries(preset.values)) {
       if (key === "name" || key === "basePresets") {
         continue;
       }
-      if (defaults.get(key) === value) {
+      const text = presetText(value, types.get(key));
+      if (text === undefined || defaults.get(key) === text) {
         continue;
       }
-      values[key] = value;
+      values[key] = text;
     }
     parameterSets[name] = values;
   }
@@ -48,38 +54,38 @@ export function renderPresetFile(
   };
 }
 
-function mergePreset(
-  instance: BlockInstance,
-  byId: ReadonlyMap<string, BlockInstance>,
-  stack: readonly string[],
-): Record<string, string> | RenderOutput {
-  const id = literalString(instance.id) ?? "";
-  if (id && stack.includes(id)) {
-    return errorOutput(PRESET_CYCLE, `Preset cycle at ${id}.`, instance.source ?? { file: "", line: 1, column: 1 });
+/** A merged value in authored JSON form, written with the type T declares for the property. */
+function presetText(
+  value: unknown,
+  propertyType: { typeFqn?: string; type?: TypeExpression } | undefined,
+): string | undefined {
+  const literal: LiteralValue = { kind: "literal", value, typeFqn: propertyType?.typeFqn ?? "" };
+  // Without the registry, as before; see TODOS presetEnumToken.
+  return presetParameterValue(literal, {
+    ...(propertyType?.typeFqn ? { typeFqn: propertyType.typeFqn } : {}),
+    ...(propertyType?.type ? { type: propertyType.type } : {}),
+  });
+}
+
+/** Declared type of each effective property of T. */
+function propertyTypesOf(
+  typeFqn: string,
+  registry: Registry,
+): Map<string, { typeFqn?: string; type?: TypeExpression }> {
+  const types = new Map<string, { typeFqn?: string; type?: TypeExpression }>();
+  const definition = registry.get(typeFqn)?.block;
+  if (!definition) {
+    return types;
   }
-  const nextStack = id ? [...stack, id] : stack;
-  const merged: Record<string, string> = {};
-  for (const baseId of presetIds(instance.memberValues.basePresets)) {
-    const base = byId.get(baseId);
-    if (!base) {
-      continue;
-    }
-    const resolved = mergePreset(base, byId, nextStack);
-    if (isFailure(resolved)) {
-      return resolved;
-    }
-    Object.assign(merged, resolved);
-  }
-  for (const [key, member] of Object.entries(instance.memberValues)) {
-    if (key === "basePresets" || member.kind !== "literal") {
-      continue;
-    }
-    const text = presetParameterValue(member);
-    if (text !== undefined) {
-      merged[key] = text;
+  for (const member of resolveEffectiveMembers(definition, registry)) {
+    if (member.kind === "property") {
+      types.set(member.name, {
+        ...(member.typeFqn ? { typeFqn: member.typeFqn } : {}),
+        ...(member.type ? { type: member.type } : {}),
+      });
     }
   }
-  return merged;
+  return types;
 }
 
 function defaultsFor(typeFqn: string, registry: Registry): Map<string, string> {
@@ -110,26 +116,9 @@ function defaultsFor(typeFqn: string, registry: Registry): Map<string, string> {
   return defaults;
 }
 
-function presetIds(value: BlockInstance["memberValues"][string] | undefined): string[] {
-  if (!value || value.kind !== "literal") {
-    return [];
-  }
-  if (typeof value.value === "string") {
-    return [value.value];
-  }
-  if (Array.isArray(value.value) && value.value.every((item) => typeof item === "string")) {
-    return value.value;
-  }
-  return [];
-}
-
 function literalString(value: LiteralValue | BlockInstance["id"] | undefined): string | undefined {
   if (!value || value.kind !== "literal" || typeof value.value !== "string") {
     return undefined;
   }
   return value.value;
-}
-
-function isFailure(value: Record<string, string> | RenderOutput): value is RenderOutput {
-  return "files" in value;
 }

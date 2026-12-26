@@ -58,6 +58,10 @@
           <summary><![CDATA[CustomizerRules are missing in consumer projects]]></summary>
           <description><![CDATA[Projections apply only when com.machineblocks.bml.target.render.CustomizerRules is in the registry. In this repository it is (the render target is a local library). A consumer project such as one created by machineblocks init does not load the render target library, so the writer emits every property Direct (for example bevel = [[0, 0], …] instead of bevel0 … bevel3), and the plan follows the writer. Decide whether the target registers its own library during a compile or whether projects depend on it as a BlockML library.]]></description>
         </core:Todos.Todo>
+        <core:Todos.Todo bml:id="presetEnumToken">
+          <summary><![CDATA[Preset JSON writes enum member ids, not SCAD tokens]]></summary>
+          <description><![CDATA[renderPresetFile serializes preset values and the defaults of T without the type registry, so an enum value stays its member id (for example baseCutoutType "Standard") while the customizer section of the main file writes the SCAD token ("standard"). Found while moving the merge to resolvePresets; left unchanged because the JSON output had to stay the same. Passing the registry, for values and defaults alike, writes the token. Decide and change both together.]]></description>
+        </core:Todos.Todo>
         <core:Todos.Todo bml:id="modelValueTypes">
           <summary><![CDATA[BML has no map type and no JSON value type]]></summary>
           <description><![CDATA[The api blocks model Record<string, X> as a list with a "TS: Record keyed by" note, and BML values and ScadValue as Text | Integer | Decimal | Boolean with a "BML type gap" note, as the BOM does for LiteralValue.value. Replace both once @blockml/core offers a map type and an unknown or JSON value type. Upstream gap, not a renderer decision.]]></description>
