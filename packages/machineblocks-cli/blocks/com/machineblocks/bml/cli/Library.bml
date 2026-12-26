@@ -14,7 +14,7 @@
     The MachineBlocks host CLI library catalog
   </is>
   <version>
-    0.3.8
+    0.3.9
   </version>
   <documentation>
     Publishable host-CLI library (com.machineblocks.bml.cli.Library).
