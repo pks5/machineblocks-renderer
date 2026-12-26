@@ -1,6 +1,6 @@
 {
   "name": "@machineblocks/render-target",
-  "version": "3.0.1",
+  "version": "3.0.2",
   "description": "MachineBlocks BlockML compiler target — render BML to MachineBlocks V3 OpenSCAD",
   "license": "Apache-2.0",
   "publishConfig": {
@@ -46,7 +46,7 @@
     "@blockml/framework": "^0.9.27"
   },
   "peerDependencies": {
-    "@machineblocks/core": "^3.0.1"
+    "@machineblocks/core": "^3.0.2"
   },
   "devDependencies": {
     "@blockml/parser": "^0.9.27"

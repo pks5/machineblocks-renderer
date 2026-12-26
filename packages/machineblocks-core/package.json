@@ -1,6 +1,6 @@
 {
   "name": "@machineblocks/core",
-  "version": "3.0.1",
+  "version": "3.0.2",
   "description": "The MachineBlocks Core Library",
   "license": "Apache-2.0",
   "publishConfig": {
@@ -26,7 +26,7 @@
   },
   "devDependencies": {
     "@blockml/cli": "^0.9.27",
-    "@machineblocks/cli": "^3.0.1"
+    "@machineblocks/cli": "^3.0.2"
   },
   "engines": {
     "node": ">=20"

@@ -17,7 +17,7 @@
     The OpenSCAD WebAssembly geometry engine library catalog
   </is>
   <version>
-    3.0.1
+    3.0.2
   </version>
   <documentation>
     Publishable engine library (com.machineblocks.bml.geometry.openscad.Library).
