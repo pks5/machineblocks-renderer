@@ -58,7 +58,7 @@ export function resolveMbLibPath(configured: string | undefined, rootDir: string
 
 /**
  * The installed SCAD library, as seen from the project first and from this package second.
- * A core package that still ships the library (3.x) stands in for it.
+ * A core package that still ships the library (up to 3.0.2) stands in for it.
  */
 export function defaultMbLibPath(rootDir: string | undefined): string | undefined {
   const bases = rootDir === undefined ? [import.meta.url] : [join(rootDir, "package.json"), import.meta.url];

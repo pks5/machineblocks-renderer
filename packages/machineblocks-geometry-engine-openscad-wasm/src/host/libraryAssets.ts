@@ -5,7 +5,7 @@ import type { EngineFileReader } from "@machineblocks/geometry-engine";
 
 /** com.machineblocks.bml.geometry.openscad.LibraryAssets */
 export const LIBRARY_PACKAGE = "@machineblocks/scad-library";
-/** Shipped the library up to version 3. */
+/** Shipped the library up to version 3.0.2. */
 export const LEGACY_LIBRARY_PACKAGE = "@machineblocks/core";
 export const LIBRARY_ASSET_DIRECTORY = "pattern";
 /** Default projectRoot of collectScadFiles. */

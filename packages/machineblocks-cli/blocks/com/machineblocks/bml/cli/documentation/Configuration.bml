@@ -33,7 +33,7 @@
       relative use path to the SCAD library. A relative value resolves against
       the project root. Default: the installed @machineblocks/scad-library
       package root, otherwise an installed @machineblocks/core that still ships
-      lib/block.scad (3.x). Point it at a checkout of the machineblocks
+      lib/block.scad (up to 3.0.2). Point it at a checkout of the machineblocks
       repository to compile against a library under development.
     - configSet — ConfigSet FQN for geometry blocks and sets. compile
       --config-set overrides it for one run. Without it the target searches the

@@ -171,7 +171,7 @@ Configuration lives in `package.json` under `blockml`. `blockml.config.json` is 
 - `blockml.extraLibraries`: extra `Library.bml` seeds.
 - `blockml.targets["machineblocks-v3-scad"]`: target options, passed flat to the target by both CLIs.
   - `outputDir`: output directory relative to the project root, default `scad`.
-  - `mbLibPath`: directory that holds `lib/block.scad`. A relative value resolves against the project root. Default: the installed `@machineblocks/scad-library`. An installed `@machineblocks/core` 3.x that still contains `lib/block.scad` is accepted when the library package is missing.
+  - `mbLibPath`: directory that holds `lib/block.scad`. A relative value resolves against the project root. Default: the installed `@machineblocks/scad-library`. An installed `@machineblocks/core` up to 3.0.2, which still contains `lib/block.scad`, is accepted when the library package is missing.
   - `configSet`: ConfigSet FQN. Without it, the target takes the first concrete ConfigSet in the project source folder, then in `@machineblocks/core`.
   - `settingsFormat`: `pseudo-map` (default).
 

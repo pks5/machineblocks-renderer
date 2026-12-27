@@ -96,7 +96,7 @@
     option is missing, the target uses the installed
     @machineblocks/scad-library, resolved from the project root first and from
     the target package second. At each of the two places, an installed
-    @machineblocks/core that still ships lib/block.scad (3.x) is taken when
+    @machineblocks/core that still ships lib/block.scad (up to 3.0.2) is taken when
     @machineblocks/scad-library is absent. When none exists:
     BML_MB_LIB_PATH_MISSING.
 

@@ -43,7 +43,7 @@
     <legacyPackageName type="type:Text">
       <value>@machineblocks/core</value>
       <documentation>
-        npm name of the package that shipped the SCAD library up to version 3. Projects that
+        npm name of the package that shipped the SCAD library up to version 3.0.2. Projects that
         still have it installed keep rendering.
       </documentation>
     </legacyPackageName>

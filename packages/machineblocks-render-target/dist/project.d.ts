@@ -15,7 +15,7 @@ export declare function generatedFilePath(fqn: string, extension: "scad" | "json
 export declare function resolveMbLibPath(configured: string | undefined, rootDir: string | undefined): string | undefined;
 /**
  * The installed SCAD library, as seen from the project first and from this package second.
- * A core package that still ships the library (3.x) stands in for it.
+ * A core package that still ships the library (up to 3.0.2) stands in for it.
  */
 export declare function defaultMbLibPath(rootDir: string | undefined): string | undefined;
 export declare function isInside(file: string, root: string): boolean;

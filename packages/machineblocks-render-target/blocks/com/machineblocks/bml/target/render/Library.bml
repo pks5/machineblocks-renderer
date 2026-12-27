@@ -28,7 +28,7 @@
     Membership is the file tree under this Library.bml.
   </documentation>
   <changelog>
-    <change version="4.0.0">
+    <change version="3.0.3">
       Unreleased. The OpenSCAD library moved from @machineblocks/core to
       @machineblocks/scad-library, a new peer. mbLibPath defaults to that
       package, otherwise to a @machineblocks/core that still ships

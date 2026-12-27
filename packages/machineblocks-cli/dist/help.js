@@ -110,7 +110,7 @@ first concrete ConfigSet in @machineblocks/core. Abstract sets are skipped.
 An FQN that is not a concrete ConfigSet exits 1 (MB_CONFIG_SET_UNKNOWN).
 No concrete ConfigSet in the project or the core exits 1 (MB_CONFIG_SET_MISSING).
 mbLibPath defaults to the installed @machineblocks/scad-library, otherwise to an
-installed @machineblocks/core that still ships lib/block.scad (3.x).
+installed @machineblocks/core that still ships lib/block.scad (up to 3.0.2).
 Without either, exit 1 (BML_MB_LIB_PATH_MISSING).
 
 Exit 0 writes the SCAD or preset JSON files and each .map file the target returned.
