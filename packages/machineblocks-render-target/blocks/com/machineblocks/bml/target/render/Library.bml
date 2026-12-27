@@ -20,7 +20,7 @@
     Publishable compiler-target library (com.machineblocks.bml.target.render.Library).
     Registry name machineblocks-v3-scad. npm package @machineblocks/render-target.
     Serializes MBOM blocks into MachineBlocks V3 OpenSCAD compatible with
-    @machineblocks/core.
+    @machineblocks/scad-library.
 
     Formerly @machineblocks/machineblocks-v3-scad-target. Registry name unchanged.
     Engine dependency is @blockml/block-render-engine (formerly MakerEngine).
@@ -28,6 +28,14 @@
     Membership is the file tree under this Library.bml.
   </documentation>
   <changelog>
+    <change version="4.0.0">
+      Unreleased. The OpenSCAD library moved from @machineblocks/core to
+      @machineblocks/scad-library, a new peer. mbLibPath defaults to that
+      package, otherwise to a @machineblocks/core that still ships
+      lib/block.scad. The project root is no longer a default. use paths of
+      definitions from other packages point into this compile's output
+      directory instead of the other package's outputDir.
+    </change>
     <change version="0.3.9">
       Unreleased. The preset merge of a BlockPresets catalog comes from
       resolvePresets of @blockml/framework, so the customizer JSON and an

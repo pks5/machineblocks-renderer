@@ -15,11 +15,10 @@
     It is a product render target, separate from @machineblocks/core and from
     the BlockML toolchain targets (blockdoc, xsd, fatblock).
 
-    @machineblocks/core holds the domain BML, documentation, the SCAD runtime
-    (lib/block.scad and related files), and example pairs such as
-    com.machineblocks.bml.examples.Cross with
-    its generated Cross.scad under the core package's output directory. This
-    package reads that library; it does not vendor it.
+    @machineblocks/core holds the domain BML, documentation, and examples such
+    as com.machineblocks.bml.examples.Cross. @machineblocks/scad-library holds
+    the SCAD runtime (lib/block.scad and related files). This package reads
+    both; it does not vendor them (rdoc:DomainBoundary).
 
     Output is MachineBlocks World interpretation: SCAD mb_block() calls. That is
     not a BlockML platform rule. Other targets may emit React, KiCad, or Python
@@ -34,8 +33,7 @@
     parameter inventories. Native parameters come from NativeBlock.bml.
 
     SCAD generation is browser compatible. Project lookups (the mbLibPath
-    default, the source folder, other packages' output directories, and the
-    output checks) read the file system and need Node; a browser caller passes
+    default, the source folder, and the output checks) read the file system and need Node; a browser caller passes
     mbLibPath and configSet explicitly.
     The target is discovered by blockml compile machineblocks-v3-scad.
     @machineblocks/cli is a convenience layer over it.

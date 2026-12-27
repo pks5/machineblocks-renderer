@@ -35,7 +35,7 @@ export function customizerBindings(block, registry, options = {}) {
         }
         configSet = resolved.fqn;
     }
-    const build = buildBlockFile(block, pathForManifestation(block.type, "scad"), PLAN_BASE_PATH, PLAN_MB_LIB_PATH, registry, sourceRoot, configSet);
+    const build = buildBlockFile(block, pathForManifestation(block.type, "scad"), PLAN_BASE_PATH, PLAN_MB_LIB_PATH, registry, configSet);
     if (!build.section) {
         const error = build.output.diagnostics?.find((diagnostic) => diagnostic.severity === "error");
         return {

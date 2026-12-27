@@ -18,7 +18,7 @@
         npx machineblocks compile com.example.bml.bricks.MyBrick
 
     init calls the universal project scaffold, then records @machineblocks/core
-    in dependencies beside @blockml/core, records @machineblocks/cli and
+    and @machineblocks/scad-library in dependencies beside @blockml/core, records @machineblocks/cli and
     @machineblocks/render-target as devDependencies, and adds
     com.machineblocks.bml.Library to the project
     library. It also writes DefaultConfigSet.bml in that package when the file
@@ -38,16 +38,16 @@
         npx @machineblocks/cli update
 
     update rewrites @machineblocks/cli, @machineblocks/render-target,
-    @machineblocks/core, @blockml/cli, and @blockml/core to the versions of the
-    invoked CLI, then runs npm install. It writes package.json only.
+    @machineblocks/core, @machineblocks/scad-library, @blockml/cli, and
+    @blockml/core to the versions of the invoked CLI, then runs npm install. It writes package.json only.
     --no-install skips npm install. A directory whose package.json has no
     blockml key exits 2 and writes nothing.
 
     That install brings @blockml/block-render-engine plus the BlockML compiler
     packages. The direct @machineblocks/render-target entry lets
     npx blockml compile machineblocks-v3-scad discover the target. The render
-    target peers @machineblocks/core, so the project dependency selects the
-    installed core version. Generated SCAD lands in scad/, mirroring the BML
+    target peers @machineblocks/core and @machineblocks/scad-library, so the
+    project dependencies select the installed versions. Generated SCAD lands in scad/, mirroring the BML
     package path.
 
     From this monorepo while the bin is not published:
@@ -64,7 +64,8 @@
     universal installation note that says "install @machineblocks/cli from the
     MachineBlocks mono-repo" now means this package (@machineblocks/cli in the
     machineblocks-renderer repository). @machineblocks/core is the domain
-    library in the same monorepo.
+    library in the same monorepo. @machineblocks/scad-library is the OpenSCAD
+    library in its own repository, machineblocks.
 
   </documentation>
   <references>

@@ -30,21 +30,15 @@
         use <{relative_path_to_the_generated_ConfigSet_file}>;
 
     References to generated SCAD files (a ConfigSet, or a part type placed by
-    a Set) resolve by where the referenced definition lives:
+    a Set) always point into this compile's output directory, at the FQN path
+    of the referenced definition. That holds for definitions of the project and
+    for definitions of any other package, including @machineblocks/core.
+    Example: scad/com/machineblocks/bml/config/DefaultConfigSet.scad.
 
-    - Inside the source folder of the package that owns the host file: the
-      file is under this compile's output directory, at the FQN path. The
-      source folder is package.json blockml.srcDir of the nearest package.json
-      above the host file, default blocks.
-    - In any other package, including @machineblocks/core: the file is under
-      that package's root plus that package's own output directory, at the FQN
-      path. The output directory is the package's package.json
-      blockml.targets["machineblocks-v3-scad"].outputDir, otherwise scad.
-      Example: node_modules/@machineblocks/core/scad/com/machineblocks/bml/config/DefaultConfigSet.scad.
-
-    The package root is the nearest directory above the definition's .bml file
-    that holds a package.json. A dependency must therefore ship its generated
-    output directory.
+    A dependency therefore ships BML only, never generated SCAD. The target
+    writes the file of the compiled definition alone. The machineblocks host
+    also compiles the referenced definitions of other packages into the output
+    directory. With blockml compile, compile them by their own .bml file.
 
     The customizer dropdown is built from that set's profiles, in profile
     order. The default is the bml:id of the first profile. Each option is

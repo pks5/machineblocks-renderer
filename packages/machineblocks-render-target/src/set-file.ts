@@ -30,7 +30,6 @@ export function renderSetFile(
   outputRelativePath: string,
   outputBasePath: string,
   mbLibPath: string,
-  sourceRoot: string | undefined,
   registry: Registry,
   configSet: string | undefined,
 ): RenderOutput {
@@ -50,14 +49,14 @@ export function renderSetFile(
   const moduleName = moduleNameForManifestation(block.type);
   const filename = outputRelativePath.split("/").pop() ?? `${block.name}.scad`;
   const outputDir = dirnamePosix(joinPosix(outputBasePath, outputRelativePath));
-  const config = loadConfigPrelude(registry, configSet, outputRelativePath, outputBasePath, sourceRoot);
+  const config = loadConfigPrelude(registry, configSet, outputRelativePath, outputBasePath);
   if (!config.ok) {
     return config.output;
   }
   const imports = [
     `use <${relativePosix(outputDir, joinPosix(mbLibPath, "lib/block.scad"))}>;`,
     config.prelude.useLine,
-    ...distinctTypeImports(ordered, outputDir, outputBasePath, sourceRoot, registry),
+    ...distinctTypeImports(ordered, outputDir, outputBasePath),
   ];
   const instances = distinctById(ordered);
   const firstId = escapeScad(ordered[0]?.id ?? "00001");
@@ -475,8 +474,6 @@ function distinctTypeImports(
   placements: readonly Placement[],
   outputDir: string,
   outputBasePath: string,
-  sourceRoot: string | undefined,
-  registry: Registry,
 ): string[] {
   const seen = new Set<string>();
   const lines: string[] = [];
@@ -485,8 +482,7 @@ function distinctTypeImports(
       continue;
     }
     seen.add(placement.typeFqn);
-    const filePath = registry.get(placement.typeFqn)?.source.filePath ?? "";
-    const target = generatedFilePath({ fqn: placement.typeFqn, filePath }, "scad", outputBasePath, sourceRoot);
+    const target = generatedFilePath(placement.typeFqn, "scad", outputBasePath);
     lines.push(`use <${relativePosix(outputDir, target)}>;`);
   }
   return lines;

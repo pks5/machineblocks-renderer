@@ -122,44 +122,28 @@ describe("machineblocks compile", () => {
     const text = readFileSync(scad(root, "com/example/bml/bricks/Brick.scad"), "utf8");
     expect(text).toContain('configProfile = "fine"; // [fine:Fine, standard:Standard]');
     expect(text).toContain("mb__com__machineblocks__bml__config__DefaultConfigSet__func__config(configProfile);");
-    expect(text).toContain("DefaultConfigSet.scad");
+    expect(text).toContain("use <../../../machineblocks/bml/config/DefaultConfigSet.scad>;");
   });
 
-  it("uses the project root when the project is @machineblocks/core", async () => {
-    const root = project({ name: "@machineblocks/core", mbLibPath: undefined, coreLib: true });
+  it("writes the generated files of other packages that the selection uses, and only those", async () => {
+    const root = project();
     writeBlock(root, "com.example.bml.bricks.Brick");
+    writeBlock(root, "com.example.bml.bricks.Unused");
 
-    const result = await execute(["compile", "com.example.bml.bricks.Brick"], root);
+    const report = await compile({ rootDir: root, selector: "com.example.bml.bricks.Brick", write: true });
 
-    expect(result.code).toBe(0);
-    const text = readFileSync(scad(root, "com/example/bml/bricks/Brick.scad"), "utf8");
-    expect(text).toContain("use <../../../../../lib/block.scad>;");
+    expect(report.success).toBe(true);
+    expect(report.files.map((file) => file.path)).toEqual([
+      "com/example/bml/bricks/Brick.scad",
+      "com/example/bml/bricks/Brick.scad.map",
+      "com/machineblocks/bml/config/DefaultConfigSet.scad",
+      "com/machineblocks/bml/config/DefaultConfigSet.scad.map",
+    ]);
+    expect(existsSync(scad(root, "com/machineblocks/bml/config/DefaultConfigSet.scad"))).toBe(true);
+    expect(Object.keys(report.customizer ?? {})).toEqual(["com/example/bml/bricks/Brick.scad"]);
   });
 
-  it("keeps a configured mbLibPath when the project is @machineblocks/core", async () => {
-    const root = project({ name: "@machineblocks/core", mbLibPath: "/mb", coreLib: true });
-    writeBlock(root, "com.example.bml.bricks.Brick");
-
-    const result = await execute(["compile", "com.example.bml.bricks.Brick"], root);
-
-    expect(result.code).toBe(0);
-    const text = readFileSync(scad(root, "com/example/bml/bricks/Brick.scad"), "utf8");
-    expect(text).toContain("mb/lib/block.scad");
-    expect(text).not.toContain("use <../../../../../lib/block.scad>;");
-  });
-
-  it("uses the installed core when the core package has no lib/block.scad", async () => {
-    const root = project({ name: "@machineblocks/core", mbLibPath: undefined });
-    writeBlock(root, "com.example.bml.bricks.Brick");
-
-    const result = await execute(["compile", "com.example.bml.bricks.Brick"], root);
-
-    expect(result.code).toBe(0);
-    const text = readFileSync(scad(root, "com/example/bml/bricks/Brick.scad"), "utf8");
-    expect(text).toContain(installedCoreLib());
-  });
-
-  it("uses the installed core for a consumer project", async () => {
+  it("uses the installed SCAD library by default", async () => {
     const root = project({ mbLibPath: undefined });
     writeBlock(root, "com.example.bml.bricks.Brick");
 
@@ -167,7 +151,7 @@ describe("machineblocks compile", () => {
 
     expect(result.code).toBe(0);
     const text = readFileSync(scad(root, "com/example/bml/bricks/Brick.scad"), "utf8");
-    expect(text).toContain(installedCoreLib());
+    expect(text).toContain(installedLibrary());
   });
 
   it("rejects --config-set when the selection is a ConfigSet", async () => {
@@ -299,7 +283,7 @@ describe("machineblocks compile", () => {
     writeBlock(configured, "com.example.bml.Brick");
     const byPackage = await execute(["compile", "com.example.bml.Brick"], configured);
     expect(byPackage.code).toBe(0);
-    expect(byPackage.lines.at(-1)).toBe("Compilation succeeded. Wrote 2 file(s) to generated/");
+    expect(byPackage.lines.at(-1)).toBe("Compilation succeeded. Wrote 4 file(s) to generated/");
     expect(existsSync(join(configured, "generated/com/example/bml/Brick.scad"))).toBe(true);
     expect(existsSync(join(configured, "generated/com/example/bml/Brick.scad.map"))).toBe(true);
 
@@ -312,7 +296,7 @@ describe("machineblocks compile", () => {
     const missing = await execute(["compile", "com.example.bml.Brick", "--out"], configured);
     expect(missing.code).toBe(2);
     expect(missing.lines[0]).toBe("--out requires a directory.");
-  });
+  }, 30_000);
 
   it("resolves a relative mbLibPath from package.json against the project root", async () => {
     const root = project({ mbLibPath: "vendor/mb" });
@@ -386,6 +370,8 @@ describe("compile API and --json", () => {
       "com/example/bml/bricks/Brick.scad.map",
       "com/example/bml/wheels/Wheel.scad",
       "com/example/bml/wheels/Wheel.scad.map",
+      "com/machineblocks/bml/config/DefaultConfigSet.scad",
+      "com/machineblocks/bml/config/DefaultConfigSet.scad.map",
     ]);
     expect(planned.files.every((file) => typeof file.content === "string" && file.content.length > 0)).toBe(true);
     expect(planned.files[0]?.absolutePath).toBe(scad(root, "com/example/bml/bricks/Brick.scad"));
@@ -409,6 +395,8 @@ describe("compile API and --json", () => {
     expect(byFile.files.map((file) => file.path)).toEqual([
       "com/example/bml/bricks/Brick.scad",
       "com/example/bml/bricks/Brick.scad.map",
+      "com/machineblocks/bml/config/DefaultConfigSet.scad",
+      "com/machineblocks/bml/config/DefaultConfigSet.scad.map",
     ]);
     expect(existsSync(scad(root, "com/example/bml/bricks/Other.scad"))).toBe(false);
 
@@ -514,6 +502,8 @@ describe("compile API and --json", () => {
     expect(report.files.map((file) => file.absolutePath)).toEqual([
       scad(root, "com/example/bml/Brick.scad"),
       scad(root, "com/example/bml/Brick.scad.map"),
+      scad(root, "com/machineblocks/bml/config/DefaultConfigSet.scad"),
+      scad(root, "com/machineblocks/bml/config/DefaultConfigSet.scad.map"),
     ]);
     expect(existsSync(scad(root, "com/example/bml/Brick.scad"))).toBe(true);
 
@@ -689,6 +679,7 @@ describe("machineblocks init", () => {
     expect(pkg.dependencies?.["@machineblocks/core"]).toBe(coreRange());
     const dependencyNames = Object.keys(pkg.dependencies ?? {});
     expect(dependencyNames.indexOf("@machineblocks/core")).toBe(dependencyNames.indexOf("@blockml/core") + 1);
+    expect(pkg.dependencies?.["@machineblocks/scad-library"]).toBe(scadLibraryRange());
     expect(pkg.devDependencies?.["@blockml/cli"]).toBeDefined();
     expect(pkg.devDependencies?.["@machineblocks/cli"]).toBe(cliRange());
     expect(pkg.devDependencies?.["@machineblocks/render-target"]).toBe(renderTargetRange());
@@ -714,6 +705,7 @@ describe("machineblocks init", () => {
     expect(again.code).toBe(0);
     expect(again.lines.join("\n")).toContain("Skipped existing @machineblocks/cli");
     expect(again.lines.join("\n")).toContain("Skipped existing @machineblocks/core");
+    expect(again.lines.join("\n")).toContain("Skipped existing @machineblocks/scad-library");
     expect(again.lines.join("\n")).toContain("Skipped existing @machineblocks/render-target");
     expect(again.lines.join("\n")).toContain("Skipped existing com.machineblocks.bml.Library");
     expect(again.lines.join("\n")).toContain("Skipped existing blocks/com/example/bml/DefaultConfigSet.bml");
@@ -950,6 +942,7 @@ describe("machineblocks update", () => {
     const pkg = readPackage(root);
     expect(pkg.dependencies?.["@blockml/core"]).toBe(blockmlCoreRange());
     expect(pkg.dependencies?.["@machineblocks/core"]).toBe(coreRange());
+    expect(pkg.dependencies?.["@machineblocks/scad-library"]).toBe(scadLibraryRange());
     expect(pkg.devDependencies?.["@blockml/cli"]).toBe(blockmlCliRange());
     expect(pkg.devDependencies?.["@machineblocks/cli"]).toBe(cliRange());
     expect(pkg.devDependencies?.["@machineblocks/render-target"]).toBe(renderTargetRange());
@@ -970,6 +963,7 @@ describe("machineblocks update", () => {
     const pkg = readPackage(root);
     expect(pkg.dependencies?.["@blockml/core"]).toBe(blockmlCoreRange());
     expect(pkg.dependencies?.["@machineblocks/core"]).toBe(coreRange());
+    expect(pkg.dependencies?.["@machineblocks/scad-library"]).toBe(scadLibraryRange());
     expect(pkg.devDependencies?.["@blockml/cli"]).toBe(blockmlCliRange());
     expect(pkg.devDependencies?.["@machineblocks/cli"]).toBe(cliRange());
     expect(result.lines.join("\n")).toContain(`Added devDependencies.@machineblocks/cli ${cliRange()}`);
@@ -998,7 +992,7 @@ describe("machineblocks update", () => {
 
   it("leaves a specifier that contains a colon", async () => {
     const root = blockmlProject({
-      dependencies: { "@blockml/core": blockmlCoreRange(), "@machineblocks/core": "workspace:*" },
+      dependencies: { "@blockml/core": blockmlCoreRange(), "@machineblocks/core": "workspace:*", "@machineblocks/scad-library": scadLibraryRange() },
       devDependencies: {
         "@blockml/cli": blockmlCliRange(),
         "@machineblocks/cli": cliRange(),
@@ -1016,7 +1010,7 @@ describe("machineblocks update", () => {
 
   it("leaves package.json byte for byte when the ranges already match", async () => {
     const root = blockmlProject({
-      dependencies: { "@blockml/core": blockmlCoreRange(), "@machineblocks/core": coreRange() },
+      dependencies: { "@blockml/core": blockmlCoreRange(), "@machineblocks/core": coreRange(), "@machineblocks/scad-library": scadLibraryRange() },
       devDependencies: {
         "@blockml/cli": blockmlCliRange(),
         "@machineblocks/cli": cliRange(),
@@ -1101,12 +1095,16 @@ function cliRange(): string {
   return `^${hostPackage().version ?? "0.0.0"}`;
 }
 
+function scadLibraryRange(): string {
+  return hostPackage().dependencies?.["@machineblocks/scad-library"] ?? "";
+}
+
 function coreRange(): string {
   return hostPackage().dependencies?.["@machineblocks/core"] ?? "";
 }
 
-function installedCoreLib(): string {
-  return join(dirname(require.resolve("@machineblocks/core/package.json")), "lib", "block.scad").replace(/\\/g, "/");
+function installedLibrary(): string {
+  return join(dirname(require.resolve("@machineblocks/scad-library/package.json")), "lib", "block.scad").replace(/\\/g, "/");
 }
 
 function renderTargetRange(): string {
@@ -1158,7 +1156,7 @@ function readPackage(root: string): PackageJson {
 }
 
 function project(
-  options: { name?: string; mbLibPath?: string; coreLib?: boolean; target?: Record<string, unknown> } = {},
+  options: { name?: string; mbLibPath?: string; target?: Record<string, unknown> } = {},
 ): string {
   const root = mkdtempSync(join(tmpdir(), "mb-cli-"));
   directories.push(root);
@@ -1183,10 +1181,6 @@ function project(
     )}\n`,
   );
   mkdirSync(join(root, "blocks"), { recursive: true });
-  if (options.coreLib) {
-    mkdirSync(join(root, "lib"), { recursive: true });
-    writeFileSync(join(root, "lib", "block.scad"), "");
-  }
   return root;
 }
 

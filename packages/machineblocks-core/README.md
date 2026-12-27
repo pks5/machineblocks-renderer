@@ -1,8 +1,8 @@
 # MachineBlocks Core
 
-This package is `@machineblocks/core`: the MachineBlocks BML core and the OpenSCAD library that renders it. It lives in the MachineBlocks monorepo beside `@machineblocks/render-target` and `@machineblocks/cli`. The three packages share one version.
+This package is `@machineblocks/core`: the MachineBlocks BML core. It contains no OpenSCAD code. It lives in the MachineBlocks monorepo beside `@machineblocks/render-target` and `@machineblocks/cli`. The three packages share one version.
 
-A project of your own starts from the [V3 Alpha guide](https://machineblocks.com/v3-alpha). This package is the place to change the core and the library.
+A project of your own starts from the [V3 Alpha guide](https://machineblocks.com/v3-alpha). This package is the place to change the core. The OpenSCAD library is `@machineblocks/scad-library`, in its own repository, [machineblocks](https://github.com/pks5/machineblocks).
 
 ## Create a project
 
@@ -18,12 +18,9 @@ Open that folder in the agent and describe the brick. The agent writes the Block
 
 MachineBlocks authors bricks in BML. A compiler renders BML to a target, and OpenSCAD is the reference target: OpenSCAD Desktop turns the generated files into STL or 3MF.
 
-This package currently holds both layers:
+This package holds the **BML core** in `blocks/com/machineblocks/bml`: types, native parameters, documentation, and example bricks. BML is the source of truth.
 
-- **BML core** in `blocks/com/machineblocks/bml` — types, native parameters, documentation, and example bricks. BML is the source of truth.
-- **OpenSCAD library** in `lib/` — `mb_block()` and the modules behind it. Compiled bricks call this library.
-
-The two layers share this package while OpenSCAD is the only renderer. A further renderer would be its own library, and the BML core would stay separate from it. Work here to change the BML core, change the OpenSCAD library, or add example bricks beside that core.
+The OpenSCAD side is separate. `@machineblocks/render-target` turns BML into `.scad` files, and those files call `mb_block()` from `@machineblocks/scad-library`. A further renderer would bring its own target and library beside them. Work here to change the BML core or to add example bricks beside it.
 
 ## Compile BML to OpenSCAD
 

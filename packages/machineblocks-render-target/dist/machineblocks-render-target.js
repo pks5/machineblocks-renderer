@@ -55,7 +55,6 @@ export class MachineBlocksRenderTarget {
         this.options.current = {
             mbLibPath,
             ...(configSet === undefined ? {} : { configSet }),
-            ...(sourceRoot === undefined ? {} : { sourceRoot }),
         };
         const blockContext = ctx.child({
             blockFqn: document.block.type,

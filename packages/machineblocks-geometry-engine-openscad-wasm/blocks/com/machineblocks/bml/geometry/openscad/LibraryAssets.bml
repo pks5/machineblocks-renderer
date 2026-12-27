@@ -24,10 +24,10 @@
     library would never render.
 
     The engine supplies such files (renderer hosting requirements). When the collected files
-    include files of the package `packageName`, `prepareModel` adds every file of that package's
+    include files of the package `packageName` or `legacyPackageName`, `prepareModel` adds every file of that package's
     `assetDirectory` to the payload's `files` and `realPaths`, at the virtual path that keeps
     their position relative to the collected library files. The package root is the nearest
-    directory above a collected file whose `package.json` has the name `packageName`;
+    directory above a collected file whose `package.json` has one of the two names;
     `package.json` and asset files are read through `context.readFile`, the directory listing
     from the file system. The `unresolved` references with reason `dynamic` in that package's
     files are removed, because the supplied assets cover them; they do not become warnings.
@@ -35,11 +35,18 @@
   </documentation>
   <properties>
     <packageName type="type:Text">
-      <value>@machineblocks/core</value>
+      <value>@machineblocks/scad-library</value>
       <documentation>
         npm name of the package that ships the SCAD library and its assets.
       </documentation>
     </packageName>
+    <legacyPackageName type="type:Text">
+      <value>@machineblocks/core</value>
+      <documentation>
+        npm name of the package that shipped the SCAD library up to version 3. Projects that
+        still have it installed keep rendering.
+      </documentation>
+    </legacyPackageName>
     <assetDirectory type="type:Text">
       <value>pattern</value>
       <documentation>

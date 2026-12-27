@@ -47,6 +47,8 @@
         @blockml/core, when that package is absent from dependencies and
         devDependencies. The range is this host's dependency range for
         @machineblocks/core. An existing entry stays put.
+        The profile adds @machineblocks/scad-library, the OpenSCAD library
+        that generated files use, to dependencies under the same rule.
         The profile adds @machineblocks/cli to devDependencies when that package
         is absent from dependencies and devDependencies. The range is the caret
         range of this host. An existing dependencies entry stays put.
@@ -89,6 +91,8 @@
     when that package is absent from dependencies and devDependencies. The range
     is this host's dependency range for @machineblocks/core. An existing entry
     stays put.
+    The profile adds @machineblocks/scad-library, the OpenSCAD library that
+    generated files use, to dependencies under the same rule.
     The profile adds @machineblocks/cli to devDependencies when that package is
     absent from dependencies and devDependencies. The range is the caret range of
     this host. An existing dependencies entry stays put.

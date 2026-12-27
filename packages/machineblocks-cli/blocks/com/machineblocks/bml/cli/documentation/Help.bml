@@ -36,7 +36,7 @@
                   and add a default ConfigSet.
                   machineblocks init <package-fqn> [--src dir] [--no-install]
       update      Point @machineblocks/cli, @machineblocks/render-target, @machineblocks/core,
-                  @blockml/cli, and @blockml/core at this CLI's versions.
+                  @machineblocks/scad-library, @blockml/cli, and @blockml/core at this CLI's versions.
                   machineblocks update [--no-install]
 
     Search, scan, inspect, graph, new, agents-md, and transform stay on blockml.

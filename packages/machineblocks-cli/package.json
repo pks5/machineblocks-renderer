@@ -38,7 +38,8 @@
     "@blockml/parser": "^0.9.27",
     "@blockml/serializer": "^0.9.27",
     "@machineblocks/core": "^3.0.2",
-    "@machineblocks/render-target": "^3.0.2"
+    "@machineblocks/render-target": "^3.0.2",
+    "@machineblocks/scad-library": "^3.0.2"
   },
   "engines": {
     "node": ">=20"

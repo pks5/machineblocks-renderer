@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 const CLI_PACKAGE = "@machineblocks/cli";
 const MACHINEBLOCKS_CORE = "@machineblocks/core";
+const SCAD_LIBRARY = "@machineblocks/scad-library";
 const RENDER_TARGET = "@machineblocks/render-target";
 const BLOCKML_CLI = "@blockml/cli";
 const BLOCKML_CORE = "@blockml/core";
@@ -90,11 +91,15 @@ export function runUpdate(noInstall, rootDir) {
 function profilePins() {
     const pkg = ownPackageJson();
     const machineblocksCore = pkg.dependencies?.[MACHINEBLOCKS_CORE];
+    const scadLibrary = pkg.dependencies?.[SCAD_LIBRARY];
     const renderTarget = pkg.dependencies?.[RENDER_TARGET];
     const blockmlCli = pkg.dependencies?.[BLOCKML_CLI];
     const blockmlCore = pkg.dependencies?.[BLOCKML_CORE];
     if (machineblocksCore === undefined) {
         return `This host does not declare a dependency range for ${MACHINEBLOCKS_CORE}.`;
+    }
+    if (scadLibrary === undefined) {
+        return `This host does not declare a dependency range for ${SCAD_LIBRARY}.`;
     }
     if (renderTarget === undefined) {
         return `This host does not declare a dependency range for ${RENDER_TARGET}.`;
@@ -109,6 +114,7 @@ function profilePins() {
         { name: CLI_PACKAGE, range: `^${pkg.version ?? "0.0.0"}`, defaultField: "devDependencies" },
         { name: RENDER_TARGET, range: renderTarget, defaultField: "devDependencies" },
         { name: MACHINEBLOCKS_CORE, range: machineblocksCore, defaultField: "dependencies" },
+        { name: SCAD_LIBRARY, range: scadLibrary, defaultField: "dependencies" },
         { name: BLOCKML_CLI, range: blockmlCli, defaultField: "devDependencies" },
         { name: BLOCKML_CORE, range: blockmlCore, defaultField: "dependencies" },
     ];

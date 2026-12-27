@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { withLibraryAssets } from "../src/host/libraryAssets.js";
 
 let ws: string;
-let core: string;
+let library: string;
 
 async function put(path: string, content: string): Promise<void> {
   await mkdir(dirname(path), { recursive: true });
@@ -27,10 +27,10 @@ function collected(main = "scad/x/Brick.scad"): CollectedScad {
   return {
     mainPath,
     source: "brick();",
-    files: [{ path: "/project/node_modules/@machineblocks/core/lib/block.scad", content: "module b() {}" }],
+    files: [{ path: "/project/node_modules/@machineblocks/scad-library/lib/block.scad", content: "module b() {}" }],
     realPaths: {
       [mainPath]: `${ws}/${main}`,
-      "/project/node_modules/@machineblocks/core/lib/block.scad": `${core}/lib/block.scad`,
+      "/project/node_modules/@machineblocks/scad-library/lib/block.scad": `${library}/lib/block.scad`,
     },
     missing: [],
     unresolved: [],
@@ -40,42 +40,49 @@ function collected(main = "scad/x/Brick.scad"): CollectedScad {
 describe("withLibraryAssets", () => {
   beforeEach(async () => {
     ws = (await mkdtemp(join(tmpdir(), "mb-assets-"))).replace(/\\/g, "/");
-    core = `${ws}/node_modules/@machineblocks/core`;
+    library = `${ws}/node_modules/@machineblocks/scad-library`;
     await put(`${ws}/package.json`, JSON.stringify({ name: "project" }));
-    await put(`${core}/package.json`, JSON.stringify({ name: "@machineblocks/core" }));
-    await put(`${core}/lib/block.scad`, "module b() {}");
+    await put(`${library}/package.json`, JSON.stringify({ name: "@machineblocks/scad-library" }));
+    await put(`${library}/lib/block.scad`, "module b() {}");
   });
 
   afterEach(async () => {
     await rm(ws, { recursive: true, force: true });
   });
 
-  it("adds the pattern files of the core package beside its library files", async () => {
-    await put(`${core}/pattern/bolt.svg`, "<svg/>");
-    await put(`${core}/pattern/anchor.svg`, "<svg a/>");
-    await put(`${core}/pattern/sub/nested.svg`, "<svg/>");
+  it("adds the pattern files of the library package beside its library files", async () => {
+    await put(`${library}/pattern/bolt.svg`, "<svg/>");
+    await put(`${library}/pattern/anchor.svg`, "<svg a/>");
+    await put(`${library}/pattern/sub/nested.svg`, "<svg/>");
     const result = await withLibraryAssets(collected(), read);
     expect(result.files.map((file) => file.path)).toEqual([
-      "/project/node_modules/@machineblocks/core/lib/block.scad",
-      "/project/node_modules/@machineblocks/core/pattern/anchor.svg",
-      "/project/node_modules/@machineblocks/core/pattern/bolt.svg",
+      "/project/node_modules/@machineblocks/scad-library/lib/block.scad",
+      "/project/node_modules/@machineblocks/scad-library/pattern/anchor.svg",
+      "/project/node_modules/@machineblocks/scad-library/pattern/bolt.svg",
     ]);
-    expect(result.realPaths["/project/node_modules/@machineblocks/core/pattern/bolt.svg"]).toBe(`${core}/pattern/bolt.svg`);
+    expect(result.realPaths["/project/node_modules/@machineblocks/scad-library/pattern/bolt.svg"]).toBe(`${library}/pattern/bolt.svg`);
     expect(new TextDecoder().decode(result.files[2]!.content as Uint8Array)).toBe("<svg/>");
   });
 
+  it("still supplies the assets of a core package that ships the library", async () => {
+    await put(`${library}/package.json`, JSON.stringify({ name: "@machineblocks/core" }));
+    await put(`${library}/pattern/bolt.svg`, "<svg/>");
+    const result = await withLibraryAssets(collected(), read);
+    expect(result.files.map((file) => file.path)).toContain("/project/node_modules/@machineblocks/scad-library/pattern/bolt.svg");
+  });
+
   it("drops the dynamic references of the library whose assets it supplied", async () => {
-    await put(`${core}/pattern/bolt.svg`, "<svg/>");
+    await put(`${library}/pattern/bolt.svg`, "<svg/>");
     const base = collected();
     const at = (from: string, reason: "dynamic" | "malformed") => ({ from, line: 1, column: 1, reference: "f", reason });
     base.unresolved = [
-      at(`${core}/lib/shape/svg3d.scad`, "dynamic"),
-      at(`${core}/lib/shape/svg3d.scad`, "malformed"),
+      at(`${library}/lib/shape/svg3d.scad`, "dynamic"),
+      at(`${library}/lib/shape/svg3d.scad`, "malformed"),
       at(`${ws}/scad/x/Brick.scad`, "dynamic"),
     ];
     const result = await withLibraryAssets(base, read);
     expect(result.unresolved.map((reference) => [reference.from, reference.reason])).toEqual([
-      [`${core}/lib/shape/svg3d.scad`, "malformed"],
+      [`${library}/lib/shape/svg3d.scad`, "malformed"],
       [`${ws}/scad/x/Brick.scad`, "dynamic"],
     ]);
   });
@@ -84,21 +91,21 @@ describe("withLibraryAssets", () => {
     const plain = collected();
     expect(await withLibraryAssets(plain, read)).toBe(plain);
 
-    await put(`${core}/pattern/bolt.svg`, "<svg/>");
+    await put(`${library}/pattern/bolt.svg`, "<svg/>");
     const outside = { ...collected(), mainPath: "/main.scad", realPaths: { "/main.scad": `${ws}/scad/x/Brick.scad` } };
     expect(await withLibraryAssets(outside, read)).toBe(outside);
 
-    await put(`${core}/package.json`, "{ broken");
+    await put(`${library}/package.json`, "{ broken");
     const broken = collected();
     expect(await withLibraryAssets(broken, read)).toBe(broken);
-    await put(`${core}/package.json`, JSON.stringify({ version: "1" }));
+    await put(`${library}/package.json`, JSON.stringify({ version: "1" }));
     expect(await withLibraryAssets(broken, read)).toBe(broken);
   });
 
   it("does not replace files that were collected already", async () => {
-    await put(`${core}/pattern/bolt.svg`, "<svg/>");
+    await put(`${library}/pattern/bolt.svg`, "<svg/>");
     const base = collected();
-    base.realPaths["/project/node_modules/@machineblocks/core/pattern/bolt.svg"] = `${core}/pattern/bolt.svg`;
+    base.realPaths["/project/node_modules/@machineblocks/scad-library/pattern/bolt.svg"] = `${library}/pattern/bolt.svg`;
     expect(await withLibraryAssets(base, read)).toBe(base);
   });
 });

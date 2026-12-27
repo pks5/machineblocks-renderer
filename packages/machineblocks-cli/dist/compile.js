@@ -1,7 +1,7 @@
 import { existsSync, realpathSync } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 import { appendReportDiagnostics, bootstrapProjectTypeRegistry, compileProject, loadConfig, registerTargetFactory, resetBootstrapTargets, writeOutputFiles, } from "@blockml/cli";
-import { packageTargetOverrides, rootFqnByFilePath, scanTypes } from "@blockml/framework";
+import { packageSrcDir, packageTargetOverrides, rootFqnByFilePath, scanTypes } from "@blockml/framework";
 import createRenderTarget, { CONFIG_SET_UNEXPECTED, DEFAULT_OUTPUT_DIR, SELECTOR_EMPTY, TARGET_COLLISION, TARGET_NAME, customizerBindings, isConfigSet, isRenderBlock, plannedOutputPath, } from "@machineblocks/render-target";
 import { CLI_FILE_NOT_FOUND, CLI_INTERNAL_ERROR, CLI_USAGE, cliError, errorMessage, packageJsonOf, stoppedCompile, targetError, uniqueDiagnostics, } from "./report.js";
 /**
@@ -52,7 +52,9 @@ async function compileSelection(options, rootDir) {
     resetBootstrapTargets();
     registerTargetFactory(TARGET_NAME, createRenderTarget);
     const runs = [];
-    for (const document of selection.documents) {
+    const queue = [...selection.documents];
+    const queued = new Set(queue.map((document) => document.fqn));
+    for (const document of queue) {
         // compileProject runs synchronously; yield so a host such as an editor stays responsive between documents.
         await new Promise((done) => setImmediate(done));
         const report = await compileProject({
@@ -64,6 +66,12 @@ async function compileSelection(options, rootDir) {
             ...(options.configSet !== undefined ? { targetOptions: { configSet: options.configSet } } : {}),
         });
         runs.push({ document, report });
+        for (const used of usedLibraryDefinitions(report, outputBasePath, packageSrcDir(rootDir), bootstrap.registry)) {
+            if (!queued.has(used.fqn)) {
+                queued.add(used.fqn);
+                queue.push(used);
+            }
+        }
     }
     const merged = appendReportDiagnostics({
         success: runs.every((run) => run.report.success),
@@ -92,6 +100,33 @@ async function compileSelection(options, rootDir) {
             cliError(CLI_INTERNAL_ERROR, `Writing the output failed: ${errorMessage(error)}`, outputBasePath),
         ]);
     }
+}
+/**
+ * Definitions of other packages whose generated files the report's files use. Packages ship no
+ * generated SCAD, so these files are compiled with the selection. The target writes every
+ * definition at its FQN path under the output directory.
+ */
+function usedLibraryDefinitions(report, outputBasePath, sourceDir, registry) {
+    const used = [];
+    for (const file of report.files) {
+        if (!file.absolutePath.endsWith(".scad")) {
+            continue;
+        }
+        for (const match of (file.content ?? "").matchAll(/^use <([^<>]+)\.scad>;$/gm)) {
+            const path = relative(outputBasePath, resolve(dirname(file.absolutePath), match[1] ?? ""));
+            if (isOutside(path)) {
+                continue;
+            }
+            const definition = renderable(path.split(sep).join("."), registry);
+            if (definition && isOutside(relative(sourceDir, definition.filePath))) {
+                used.push(definition);
+            }
+        }
+    }
+    return used;
+}
+function isOutside(path) {
+    return path === ".." || path.startsWith(`..${sep}`) || isAbsolute(path);
 }
 /** Plans of the block-path documents. The target run has no channel for them, so they are built again. */
 function customizerPlans(documents, registry, configSet) {

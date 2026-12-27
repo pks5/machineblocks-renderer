@@ -23,13 +23,17 @@
     4. Hub SSOT. The root package.json blockml.library points at this workspace
        Library.
     5. Dependency direction. The render target depends on the block render
-       engine from the BlockML toolchain and peers @machineblocks/core. The
-       consuming project depends on @machineblocks/core. The CLI may depend on
-       the render target, on @blockml/cli, and on @machineblocks/core. The
+       engine from the BlockML toolchain and peers @machineblocks/core and
+       @machineblocks/scad-library. The consuming project depends on both. The
+       CLI may depend on the render target, on @blockml/cli, on
+       @machineblocks/core, and on @machineblocks/scad-library. The
        engine is not authored here and must not depend on MachineBlocks packages.
     6. Domain SSOT is @machineblocks/core in packages/machineblocks-core.
-       Native parameters, type shapes, and the SCAD library stay in that
-       package. The render target specifies how a compiler emits SCAD from
+       Native parameters and type shapes stay in that package. It ships BML
+       only, no SCAD files, and must not depend on a SCAD package. The SCAD
+       library is @machineblocks/scad-library in the repository machineblocks.
+       That package depends on nothing. The render target is the only bridge
+       between the two. It specifies how a compiler emits SCAD from
        that model and does not copy those blocks.
     7. Rename. Do not reintroduce the names maker-engine, MakerEngine,
        @blockml/engine-maker, or @machineblocks/machineblocks-v3-scad-target.

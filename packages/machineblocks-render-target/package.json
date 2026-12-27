@@ -46,7 +46,8 @@
     "@blockml/framework": "^0.9.27"
   },
   "peerDependencies": {
-    "@machineblocks/core": "^3.0.2"
+    "@machineblocks/core": "^3.0.2",
+    "@machineblocks/scad-library": "^3.0.2"
   },
   "devDependencies": {
     "@blockml/parser": "^0.9.27"

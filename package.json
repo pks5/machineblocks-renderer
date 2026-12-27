@@ -7,7 +7,12 @@
     "packages/*"
   ],
   "blockml": {
-    "library": "./blocks/com/machineblocks/bml/renderer/workspace/Library.bml"
+    "library": "./blocks/com/machineblocks/bml/renderer/workspace/Library.bml",
+    "targets": {
+      "machineblocks-v3-scad": {
+        "mbLibPath": "node_modules/@machineblocks/scad-library"
+      }
+    }
   },
   "dependencies": {
     "@blockml/core": "^1.4.7",
@@ -17,6 +22,7 @@
     "@blockml/cli": "^0.9.27",
     "@machineblocks/cli": "workspace:*",
     "@machineblocks/render-target": "workspace:*",
+    "@machineblocks/scad-library": "file:../machineblocks",
     "@vitest/coverage-v8": "^3.2.7",
     "typescript": "^5.7.3",
     "vitest": "^3.0.5"
@@ -27,6 +33,7 @@
     "test:coverage": "vitest run --coverage",
     "validate": "blockml validate",
     "search:index": "blockml search index",
+    "scad:examples": "cd packages/machineblocks-core && for p in config bricks calibration examples; do machineblocks compile \"com.machineblocks.bml.$p.*\" --out \"${SCAD_OUT:-../../../machineblocks/scad}\" || exit 1; done",
     "vbump:major": "node scripts/vbump.mjs major",
     "vbump:minor": "node scripts/vbump.mjs minor",
     "vbump:patch": "node scripts/vbump.mjs patch",

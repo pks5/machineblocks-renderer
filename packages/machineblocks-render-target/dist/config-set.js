@@ -60,7 +60,7 @@ ${functions.join("\n\n")}
 `;
     return { files: withSourceMap(block, { path: outputRelativePath, content }) };
 }
-export function loadConfigPrelude(registry, configSetFqn, outputRelativePath, outputBasePath, sourceRoot) {
+export function loadConfigPrelude(registry, configSetFqn, outputRelativePath, outputBasePath) {
     if (!configSetFqn) {
         return { ok: false, output: errorOutput(CONFIG_SET_MISSING, "No ConfigSet was selected for this compile.") };
     }
@@ -77,7 +77,7 @@ export function loadConfigPrelude(registry, configSetFqn, outputRelativePath, ou
         return { ok: false, output: errorOutput(profiles.code, profiles.message, profiles.source) };
     }
     const outputDir = dirnamePosix(joinPosix(outputBasePath, outputRelativePath));
-    const target = generatedFilePath({ fqn: document.block.type, filePath: document.source.filePath }, "scad", outputBasePath, sourceRoot);
+    const target = generatedFilePath(document.block.type, "scad", outputBasePath);
     const options = profiles.profiles.map((profile) => `${profile.id}:${profile.name}`).join(", ");
     const first = profiles.profiles[0];
     if (!first) {

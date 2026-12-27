@@ -77,7 +77,7 @@
     - `@machineblocks/scad-renderer`: a run fails as soon as OpenSCAD reports an error.
       OpenSCAD reports a missing `import()` file as an error but still renders without it;
       there is no option to render anyway.
-    - `@machineblocks/core`: the package does not declare which files its SCAD library loads by
+    - `@machineblocks/scad-library`: the package does not declare which files its SCAD library loads by
       computed `import()` paths (openscad:LibraryAssets).
     - `@machineblocks/render-target`: the compile report has a binding plan only for block
       files; `encodeDefines` passes a scalar of the wrong kind through unchanged.

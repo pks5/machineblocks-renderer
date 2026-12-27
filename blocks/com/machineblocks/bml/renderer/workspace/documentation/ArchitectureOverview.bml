@@ -17,9 +17,11 @@
   <documentation>
     Three packages in this repo, one product path: BML in, MachineBlocks V3 SCAD out.
 
-    @machineblocks/core holds the domain BML, NativeBlock parameters, example
-    bricks, and the SCAD runtime lib/block.scad. The other two packages emit
-    against that library.
+    @machineblocks/core holds the domain BML, NativeBlock parameters, and
+    example bricks. It is independent of the renderer. The SCAD runtime
+    lib/block.scad is @machineblocks/scad-library, a hand-written OpenSCAD
+    library in the repository machineblocks. The other two packages read the
+    first and emit against the second.
 
     @blockml/block-render-engine implements the RenderEngine contract (the
     CompilerEngine). It is a BlockML toolchain package and does not know
@@ -28,8 +30,8 @@
     One target may mix those strategies. callLLM is specified and deferred.
 
     @machineblocks/render-target is a RenderTarget named machineblocks-v3-scad.
-    It depends on the engine and peers @machineblocks/core. The consuming
-    project supplies that version. V1 processors cover
+    It depends on the engine and peers @machineblocks/core and
+    @machineblocks/scad-library. The consuming project supplies the versions. V1 processors cover
     com.machineblocks.bml.core.Block and com.machineblocks.bml.core.Set.
     Mappings are declarative. The package.json blockml.target entry makes it
     a regular BlockML target: blockml compile machineblocks-v3-scad discovers
@@ -43,7 +45,8 @@
     dependencies.
 
     A content project holds BML sources under blocks/ and generated SCAD
-    under scad/. init records @machineblocks/core in its dependencies and
+    under scad/. init records @machineblocks/core and
+    @machineblocks/scad-library in its dependencies and
     @machineblocks/cli and @machineblocks/render-target as devDependencies. That install brings the render target and the engine.
     It does not need the blockml source repository.
 

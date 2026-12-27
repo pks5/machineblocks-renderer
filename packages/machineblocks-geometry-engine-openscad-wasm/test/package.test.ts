@@ -5,7 +5,7 @@ import { parse } from "@blockml/parser";
 import { readGeometryEngineManifest } from "@machineblocks/geometry-engine";
 import { describe, expect, it } from "vitest";
 import { ENGINE_ID, RUNTIME_SCRIPT, RUNTIME_WASM } from "../src/engine.js";
-import { LIBRARY_ASSET_DIRECTORY, LIBRARY_PACKAGE } from "../src/host/libraryAssets.js";
+import { LEGACY_LIBRARY_PACKAGE, LIBRARY_ASSET_DIRECTORY, LIBRARY_PACKAGE } from "../src/host/libraryAssets.js";
 
 const ROOT = resolve(__dirname, "..");
 const MODEL_DIR = join(ROOT, "blocks/com/machineblocks/bml/geometry/openscad");
@@ -59,6 +59,7 @@ describe("LibraryAssets.bml", () => {
   it("matches the code", () => {
     const assets = properties("LibraryAssets.bml");
     expect(assets("packageName")).toBe(LIBRARY_PACKAGE);
+    expect(assets("legacyPackageName")).toBe(LEGACY_LIBRARY_PACKAGE);
     expect(assets("assetDirectory")).toBe(LIBRARY_ASSET_DIRECTORY);
   });
 });

@@ -50,7 +50,7 @@
       remain org.blockml.bml.cli.* and org.blockml.bml.compiler.* in the
       blockml repository.
     - The SCAD runtime (lib/block.scad, mb_block, mb_param_*) and example
-      .scad files — @machineblocks/core.
+      .scad files — @machineblocks/scad-library in the repository machineblocks.
 
     After this transfer, blockml docs may drop the absorbed holding text.
     Universal CLI blocks may keep a one-line pointer to @machineblocks/cli;

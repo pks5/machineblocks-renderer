@@ -85,7 +85,6 @@ export class MachineBlocksRenderTarget implements RenderTarget, DispatchTarget {
     this.options.current = {
       mbLibPath,
       ...(configSet === undefined ? {} : { configSet }),
-      ...(sourceRoot === undefined ? {} : { sourceRoot }),
     };
     const blockContext = ctx.child({
       blockFqn: document.block.type,

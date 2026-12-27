@@ -37,7 +37,7 @@ export declare function requireConfigSet(registry: Registry, fqn: string): {
     message: string;
 };
 export declare function renderConfigSetFile(block: BlockDefinition, outputRelativePath: string, registry: Registry): RenderOutput;
-export declare function loadConfigPrelude(registry: Registry, configSetFqn: string | undefined, outputRelativePath: string, outputBasePath: string, sourceRoot: string | undefined): {
+export declare function loadConfigPrelude(registry: Registry, configSetFqn: string | undefined, outputRelativePath: string, outputBasePath: string): {
     ok: true;
     prelude: ConfigPrelude;
 } | {

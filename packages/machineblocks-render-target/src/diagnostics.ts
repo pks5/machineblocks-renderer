@@ -7,7 +7,7 @@ export const NO_TARGET = "BML_NO_TARGET";
 export const SETTINGS_FORMAT_UNSUPPORTED = "BML_SETTINGS_FORMAT_UNSUPPORTED";
 export const MB_LIB_PATH_MISSING = "BML_MB_LIB_PATH_MISSING";
 export const MB_LIB_PATH_MESSAGE =
-  "mbLibPath is not set and @machineblocks/core is not installed. Set blockml.targets[\"machineblocks-v3-scad\"].mbLibPath in package.json.";
+  "mbLibPath is not set and @machineblocks/scad-library is not installed. Install it, or set blockml.targets[\"machineblocks-v3-scad\"].mbLibPath in package.json.";
 export const RENDER_DOCUMENT_NOT_FOUND = "BML_RENDER_DOCUMENT_NOT_FOUND";
 export const LEAF_VALUE_UNSUPPORTED = "BML_LEAF_VALUE_UNSUPPORTED";
 export const FUNCTION_NO_RUNTIME = "BML_FUNCTION_NO_RUNTIME_IMPL";

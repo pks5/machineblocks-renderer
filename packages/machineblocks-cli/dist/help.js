@@ -37,7 +37,7 @@ Commands:
               and add a default ConfigSet.
               machineblocks init <package-fqn> [--src dir] [--no-install]
   update      Point @machineblocks/cli, @machineblocks/render-target, @machineblocks/core,
-              @blockml/cli, and @blockml/core at this CLI's versions.
+              @machineblocks/scad-library, @blockml/cli, and @blockml/core at this CLI's versions.
               machineblocks update [--no-install]
 
 Search, scan, inspect, graph, new, agents-md, and transform stay on blockml.
@@ -89,6 +89,9 @@ com.example.bml.bricks.MyBrick becomes scad/com/example/bml/bricks/MyBrick.scad.
 A closed BlockPresets(T) writes JSON at the FQN path of T with extension .json,
 beside that block's .scad file, and the same JSON at the catalog's own FQN path.
 An open T exits 1 (BML_PRESET_TARGET_OPEN). Nothing is written into the source folder.
+Definitions of other packages that a written file uses, such as the ConfigSet of
+@machineblocks/core, are compiled into the same output directory. Project
+definitions it uses are not; select them as well.
 
 Flags:
   --config-set <FQN>   ConfigSet used by geometry blocks and sets.
@@ -106,8 +109,8 @@ first concrete ConfigSet in @machineblocks/core. Abstract sets are skipped.
 --config-set on a selection that includes a ConfigSet exits 1 (MB_CONFIG_SET_UNEXPECTED).
 An FQN that is not a concrete ConfigSet exits 1 (MB_CONFIG_SET_UNKNOWN).
 No concrete ConfigSet in the project or the core exits 1 (MB_CONFIG_SET_MISSING).
-mbLibPath defaults to the project root when package.json name is @machineblocks/core
-and lib/block.scad is at that root, otherwise to the installed @machineblocks/core.
+mbLibPath defaults to the installed @machineblocks/scad-library, otherwise to an
+installed @machineblocks/core that still ships lib/block.scad (3.x).
 Without either, exit 1 (BML_MB_LIB_PATH_MISSING).
 
 Exit 0 writes the SCAD or preset JSON files and each .map file the target returned.
@@ -151,6 +154,8 @@ The profile adds @machineblocks/core to dependencies, beside @blockml/core,
 when that package is absent from dependencies and devDependencies. The range
 is this host's dependency range for @machineblocks/core. An existing entry
 stays put.
+The profile adds @machineblocks/scad-library, the OpenSCAD library that
+generated files use, to dependencies under the same rule.
 The profile adds @machineblocks/cli to devDependencies when that package is
 absent from dependencies and devDependencies. The range is the caret range of
 this host. An existing dependencies entry stays put.
@@ -188,15 +193,16 @@ export const UPDATE_HELP = `Usage: machineblocks update [--no-install]
 When: point an existing BlockML project at the versions of this CLI.
 
 Rewrites @machineblocks/cli, @machineblocks/render-target, @machineblocks/core,
-@blockml/cli, and @blockml/core in package.json, then runs npm install.
+@machineblocks/scad-library, @blockml/cli, and @blockml/core in package.json,
+then runs npm install.
 A project is BlockML when package.json has a blockml key. Otherwise exit 2
 and nothing is written.
 
 @machineblocks/cli becomes ^<this CLI version>. @machineblocks/render-target,
-@machineblocks/core, @blockml/cli, and @blockml/core become the ranges this CLI
-depends on. A missing @machineblocks/cli, @machineblocks/render-target, or
-@blockml/cli is added in devDependencies. A missing
-@machineblocks/core or @blockml/core is added in dependencies. An entry that
+@machineblocks/core, @machineblocks/scad-library, @blockml/cli, and @blockml/core
+become the ranges this CLI depends on. A missing @machineblocks/cli, @machineblocks/render-target, or
+@blockml/cli is added in devDependencies. A missing @machineblocks/core,
+@machineblocks/scad-library, or @blockml/core is added in dependencies. An entry that
 already lives in another dependency field is updated there. A specifier that
 contains ":" (workspace:, file:, npm:, git, http, …) stays as authored.
 

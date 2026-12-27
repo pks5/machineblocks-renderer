@@ -25,6 +25,8 @@
       by its path, and keep blocks whose baseType chain includes Block or Set.
     - Compile each selected document with compileProject from @blockml/cli and
       merge the reports into one CompileReport.
+    - Compile the definitions of other packages that the generated files use
+      into the same output directory (clidoc:CompileCommand).
     - Pass --config-set as the configSet target option. compileProject adds
       package.json blockml.targets["machineblocks-v3-scad"].
     - Choose the output directory (--out, else outputDir, else scad) and pass
@@ -37,8 +39,8 @@
     - Return the @blockml/cli reports from compile() and validate() and print
       them as text or, with --json, as JSON (clidoc:ProgrammaticApi).
     - Rewrite package.json pins for @machineblocks/cli,
-      @machineblocks/render-target, @machineblocks/core, @blockml/cli, and
-      @blockml/core to this host's versions. Leaves BML, AGENTS.md, and
+      @machineblocks/render-target, @machineblocks/core,
+      @machineblocks/scad-library, @blockml/cli, and @blockml/core to this host's versions. Leaves BML, AGENTS.md, and
       CLAUDE.md unchanged.
 
     This host does not:
@@ -51,7 +53,8 @@
       target, so blockml compile machineblocks-v3-scad gives the same result.
     - Register blockdoc, xsd, or fatblock. Users who need those run blockml.
     - Hardcode MBOM property lists. Those stay in NativeBlock.bml.
-    - Ship the SCAD library. That is @machineblocks/core lib/.
+    - Ship the SCAD library. That is @machineblocks/scad-library
+      (repository machineblocks).
 
     Node.js 20 or newer. The host bin is Node-only.
 

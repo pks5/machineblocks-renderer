@@ -28,7 +28,7 @@ export class ScadSetProcessor {
         if (hasDirectives(block)) {
             return errorOutput(DIRECTIVE_DEFERRED, "bml:each, bml:if, and bml:with are not expanded for a Set.", blockSource(block));
         }
-        return renderSetFile(block, context.outputRelativePath, context.session.outputBasePath, mbLibPath, this.options.current.sourceRoot, context.session.typeRegistry, this.options.current.configSet);
+        return renderSetFile(block, context.outputRelativePath, context.session.outputBasePath, mbLibPath, context.session.typeRegistry, this.options.current.configSet);
     }
 }
 export class ScadConfigSetProcessor {
@@ -89,16 +89,16 @@ export class ScadBlockProcessor {
         if (!mbLibPath) {
             return errorOutput(MB_LIB_PATH_MISSING, MB_LIB_PATH_MESSAGE, blockSource(block));
         }
-        return buildBlockFile(block, context.outputRelativePath, context.session.outputBasePath, mbLibPath, context.session.typeRegistry, this.options.current.sourceRoot, this.options.current.configSet).output;
+        return buildBlockFile(block, context.outputRelativePath, context.session.outputBasePath, mbLibPath, context.session.typeRegistry, this.options.current.configSet).output;
     }
 }
 /** The main file of a block on the block path, leaf or composite, with its customizer section data. */
-export function buildBlockFile(block, outputRelativePath, outputBasePath, mbLibPath, registry, sourceRoot, configSet) {
+export function buildBlockFile(block, outputRelativePath, outputBasePath, mbLibPath, registry, configSet) {
     if (compositionChildren(block, "parts").length === 0) {
         return { output: errorOutput(EMPTY_BLOCK, "A block with no children has nothing to render.", blockSource(block)) };
     }
     const build = isLeafBlock(block) ? buildLeafFile : buildCompositeFile;
-    return build(block, outputRelativePath, outputBasePath, mbLibPath, registry, sourceRoot, configSet);
+    return build(block, outputRelativePath, outputBasePath, mbLibPath, registry, configSet);
 }
 /** Leaf path: no directives, no Sub-Blocks, and one NativeBlock child. */
 export function isLeafBlock(block) {

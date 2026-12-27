@@ -4,7 +4,9 @@ import type { CollectedScad, ScadFile } from "@machineblocks/scad-renderer";
 import type { EngineFileReader } from "@machineblocks/geometry-engine";
 
 /** com.machineblocks.bml.geometry.openscad.LibraryAssets */
-export const LIBRARY_PACKAGE = "@machineblocks/core";
+export const LIBRARY_PACKAGE = "@machineblocks/scad-library";
+/** Shipped the library up to version 3. */
+export const LEGACY_LIBRARY_PACKAGE = "@machineblocks/core";
 export const LIBRARY_ASSET_DIRECTORY = "pattern";
 /** Default projectRoot of collectScadFiles. */
 const PROJECT_ROOT = "/project";
@@ -38,8 +40,8 @@ async function packageName(readFile: EngineFileReader, directory: string): Promi
   }
 }
 
-/** Roots of the packages named `name` that contain at least one of the files. */
-async function packageRoots(readFile: EngineFileReader, files: readonly string[], name: string): Promise<string[]> {
+/** Roots of the library packages that contain at least one of the files. */
+async function libraryRoots(readFile: EngineFileReader, files: readonly string[]): Promise<string[]> {
   const nearest = new Map<string, string | undefined>();
   const names = new Map<string, string | undefined>();
   const roots = new Set<string>();
@@ -66,7 +68,8 @@ async function packageRoots(readFile: EngineFileReader, files: readonly string[]
       directory = parent;
     }
     visited.forEach((dir) => nearest.set(dir, root));
-    if (root && names.get(root) === name) {
+    const name = root && names.get(root);
+    if (root && (name === LIBRARY_PACKAGE || name === LEGACY_LIBRARY_PACKAGE)) {
       roots.add(root);
     }
   }
@@ -85,7 +88,7 @@ export async function withLibraryAssets(collected: CollectedScad, readFile: Engi
   const realPaths = { ...collected.realPaths };
   const added: ScadFile[] = [];
   const supplied: string[] = [];
-  for (const root of await packageRoots(readFile, Object.values(collected.realPaths), LIBRARY_PACKAGE)) {
+  for (const root of await libraryRoots(readFile, Object.values(collected.realPaths))) {
     const directory = path.posix.join(root, LIBRARY_ASSET_DIRECTORY);
     let entries;
     try {

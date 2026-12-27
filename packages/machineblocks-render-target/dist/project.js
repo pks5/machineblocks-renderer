@@ -1,10 +1,10 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, isAbsolute, join, resolve } from "node:path";
-import { packageSrcDir, packageTargetOverrides } from "@blockml/framework";
+import { packageSrcDir } from "@blockml/framework";
 import { pathForManifestation } from "./naming.js";
-import { dirnamePosix, joinPosix } from "./paths.js";
-import { TARGET_NAME } from "./version.js";
+import { joinPosix } from "./paths.js";
+const SCAD_LIBRARY = "@machineblocks/scad-library";
 const MACHINEBLOCKS_CORE = "@machineblocks/core";
 export const DEFAULT_OUTPUT_DIR = "scad";
 /** Nearest directory above `file` that holds a package.json. */
@@ -32,41 +32,14 @@ export function sourceRootFor(file, fqn) {
     }
     return blocksRootFromFile(file, fqn);
 }
-/** The package's own blockml.targets["machineblocks-v3-scad"].outputDir, else scad. */
-export function outputDirOf(packageRoot) {
-    try {
-        const value = packageTargetOverrides(packageRoot)[TARGET_NAME]?.outputDir;
-        if (typeof value === "string" && value.trim().length > 0) {
-            return value.trim();
-        }
-    }
-    catch {
-        // An invalid blockml.targets falls back to the default.
-    }
-    return DEFAULT_OUTPUT_DIR;
-}
 /**
- * Absolute path of the generated file for a definition.
- * Inside the host's source folder: under this compile's output directory.
- * Elsewhere: under the defining package's root plus that package's output directory.
+ * Absolute path of the generated file for a definition: always under this compile's output
+ * directory, also for definitions of other packages. Packages ship no generated SCAD.
  */
-export function generatedFilePath(definition, extension, outputBasePath, sourceRoot) {
-    const relative = pathForManifestation(definition.fqn, extension);
-    const file = normalize(definition.filePath);
-    if (file.length === 0 || (sourceRoot !== undefined && isInside(file, sourceRoot))) {
-        return joinPosix(outputBasePath, relative);
-    }
-    const packageRoot = packageRootOf(file);
-    if (packageRoot !== undefined) {
-        return joinPosix(normalize(packageRoot), joinPosix(outputDirOf(packageRoot), relative));
-    }
-    const blocksRoot = blocksRootFromFile(file, definition.fqn);
-    if (blocksRoot === undefined) {
-        return joinPosix(outputBasePath, relative);
-    }
-    return joinPosix(dirnamePosix(blocksRoot), joinPosix(DEFAULT_OUTPUT_DIR, relative));
+export function generatedFilePath(fqn, extension, outputBasePath) {
+    return joinPosix(outputBasePath, pathForManifestation(fqn, extension));
 }
-/** A relative mbLibPath resolves against the project root. A missing one takes the core default. */
+/** A relative mbLibPath resolves against the project root. A missing one takes the installed library. */
 export function resolveMbLibPath(configured, rootDir) {
     if (configured !== undefined) {
         if (isAbsolute(configured) || rootDir === undefined) {
@@ -76,21 +49,29 @@ export function resolveMbLibPath(configured, rootDir) {
     }
     return defaultMbLibPath(rootDir);
 }
-/** The project itself when it is @machineblocks/core with lib/block.scad, else the installed core. */
+/**
+ * The installed SCAD library, as seen from the project first and from this package second.
+ * A core package that still ships the library (3.x) stands in for it.
+ */
 export function defaultMbLibPath(rootDir) {
-    if (rootDir !== undefined && isCorePackage(rootDir)) {
-        return normalize(resolve(rootDir));
-    }
     const bases = rootDir === undefined ? [import.meta.url] : [join(rootDir, "package.json"), import.meta.url];
     for (const base of bases) {
-        try {
-            return normalize(dirname(createRequire(base).resolve(`${MACHINEBLOCKS_CORE}/package.json`)));
-        }
-        catch {
-            continue;
+        for (const name of [SCAD_LIBRARY, MACHINEBLOCKS_CORE]) {
+            const root = installedPackage(name, base);
+            if (root !== undefined && existsSync(join(root, "lib", "block.scad"))) {
+                return normalize(root);
+            }
         }
     }
     return undefined;
+}
+function installedPackage(name, base) {
+    try {
+        return dirname(createRequire(base).resolve(`${name}/package.json`));
+    }
+    catch {
+        return undefined;
+    }
 }
 export function isInside(file, root) {
     const normalizedFile = normalize(file);
@@ -107,14 +88,5 @@ export function blocksRootFromFile(file, fqn) {
 }
 export function normalize(file) {
     return file.replace(/\\/g, "/").replace(/\/+$/, "");
-}
-function isCorePackage(rootDir) {
-    try {
-        const pkg = JSON.parse(readFileSync(join(rootDir, "package.json"), "utf8"));
-        return pkg.name === MACHINEBLOCKS_CORE && existsSync(join(rootDir, "lib", "block.scad"));
-    }
-    catch {
-        return false;
-    }
 }
 //# sourceMappingURL=project.js.map

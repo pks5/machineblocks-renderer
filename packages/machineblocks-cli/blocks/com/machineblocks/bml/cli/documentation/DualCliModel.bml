@@ -26,7 +26,8 @@
     - A convenience layer over that target. Recommended entry for
       MachineBlocks users.
     - Adds block selectors, batch runs, and short flags (--config-set, --out).
-      It writes the same files blockml compile writes for the same block.
+      It writes the same files blockml compile writes for the same block, plus
+      the files of other packages' definitions that they use.
     - Registers machineblocks-v3-scad with the same factory the target
       package exports, and compiles each block with compileProject from
       @blockml/cli.
@@ -37,7 +38,8 @@
       source maps live in the target.
     - init calls initProject from @blockml/cli with noInstall. That call runs
       preflight before any write, including the foreign AGENTS.md rename.
-      Then this host adds dependency @machineblocks/core beside @blockml/core,
+      Then this host adds dependencies @machineblocks/core and
+      @machineblocks/scad-library beside @blockml/core,
       devDependencies @machineblocks/cli and @machineblocks/render-target, and
       library dependency
       com.machineblocks.bml.Library. It writes DefaultConfigSet.bml in the
@@ -48,7 +50,8 @@
       --no-install does not skip preflight. The universal init stays
       domain-agnostic.
     - update rewrites @machineblocks/cli, @machineblocks/render-target,
-      @machineblocks/core, @blockml/cli, and @blockml/core in an existing
+      @machineblocks/core, @machineblocks/scad-library, @blockml/cli, and
+      @blockml/core in an existing
       project's package.json to the versions of this host, then runs npm
       install. It does not call updateProject. A specifier that contains ":"
       stays. BML files, AGENTS.md, and CLAUDE.md stay. --no-install skips npm

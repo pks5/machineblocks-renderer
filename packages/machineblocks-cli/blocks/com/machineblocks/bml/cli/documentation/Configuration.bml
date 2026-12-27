@@ -31,9 +31,10 @@
       --out overrides it for one run.
     - mbLibPath — directory that holds lib/block.scad, used to compute the
       relative use path to the SCAD library. A relative value resolves against
-      the project root. Default: the project root when package.json name is
-      @machineblocks/core and lib/block.scad is at that root. Otherwise the
-      installed @machineblocks/core package root.
+      the project root. Default: the installed @machineblocks/scad-library
+      package root, otherwise an installed @machineblocks/core that still ships
+      lib/block.scad (3.x). Point it at a checkout of the machineblocks
+      repository to compile against a library under development.
     - configSet — ConfigSet FQN for geometry blocks and sets. compile
       --config-set overrides it for one run. Without it the target searches the
       project source folder and then @machineblocks/core.
@@ -49,13 +50,13 @@
           }
         }
 
-    A dependency that ships generated SCAD for other projects declares its
-    own outputDir the same way. Other projects resolve use paths into that
-    package's root plus that outputDir, default scad.
+    A dependency ships BML only. The files of its definitions that a project
+    uses are generated into the project's own outputDir.
 
     The project lists @machineblocks/render-target directly (init pins it) so
     that blockml compile machineblocks-v3-scad discovers the target, and lists
     @machineblocks/core in dependencies so its library loads into the registry.
+    @machineblocks/scad-library is in dependencies because generated files use it.
   ]]></documentation>
   <references>
     <see type="clidoc:TargetBootstrap" relation="ReadNext" />

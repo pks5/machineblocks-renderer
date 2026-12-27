@@ -10,7 +10,7 @@ import { withSourceMap } from "./source-map.js";
 import { RENDER_TARGET_VERSION } from "./version.js";
 /** MachineBlocks customizer palette, shared by baseColor and highlightColor. */
 const COLOR_DROPDOWN = "[#58B99D:Turquoise, #4A9E86:Green Sea, #65C97A:Emerald, #55AB68:Nephritis, #5296D5:Peter River, #437EB4:Belize Hole, #925CB1:Amethyst, #8548A8:Wisteria, #38485C:Wet Asphalt, #303D4E:Midnight Blue, #EAC645:Sun Flower, #E7A03C:Orange, #D4813A:Carrot, #C05A23:Pumpkin, #D65745:Alizarin, #B14434:Pomegranate, #EDF0F1:Clouds, #BEC3C6:Silver, #98A4A6:Concrete, #98A4A6:Asbestos]";
-export function renderSetFile(block, outputRelativePath, outputBasePath, mbLibPath, sourceRoot, registry, configSet) {
+export function renderSetFile(block, outputRelativePath, outputBasePath, mbLibPath, registry, configSet) {
     const source = block.source ?? { file: "", line: 1, column: 1 };
     const placements = [];
     for (const child of compositionChildren(block, "parts")) {
@@ -27,14 +27,14 @@ export function renderSetFile(block, outputRelativePath, outputBasePath, mbLibPa
     const moduleName = moduleNameForManifestation(block.type);
     const filename = outputRelativePath.split("/").pop() ?? `${block.name}.scad`;
     const outputDir = dirnamePosix(joinPosix(outputBasePath, outputRelativePath));
-    const config = loadConfigPrelude(registry, configSet, outputRelativePath, outputBasePath, sourceRoot);
+    const config = loadConfigPrelude(registry, configSet, outputRelativePath, outputBasePath);
     if (!config.ok) {
         return config.output;
     }
     const imports = [
         `use <${relativePosix(outputDir, joinPosix(mbLibPath, "lib/block.scad"))}>;`,
         config.prelude.useLine,
-        ...distinctTypeImports(ordered, outputDir, outputBasePath, sourceRoot, registry),
+        ...distinctTypeImports(ordered, outputDir, outputBasePath),
     ];
     const instances = distinctById(ordered);
     const firstId = escapeScad(ordered[0]?.id ?? "00001");
@@ -426,7 +426,7 @@ function orderBySteps(block, placements) {
     }
     return ordered;
 }
-function distinctTypeImports(placements, outputDir, outputBasePath, sourceRoot, registry) {
+function distinctTypeImports(placements, outputDir, outputBasePath) {
     const seen = new Set();
     const lines = [];
     for (const placement of placements) {
@@ -434,8 +434,7 @@ function distinctTypeImports(placements, outputDir, outputBasePath, sourceRoot, 
             continue;
         }
         seen.add(placement.typeFqn);
-        const filePath = registry.get(placement.typeFqn)?.source.filePath ?? "";
-        const target = generatedFilePath({ fqn: placement.typeFqn, filePath }, "scad", outputBasePath, sourceRoot);
+        const target = generatedFilePath(placement.typeFqn, "scad", outputBasePath);
         lines.push(`use <${relativePosix(outputDir, target)}>;`);
     }
     return lines;

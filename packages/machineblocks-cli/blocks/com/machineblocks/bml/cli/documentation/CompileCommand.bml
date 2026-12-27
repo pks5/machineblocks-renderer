@@ -60,6 +60,15 @@
         BML_PRESET_TARGET_OPEN.
         Nothing is written into the source folder.
 
+        A written file may use generated files of other definitions: its
+        ConfigSet, child types, and part types. Their use paths point into the
+        output directory (rdoc:Imports). Definitions of other packages are
+        compiled as well, transitively, and their files follow those of the
+        selection in the report; packages ship no generated SCAD. Definitions
+        of the project itself are written only when selected. A definition
+        belongs to the project when its .bml file is under blockml.srcDir.
+        customizer holds plans of the selected blocks only.
+
         Before any compile, two selected blocks that resolve to the same output
         path exit 1 with MB_TARGET_COLLISION. After every compile, a file path
         returned twice is MB_TARGET_COLLISION as well. Any target diagnostic
@@ -115,6 +124,9 @@
     A closed BlockPresets(T) writes JSON at the FQN path of T with extension .json,
     beside that block's .scad file, and the same JSON at the catalog's own FQN path.
     An open T exits 1 (BML_PRESET_TARGET_OPEN). Nothing is written into the source folder.
+    Definitions of other packages that a written file uses, such as the ConfigSet of
+    @machineblocks/core, are compiled into the same output directory. Project
+    definitions it uses are not; select them as well.
 
     Flags:
       --config-set <FQN>   ConfigSet used by geometry blocks and sets.
@@ -132,8 +144,8 @@
     --config-set on a selection that includes a ConfigSet exits 1 (MB_CONFIG_SET_UNEXPECTED).
     An FQN that is not a concrete ConfigSet exits 1 (MB_CONFIG_SET_UNKNOWN).
     No concrete ConfigSet in the project or the core exits 1 (MB_CONFIG_SET_MISSING).
-    mbLibPath defaults to the project root when package.json name is @machineblocks/core
-    and lib/block.scad is at that root, otherwise to the installed @machineblocks/core.
+    mbLibPath defaults to the installed @machineblocks/scad-library, otherwise to an
+    installed @machineblocks/core that still ships lib/block.scad (3.x).
     Without either, exit 1 (BML_MB_LIB_PATH_MISSING).
 
     Exit 0 writes the SCAD or preset JSON files and each .map file the target returned.

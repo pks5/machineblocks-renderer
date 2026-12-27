@@ -65,7 +65,6 @@ export function customizerBindings(
     PLAN_BASE_PATH,
     PLAN_MB_LIB_PATH,
     registry,
-    sourceRoot,
     configSet,
   );
   if (!build.section) {

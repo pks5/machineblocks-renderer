@@ -81,7 +81,6 @@ interface FileScope {
   hostFile: string;
   outputDir: string;
   outputBasePath: string;
-  sourceRoot: string | undefined;
   imports: string[];
   functions: ScadFunctions;
 }
@@ -107,7 +106,6 @@ export function buildCompositeFile(
   outputBasePath: string,
   mbLibPath: string,
   registry: Registry,
-  sourceRoot: string | undefined,
   configSet: string | undefined,
 ): { output: RenderOutput; section?: CompositeSection } {
   const source = block.source ?? { file: "", line: 1, column: 1 };
@@ -120,7 +118,7 @@ export function buildCompositeFile(
   const filename = outputRelativePath.split("/").pop() ?? `${block.name}.scad`;
   const outputDir = dirnamePosix(joinPosix(outputBasePath, outputRelativePath));
   const blockImport = relativePosix(outputDir, joinPosix(mbLibPath, "lib/block.scad"));
-  const config = loadConfigPrelude(registry, configSet, outputRelativePath, outputBasePath, sourceRoot);
+  const config = loadConfigPrelude(registry, configSet, outputRelativePath, outputBasePath);
   if (!config.ok) {
     return { output: config.output };
   }
@@ -129,7 +127,6 @@ export function buildCompositeFile(
     hostFile: registry.get(block.type)?.source.filePath ?? source.file,
     outputDir,
     outputBasePath,
-    sourceRoot,
     imports: [],
     functions: new ScadFunctions(registry),
   };
@@ -449,10 +446,9 @@ function childModule(instance: BlockInstance, scope: EmitScope): string | Render
   const filePath = document.source.filePath;
   if (filePath && filePath !== scope.file.hostFile) {
     const target = generatedFilePath(
-      { fqn: fileRootFqn(instance.typeFqn, filePath, registry), filePath },
+      fileRootFqn(instance.typeFqn, filePath, registry),
       "scad",
       scope.file.outputBasePath,
-      scope.file.sourceRoot,
     );
     const line = `use <${relativePosix(scope.file.outputDir, target)}>;`;
     if (!scope.file.imports.includes(line)) {

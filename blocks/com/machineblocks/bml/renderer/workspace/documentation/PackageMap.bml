@@ -25,9 +25,14 @@
 
     - @machineblocks/core — com.machineblocks.bml.Library
       packages/machineblocks-core/blocks/com/machineblocks/bml/Library.bml
-      Domain model, SCAD library, and example BML with matching .scad files.
-      Example: com.machineblocks.bml.examples.Cross and its generated
-      scad/com/machineblocks/bml/examples/Cross.scad in that package.
+      Domain model and example BML, no SCAD files.
+
+    - @machineblocks/scad-library (external) — no BML library
+      node_modules/@machineblocks/scad-library, linked from ../machineblocks
+      MachineBlocks V3 OpenSCAD library: lib/ and its pattern/ assets. The
+      repository also holds the generated SCAD of the core examples, for
+      example scad/com/machineblocks/bml/examples/Cross.scad, written by
+      npm run scad:examples in this repository.
 
     - @blockml/block-render-engine (external) — org.blockml.bml.engine.blockrender.Library
       node_modules/@blockml/block-render-engine/blocks/org/blockml/bml/engine/blockrender/Library.bml

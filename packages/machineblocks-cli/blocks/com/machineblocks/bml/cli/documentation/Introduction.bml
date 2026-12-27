@@ -20,10 +20,12 @@
     - It depends on published @blockml/* packages (universal CLI and compiler).
     - It depends on @machineblocks/render-target and therefore on
       @blockml/block-render-engine.
-    - It depends on @machineblocks/core. The render target peers that package.
-      init records it in the consumer project's dependencies, beside @blockml/core.
+    - It depends on @machineblocks/core and @machineblocks/scad-library. The
+      render target peers both packages. init records them in the consumer
+      project's dependencies, beside @blockml/core.
     - update points an existing project at this host's versions of
-      @machineblocks/cli, @machineblocks/core, @blockml/cli, and @blockml/core.
+      @machineblocks/cli, @machineblocks/core, @machineblocks/scad-library,
+      @blockml/cli, and @blockml/core.
     - It registers registry name machineblocks-v3-scad.
     - It fills MachineBlocks defaults: where the SCAD library lives, where
       OpenSCAD is, where .scad files are written.

@@ -17,7 +17,7 @@ import { BLOCK_FQN, BLOCK_PRESETS_FQN, CONFIG_SET_FQN, NATIVE_BLOCK_FQN, RENDER_
 /** Wrapper settings read through mb_param_* when the block does not declare them. */
 const WRAPPER_GETTERS = ["size", "align", "offset", "direction", "alignChildren", "render"];
 /** The composite file and, on success, the section data it was written from. */
-export function buildCompositeFile(block, outputRelativePath, outputBasePath, mbLibPath, registry, sourceRoot, configSet) {
+export function buildCompositeFile(block, outputRelativePath, outputBasePath, mbLibPath, registry, configSet) {
     const source = block.source ?? { file: "", line: 1, column: 1 };
     const rules = readCustomizerRules(registry);
     if (!rules.ok) {
@@ -28,7 +28,7 @@ export function buildCompositeFile(block, outputRelativePath, outputBasePath, mb
     const filename = outputRelativePath.split("/").pop() ?? `${block.name}.scad`;
     const outputDir = dirnamePosix(joinPosix(outputBasePath, outputRelativePath));
     const blockImport = relativePosix(outputDir, joinPosix(mbLibPath, "lib/block.scad"));
-    const config = loadConfigPrelude(registry, configSet, outputRelativePath, outputBasePath, sourceRoot);
+    const config = loadConfigPrelude(registry, configSet, outputRelativePath, outputBasePath);
     if (!config.ok) {
         return { output: config.output };
     }
@@ -37,7 +37,6 @@ export function buildCompositeFile(block, outputRelativePath, outputBasePath, mb
         hostFile: registry.get(block.type)?.source.filePath ?? source.file,
         outputDir,
         outputBasePath,
-        sourceRoot,
         imports: [],
         functions: new ScadFunctions(registry),
     };
@@ -329,7 +328,7 @@ function childModule(instance, scope) {
     }
     const filePath = document.source.filePath;
     if (filePath && filePath !== scope.file.hostFile) {
-        const target = generatedFilePath({ fqn: fileRootFqn(instance.typeFqn, filePath, registry), filePath }, "scad", scope.file.outputBasePath, scope.file.sourceRoot);
+        const target = generatedFilePath(fileRootFqn(instance.typeFqn, filePath, registry), "scad", scope.file.outputBasePath);
         const line = `use <${relativePosix(scope.file.outputDir, target)}>;`;
         if (!scope.file.imports.includes(line)) {
             scope.file.imports.push(line);

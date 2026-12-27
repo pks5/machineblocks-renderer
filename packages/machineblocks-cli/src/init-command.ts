@@ -12,6 +12,7 @@ import type { HostResult } from "./execute.js";
 
 const CLI_PACKAGE = "@machineblocks/cli";
 const MACHINEBLOCKS_CORE = "@machineblocks/core";
+const SCAD_LIBRARY = "@machineblocks/scad-library";
 const RENDER_TARGET = "@machineblocks/render-target";
 const BLOCKML_CORE = "@blockml/core";
 const MACHINEBLOCKS_LIBRARY = "com.machineblocks.bml.Library";
@@ -41,10 +42,16 @@ export function runInit(args: InitArgs, rootDir: string): HostResult {
     return { code: dependency.code, lines };
   }
 
-  const core = ensureCoreDependency(rootDir);
+  const core = ensureDependency(rootDir, MACHINEBLOCKS_CORE, BLOCKML_CORE);
   lines.push(...core.lines);
   if (core.code !== 0) {
     return { code: core.code, lines };
+  }
+
+  const scadLibrary = ensureDependency(rootDir, SCAD_LIBRARY, MACHINEBLOCKS_CORE);
+  lines.push(...scadLibrary.lines);
+  if (scadLibrary.code !== 0) {
+    return { code: scadLibrary.code, lines };
   }
 
   const target = ensureRenderTargetDevDependency(rootDir);
@@ -124,7 +131,8 @@ function ensureRenderTargetDevDependency(rootDir: string): HostResult {
   return { code: 0, lines: [`Recorded devDependency ${RENDER_TARGET}`] };
 }
 
-function ensureCoreDependency(rootDir: string): HostResult {
+/** Records a runtime dependency beside `after`, unless the project already lists it. */
+function ensureDependency(rootDir: string, name: string, after: string): HostResult {
   const pkgPath = join(rootDir, "package.json");
   let pkg: {
     dependencies?: Record<string, string>;
@@ -135,12 +143,12 @@ function ensureCoreDependency(rootDir: string): HostResult {
   } catch {
     return { code: 2, lines: ["Could not parse package.json."] };
   }
-  if (pkg.dependencies?.[MACHINEBLOCKS_CORE] !== undefined || pkg.devDependencies?.[MACHINEBLOCKS_CORE] !== undefined) {
-    return { code: 0, lines: [`Skipped existing ${MACHINEBLOCKS_CORE}`] };
+  if (pkg.dependencies?.[name] !== undefined || pkg.devDependencies?.[name] !== undefined) {
+    return { code: 0, lines: [`Skipped existing ${name}`] };
   }
-  pkg.dependencies = insertAfter(pkg.dependencies ?? {}, BLOCKML_CORE, MACHINEBLOCKS_CORE, ownCoreRange());
+  pkg.dependencies = insertAfter(pkg.dependencies ?? {}, after, name, ownRange(name));
   writeFileSync(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`, "utf8");
-  return { code: 0, lines: [`Recorded dependency ${MACHINEBLOCKS_CORE}`] };
+  return { code: 0, lines: [`Recorded dependency ${name}`] };
 }
 
 function insertAfter(
@@ -259,10 +267,6 @@ function ownPackageJson(): { version?: string; dependencies?: Record<string, str
 
 function ownVersion(): string {
   return ownPackageJson().version ?? "0.0.0";
-}
-
-function ownCoreRange(): string {
-  return ownRange(MACHINEBLOCKS_CORE);
 }
 
 function ownRange(name: string): string {

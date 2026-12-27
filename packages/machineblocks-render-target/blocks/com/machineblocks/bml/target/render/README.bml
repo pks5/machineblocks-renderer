@@ -14,13 +14,14 @@
   </is>
   <documentation>
     @machineblocks/render-target compiles MachineBlocks BML to .scad files the
-    V3 library in @machineblocks/core can render. Registry name:
+    V3 library @machineblocks/scad-library can render. Registry name:
     machineblocks-v3-scad.
 
     This library is the SSOT for target registration, the three V1 processors,
     FQN-to-module naming, imports, settings emission, assembly patterns, sets,
-    the customizer, source maps, and MBOM-to-SCAD serialization. Type shapes and
-    the mb_block runtime stay in @machineblocks/core.
+    the customizer, source maps, and MBOM-to-SCAD serialization. Type shapes
+    stay in @machineblocks/core, the mb_block runtime in
+    @machineblocks/scad-library.
 
     The target calls @blockml/block-render-engine (compile strategy for the
     V1 processors). It is browser and Node compatible.

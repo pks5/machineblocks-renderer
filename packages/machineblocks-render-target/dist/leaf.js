@@ -13,7 +13,7 @@ import { withSourceMap } from "./source-map.js";
 import { NATIVE_BLOCK_FQN, RENDER_TARGET_VERSION } from "./version.js";
 const FIXED = ["size", "align", "offset", "direction"];
 /** The leaf file and, on success, the section data it was written from. */
-export function buildLeafFile(block, outputRelativePath, outputBasePath, mbLibPath, registry, sourceRoot, configSet) {
+export function buildLeafFile(block, outputRelativePath, outputBasePath, mbLibPath, registry, configSet) {
     const source = block.source ?? { file: "", line: 1, column: 1 };
     const child = singleNativeBlock(block);
     if (!child) {
@@ -68,7 +68,7 @@ export function buildLeafFile(block, outputRelativePath, outputBasePath, mbLibPa
     }
     const outputDir = dirnamePosix(joinPosix(outputBasePath, outputRelativePath));
     const blockImport = relativePosix(outputDir, joinPosix(mbLibPath, "lib/block.scad"));
-    const config = loadConfigPrelude(registry, configSet, outputRelativePath, outputBasePath, sourceRoot);
+    const config = loadConfigPrelude(registry, configSet, outputRelativePath, outputBasePath);
     if (!config.ok) {
         return failed(config.output);
     }

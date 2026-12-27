@@ -7,8 +7,6 @@ import { type LeafSection } from "./leaf.js";
 export interface RenderState {
     mbLibPath?: string;
     configSet?: string;
-    /** Source folder of the package that owns the host file. */
-    sourceRoot?: string;
 }
 /** Reads the state captured for the current render call. */
 export interface OptionSlot {
@@ -43,7 +41,7 @@ export declare class ScadBlockProcessor implements BlockProcessor {
     compile(block: CompileBlock, context: RenderContext): RenderOutput;
 }
 /** The main file of a block on the block path, leaf or composite, with its customizer section data. */
-export declare function buildBlockFile(block: BlockDefinition, outputRelativePath: string, outputBasePath: string, mbLibPath: string, registry: RenderContext["session"]["typeRegistry"], sourceRoot: string | undefined, configSet: string | undefined): {
+export declare function buildBlockFile(block: BlockDefinition, outputRelativePath: string, outputBasePath: string, mbLibPath: string, registry: RenderContext["session"]["typeRegistry"], configSet: string | undefined): {
     output: RenderOutput;
     section?: LeafSection | CompositeSection;
 };

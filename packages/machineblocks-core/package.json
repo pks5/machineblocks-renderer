@@ -1,7 +1,7 @@
 {
   "name": "@machineblocks/core",
   "version": "3.0.2",
-  "description": "The MachineBlocks Core Library",
+  "description": "The MachineBlocks Core Library: BlockML types, native parameters, bricks, and examples",
   "license": "Apache-2.0",
   "publishConfig": {
     "access": "public"
@@ -16,8 +16,6 @@
   },
   "files": [
     "blocks",
-    "lib",
-    "pattern",
     "README.md",
     "LICENSE"
   ],

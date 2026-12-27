@@ -24,8 +24,6 @@ import { BLOCK_FQN, BLOCK_PRESETS_FQN, CONFIG_SET_FQN, NATIVE_BLOCK_FQN, SET_FQN
 export interface RenderState {
   mbLibPath?: string;
   configSet?: string;
-  /** Source folder of the package that owns the host file. */
-  sourceRoot?: string;
 }
 
 /** Reads the state captured for the current render call. */
@@ -58,7 +56,6 @@ export class ScadSetProcessor implements BlockProcessor {
       context.outputRelativePath,
       context.session.outputBasePath,
       mbLibPath,
-      this.options.current.sourceRoot,
       context.session.typeRegistry,
       this.options.current.configSet,
     );
@@ -131,7 +128,6 @@ export class ScadBlockProcessor implements BlockProcessor {
       context.session.outputBasePath,
       mbLibPath,
       context.session.typeRegistry,
-      this.options.current.sourceRoot,
       this.options.current.configSet,
     ).output;
   }
@@ -144,14 +140,13 @@ export function buildBlockFile(
   outputBasePath: string,
   mbLibPath: string,
   registry: RenderContext["session"]["typeRegistry"],
-  sourceRoot: string | undefined,
   configSet: string | undefined,
 ): { output: RenderOutput; section?: LeafSection | CompositeSection } {
   if (compositionChildren(block, "parts").length === 0) {
     return { output: errorOutput(EMPTY_BLOCK, "A block with no children has nothing to render.", blockSource(block)) };
   }
   const build = isLeafBlock(block) ? buildLeafFile : buildCompositeFile;
-  return build(block, outputRelativePath, outputBasePath, mbLibPath, registry, sourceRoot, configSet);
+  return build(block, outputRelativePath, outputBasePath, mbLibPath, registry, configSet);
 }
 
 /** Leaf path: no directives, no Sub-Blocks, and one NativeBlock child. */

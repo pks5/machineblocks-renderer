@@ -27,7 +27,7 @@ export interface LeafSection {
     config: ConfigPrelude;
 }
 /** The leaf file and, on success, the section data it was written from. */
-export declare function buildLeafFile(block: BlockDefinition, outputRelativePath: string, outputBasePath: string, mbLibPath: string, registry: Registry, sourceRoot: string | undefined, configSet: string | undefined): {
+export declare function buildLeafFile(block: BlockDefinition, outputRelativePath: string, outputBasePath: string, mbLibPath: string, registry: Registry, configSet: string | undefined): {
     output: RenderOutput;
     section?: LeafSection;
 };

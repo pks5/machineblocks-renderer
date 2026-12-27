@@ -55,7 +55,6 @@ export function buildLeafFile(
   outputBasePath: string,
   mbLibPath: string,
   registry: Registry,
-  sourceRoot: string | undefined,
   configSet: string | undefined,
 ): { output: RenderOutput; section?: LeafSection } {
   const source = block.source ?? { file: "", line: 1, column: 1 };
@@ -113,7 +112,7 @@ export function buildLeafFile(
 
   const outputDir = dirnamePosix(joinPosix(outputBasePath, outputRelativePath));
   const blockImport = relativePosix(outputDir, joinPosix(mbLibPath, "lib/block.scad"));
-  const config = loadConfigPrelude(registry, configSet, outputRelativePath, outputBasePath, sourceRoot);
+  const config = loadConfigPrelude(registry, configSet, outputRelativePath, outputBasePath);
   if (!config.ok) {
     return failed(config.output);
   }

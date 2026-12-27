@@ -10,7 +10,7 @@
     cliapi:CompileReport
   </baseType>
   <is>
-    CompileReport plus the binding plan of every compiled block file
+    CompileReport plus the binding plan of every selected block file
   </is>
   <documentation>
     Returned by compile() of @machineblocks/cli and printed by machineblocks

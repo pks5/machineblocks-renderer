@@ -138,7 +138,7 @@ describe("project resolution in the target", () => {
     expect(bad.diagnostics?.map((diagnostic) => diagnostic.code)).toEqual(["MB_CONFIG_SET_UNKNOWN"]);
   });
 
-  it("defaults mbLibPath to the installed core and resolves a relative one against rootDir", () => {
+  it("defaults mbLibPath to the installed library and resolves a relative one against rootDir", () => {
     const shop = document(SHOP_SOURCE, SHOP_PATH);
     const defaulted = render(shop, {}, { outputBasePath: "/project/scad" });
     expect(defaulted.diagnostics ?? []).toEqual([]);
@@ -150,17 +150,25 @@ describe("project resolution in the target", () => {
     expect(relative.files[0]?.content).toContain("use <../../../../../lib/mb/lib/block.scad>;");
   });
 
-  it("uses the project root as mbLibPath when the project is @machineblocks/core", () => {
+  it("takes the library installed in the project, or a core package that still ships it", () => {
     const root = temp();
-    write(join(root, "package.json"), JSON.stringify({ name: "@machineblocks/core", blockml: {} }));
-    write(join(root, "lib/block.scad"), "");
-    const host = document(LEAF("com.example.bml.bricks", "Plate"), join(root, "blocks/com/example/bml/bricks/Plate.bml"));
+    write(join(root, "package.json"), JSON.stringify({ name: "app", blockml: {} }));
     const shop = document(SHOP_SOURCE, join(root, "blocks/com/example/bml/config/Shop.bml"));
-    const result = render(host, {}, { outputBasePath: join(root, "scad"), rootDir: root }, [shop]);
-    expect(result.files[0]?.content).toContain("use <../../../../../lib/block.scad>;");
+    const host = document(LEAF("com.example.bml.bricks", "Plate"), join(root, "blocks/com/example/bml/bricks/Plate.bml"));
+    const library = (name: string) => {
+      write(join(root, "node_modules", name, "package.json"), JSON.stringify({ name }));
+      write(join(root, "node_modules", name, "lib/block.scad"), "");
+    };
+    const base = realpathSync(root);
+    const content = () => render(host, {}, { outputBasePath: join(base, "scad"), rootDir: base }, [shop]).files[0]?.content;
+
+    library("@machineblocks/core");
+    expect(content()).toContain("use <../../../../../node_modules/@machineblocks/core/lib/block.scad>;");
+    library("@machineblocks/scad-library");
+    expect(content()).toContain("use <../../../../../node_modules/@machineblocks/scad-library/lib/block.scad>;");
   });
 
-  it("points a reference into another package at that package's output directory", () => {
+  it("points a reference into another package at this compile's output directory", () => {
     const root = temp();
     write(join(root, "package.json"), JSON.stringify({ name: "app", blockml: {} }));
     const dep = join(root, "node_modules/dep");
@@ -168,26 +176,15 @@ describe("project resolution in the target", () => {
       join(dep, "package.json"),
       JSON.stringify({ name: "dep", blockml: { targets: { "machineblocks-v3-scad": { outputDir: "gen" } } } }),
     );
-    const shop = document(SHOP_SOURCE, join(root, "blocks/com/example/bml/config/Shop.bml"));
+    const shop = document(SHOP_SOURCE, join(dep, "blocks/com/example/bml/config/Shop.bml"));
     const brick = document(LEAF("com.dep.bml.bricks", "Brick"), join(dep, "blocks/com/dep/bml/bricks/Brick.bml"));
     const host = document(SET, join(root, "blocks/com/acme/bml/sets/Kit.bml"));
-    const result = render(host, { mbLibPath: "/mb" }, { outputBasePath: join(root, "scad"), rootDir: root }, [shop, brick]);
+    const result = render(host, { mbLibPath: "/mb", configSet: SHOP_FQN }, { outputBasePath: join(root, "scad"), rootDir: root }, [shop, brick]);
     expect(result.diagnostics ?? []).toEqual([]);
     const content = result.files[0]?.content ?? "";
-    expect(content).toContain("use <../../../../../node_modules/dep/gen/com/dep/bml/bricks/Brick.scad>;");
+    expect(content).toContain("use <../../../dep/bml/bricks/Brick.scad>;");
     expect(content).toContain("use <../../../example/bml/config/Shop.scad>;");
     expect(content).toContain("mb__com__dep__bml__bricks__Brick(");
-  });
-
-  it("defaults another package's output directory to scad", () => {
-    const root = temp();
-    write(join(root, "package.json"), JSON.stringify({ name: "app", blockml: {} }));
-    const dep = join(root, "node_modules/dep");
-    write(join(dep, "package.json"), JSON.stringify({ name: "dep", blockml: {} }));
-    const shop = document(SHOP_SOURCE, join(dep, "blocks/com/example/bml/config/Shop.bml"));
-    const host = document(LEAF("com.acme.bml.bricks", "Plate"), join(root, "blocks/com/acme/bml/bricks/Plate.bml"));
-    const result = render(host, { mbLibPath: "/mb", configSet: SHOP_FQN }, { outputBasePath: join(root, "scad"), rootDir: root }, [shop]);
-    expect(result.files[0]?.content).toContain("use <../../../../../node_modules/dep/scad/com/example/bml/config/Shop.scad>;");
   });
 });
 

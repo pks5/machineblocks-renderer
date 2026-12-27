@@ -46,7 +46,7 @@
     and to the selected ConfigSet manifestation (use), for example
     ../config/DefaultConfigSet.scad. mbLibPath is required. The CLI
     takes config.mbLibPath, otherwise targetOptions.machineblocks-v3-scad.mbLibPath,
-    otherwise the directory of the installed @machineblocks/core package. There is no
+    otherwise the directory of the installed @machineblocks/scad-library package. There is no
     fixed ../ depth and no rewrite to machineblocks/lib/block.scad.
     A Set also uses each placed type at its manifestation path under srcDir.
     

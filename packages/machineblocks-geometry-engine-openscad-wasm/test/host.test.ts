@@ -11,8 +11,8 @@ const ROOT = "/ws/project";
 const OUT = `${ROOT}/scad/com/acme/examples`;
 const BRICK_SCAD = `${OUT}/Brick.scad`;
 const BRICK_JSON = `${OUT}/Brick.json`;
-const LIB = `${ROOT}/node_modules/@machineblocks/core/lib/block.scad`;
-const BRICK_SOURCE = "use <../../../../node_modules/@machineblocks/core/lib/block.scad>;\nbrick();\n";
+const LIB = `${ROOT}/node_modules/@machineblocks/scad-library/lib/block.scad`;
+const BRICK_SOURCE = "use <../../../../node_modules/@machineblocks/scad-library/lib/block.scad>;\nbrick();\n";
 const PRESET_JSON = JSON.stringify({
   fileFormatVersion: "1",
   parameterSets: { "Brick 1x1": { size: "[1, 1, 3]" }, "Brick 2x2": { size: "[2, 2, 3]" } },
@@ -86,7 +86,7 @@ describe("prepareModel", () => {
   it("fails when used files are missing", async () => {
     const { context: ctx } = context({ [BRICK_SCAD]: BRICK_SOURCE });
     await expect(host.prepareModel(output([file(BRICK_SCAD)]), ctx)).rejects.toThrow(
-      "Brick.scad uses files that do not exist: ../../../../node_modules/@machineblocks/core/lib/block.scad (Brick.scad:1).",
+      "Brick.scad uses files that do not exist: ../../../../node_modules/@machineblocks/scad-library/lib/block.scad (Brick.scad:1).",
     );
   });
 

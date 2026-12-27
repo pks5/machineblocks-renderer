@@ -22,7 +22,11 @@
     This monorepo authors five publishable BML libraries that share one version.
 
     @machineblocks/core is the domain library. It holds NativeBlock, bricks,
-    examples, and the MachineBlocks V3 SCAD runtime.
+    and examples, as BML only.
+
+    @machineblocks/scad-library is the MachineBlocks V3 SCAD library. It is
+    authored in the repository machineblocks, depends on no other package, and
+    can be developed directly in OpenSCAD.
 
     @blockml/block-render-engine is the CompilerEngine from the BlockML
     toolchain. A RenderTarget uses it so several processors in one project can
@@ -31,7 +35,7 @@
 
     @machineblocks/render-target is the MachineBlocks compiler target. It turns
     BML into OpenSCAD that matches the MachineBlocks V3 SCAD library in
-    @machineblocks/core.
+    @machineblocks/scad-library.
 
     @machineblocks/cli is the MachineBlocks host. It uses the normal BlockML
     compiler, registers this render target, and presents a shorter command surface

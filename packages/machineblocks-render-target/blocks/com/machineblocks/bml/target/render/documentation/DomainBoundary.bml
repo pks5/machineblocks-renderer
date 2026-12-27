@@ -8,13 +8,16 @@
     core:Documentation
   </baseType>
   <is>
-    What this target reads from @machineblocks/core
+    What this target reads from @machineblocks/core and @machineblocks/scad-library
   </is>
   <documentation>
-    This package peers @machineblocks/core and does not copy its blocks.
-    The consuming project supplies the installed version.
+    This package peers @machineblocks/core and @machineblocks/scad-library and
+    copies nothing from either. The consuming project supplies the installed
+    versions. @machineblocks/core is BML only. @machineblocks/scad-library is
+    the hand-written OpenSCAD library (repository machineblocks); it depends on
+    no other package, and this target is the only bridge between the two.
 
-    Read there:
+    Read in @machineblocks/core:
 
     - com.machineblocks.bml.documentation.scad.ScadRenderTarget — orientation
     - com.machineblocks.bml.documentation.scad.MbBlockApi — mb_block signature
@@ -30,11 +33,14 @@
     - com.machineblocks.bml.config.DefaultConfigSet — example set
     - com.machineblocks.bml.type.* — type shapes
     - com.machineblocks.bml.examples.* — example BML
-    - the core package's generated SCAD (its output directory, mirroring the
-      BML packages under com/machineblocks/bml/), including
-      examples/Cross.scad, examples/Connector.scad, and
-      config/DefaultConfigSet.scad
+
+    Read in @machineblocks/scad-library:
+
     - lib/block.scad — runtime import. Config is the selected ConfigSet file.
+    - pattern/ — SVG assets the library imports relative to lib/
+    - scad/ in the repository — generated SCAD of the core examples, including
+      examples/Cross.scad, examples/Connector.scad, and
+      config/DefaultConfigSet.scad. Not part of the npm package.
 
     Do not move those files into this package. When an example .scad and this
     target's emit rules diverge, the BML example plus this library are the

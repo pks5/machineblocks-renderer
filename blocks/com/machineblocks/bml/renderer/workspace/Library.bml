@@ -25,13 +25,15 @@
 
     This workspace orients five publishable packages:
 
-    - @machineblocks/core — domain library and the SCAD runtime
+    - @machineblocks/core — domain library, BML only
     - @machineblocks/render-target — BML to MachineBlocks V3 SCAD
     - @machineblocks/cli — thin MachineBlocks host over the BlockML compiler
     - @machineblocks/geometry-engine — contract between hosts and geometry engines
     - @machineblocks/geometry-engine-openscad-wasm — the OpenSCAD WASM geometry engine
 
-    The packages share one version. @blockml/block-render-engine is the
+    The packages share one version. The OpenSCAD library that compiled files
+    use, @machineblocks/scad-library, is authored in the repository
+    machineblocks and has its own version. @blockml/block-render-engine is the
     CompilerEngine those processors call. It is authored in the BlockML
     toolchain and versioned with the other @blockml/* packages. @blockml/core
     supplies the language. Neither of those two is authored here.

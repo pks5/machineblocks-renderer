@@ -93,10 +93,12 @@
     mbLibPath default:
 
     A relative mbLibPath resolves against RenderSession.rootDir. When the
-    option is missing, the target uses the project root if that project is
-    @machineblocks/core and has lib/block.scad. Otherwise it uses the installed
-    @machineblocks/core, resolved from the project root first and from the
-    target package second. When none exists: BML_MB_LIB_PATH_MISSING.
+    option is missing, the target uses the installed
+    @machineblocks/scad-library, resolved from the project root first and from
+    the target package second. At each of the two places, an installed
+    @machineblocks/core that still ships lib/block.scad (3.x) is taken when
+    @machineblocks/scad-library is absent. When none exists:
+    BML_MB_LIB_PATH_MISSING.
 
     ConfigSet:
 

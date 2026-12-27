@@ -20,9 +20,12 @@
     BML to OpenSCAD, and the thin host CLI for that target. The processors call
     @blockml/block-render-engine from the BlockML toolchain.
 
-    Domain BML, the SCAD library, and example pairs live in
-    packages/machineblocks-core (@machineblocks/core). NativeBlock, bricks, and
-    the scad-lib stay in that package. The render target and the CLI consume it.
+    Domain BML lives in packages/machineblocks-core (@machineblocks/core):
+    NativeBlock, bricks, and examples. The SCAD library
+    (@machineblocks/scad-library) lives in the repository machineblocks, so it
+    can be developed in OpenSCAD without this toolchain. The render target and
+    the CLI consume both. The root package.json links the library from the
+    neighbouring checkout ../machineblocks.
 
     The BlockML toolchain (parser, validator, compiler, block render engine,
     universal CLI) stays in the blockml repository. This repo depends on the
