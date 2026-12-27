@@ -1,0 +1,31 @@
+<bricks:Step xmlns="http://blockml.org/bml"
+  xmlns:bricks="com.machineblocks.bml.bricks"
+  xmlns:core="com.machineblocks.bml.core"
+  xmlns:mbt="com.machineblocks.bml.type"
+  xmlns:bml="org.blockml.bml.annotation.BmlAnnotation">
+
+  <baseType>
+    core:CompositeBlock
+  </baseType>
+  <is>
+    A plate with a brick stacked on one end
+  </is>
+  <documentation>
+    Two bodies, so this is a composite. The plate is the floor; the brick
+    stacks on the X-positive end. Both keep a standard underside so the
+    brick seats on the plate studs. Parent size is the outer bounding box.
+  </documentation>
+  <properties>
+    <size type="mbt:SizeXYZ">
+      <value>{x:4,y:2,z:4}</value>
+    </size>
+  </properties>
+  <aggregations>
+    <_parts override="true">
+      <composition>
+        <bricks:Plate bml:id="base" size="{x:4,y:2,z:1}" baseColor="#5296D5" />
+        <bricks:Standard bml:id="riser" size="{x:2,y:2,z:3}" offset="{x:2,y:0,z:1}" baseColor="#D65745" />
+      </composition>
+    </_parts>
+  </aggregations>
+</bricks:Step>

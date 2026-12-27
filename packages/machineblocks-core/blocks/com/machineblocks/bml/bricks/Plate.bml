@@ -1,0 +1,31 @@
+<bricks:Plate xmlns="http://blockml.org/bml"
+  xmlns:bricks="com.machineblocks.bml.bricks"
+  xmlns:core="com.machineblocks.bml.core"
+  xmlns:mbt="com.machineblocks.bml.type"
+  xmlns:type="org.blockml.bml.type">
+
+  <baseType>
+    core:CompositeBlock
+  </baseType>
+  <is>
+    A 4x4 example plate
+  </is>
+  <documentation>
+    One native body one plate thick. Z is 1 because height counts in plates.
+  </documentation>
+  <properties>
+    <size type="mbt:SizeXYZ">
+      <value>{x:4,y:4,z:1}</value>
+    </size>
+    <baseColor type="type:Color">
+      <value>#5296D5</value>
+    </baseColor>
+  </properties>
+  <aggregations>
+    <_parts override="true">
+      <composition>
+        <core:NativeBlock size="${ size }" baseColor="${ baseColor }" baseCutoutType="Standard" studs="true" />
+      </composition>
+    </_parts>
+  </aggregations>
+</bricks:Plate>
