@@ -27,6 +27,10 @@
     A concrete target such as com.machineblocks.bml.target.scad depends on
     this library and adds its own serialization.
 
+    Prospectively this repository is split. Everything SCAD-specific moves to
+    its own repository. This library stays with the non-SCAD parts and must
+    then contain no SCAD logic. It already emits no backend language.
+
     Membership is the file tree under this Library.bml.
   </documentation>
   <references>

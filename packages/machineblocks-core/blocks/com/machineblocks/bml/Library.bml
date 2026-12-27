@@ -26,6 +26,11 @@
     documentation blocks under com.machineblocks.bml.documentation.{concept,mbml,scad}, brick
     types (com.machineblocks.bml.bricks.*), calibration, and examples. Membership is the nearest
     Library.bml by directory, not a catalog list.
+
+    Prospectively this repository is split. Everything SCAD-specific moves to its own
+    repository. This library stays with the non-SCAD parts and must then contain no SCAD
+    logic. Remaining SCAD documentation, annotations, OpenSCAD implementations, SCAD
+    quality types, and generated SCAD are listed in com.machineblocks.bml.TODOS.
   </documentation>
   <references>
     <see type="mb:README" relation="ReadFirst">
@@ -51,5 +56,10 @@
         <blockml:Library />
       </composition>
     </dependencies>
+    <todos override="true">
+      <composition>
+        <mb:TODOS />
+      </composition>
+    </todos>
   </aggregations>
 </mb:Library>

@@ -35,6 +35,10 @@
           <summary><![CDATA[Test on Windows]]></summary>
           <description><![CDATA[Path handling (generated definitions under `outDir`, openscad:LibraryAssets, diagnostic paths) is tested only with POSIX paths. Run the tests with Windows-style paths.]]></description>
         </core:Todos.Todo>
+        <core:Todos.Todo bml:id="moveToScadRepo">
+          <summary><![CDATA[Move this OpenSCAD engine to the SCAD repository]]></summary>
+          <description><![CDATA[This package collects .scad files, ships the OpenSCAD WebAssembly runtime, and renders MachineBlocks V3 SCAD. The whole library is SCAD-specific. After the repository split it leaves this monorepo and lives in the SCAD repository.]]></description>
+        </core:Todos.Todo>
       </composition>
     </todos>
   </aggregations>

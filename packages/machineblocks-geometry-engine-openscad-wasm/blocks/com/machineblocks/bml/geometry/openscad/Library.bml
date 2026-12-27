@@ -31,6 +31,11 @@
     @machineblocks/scad-renderer-wasm, and translates customizer values with the
     binding plan of @machineblocks/scad-render-target. Hosts see only the contract.
 
+    Prospectively this repository is split. Everything SCAD-specific moves to
+    its own repository. This library is SCAD-specific and moves with that
+    repository. The remaining move is listed in
+    com.machineblocks.bml.geometry.openscad.TODOS.
+
     Membership is the file tree under this Library.bml.
   </documentation>
   <references>

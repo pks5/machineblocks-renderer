@@ -24,6 +24,12 @@
     and supplies MachineBlocks defaults. Recommended entry for MachineBlocks
     users who want BML rendered to SCAD.
 
+    Prospectively this repository is split. Everything SCAD-specific moves to
+    its own repository. Parts that stay here must then contain no SCAD logic.
+    This host is currently SCAD-oriented: compile, init, update, help, and
+    customizer plans still depend on the SCAD target. That remaining SCAD
+    logic is listed in com.machineblocks.bml.cli.TODOS.
+
     Membership is the file tree under this Library.bml.
   </documentation>
   <changelog>

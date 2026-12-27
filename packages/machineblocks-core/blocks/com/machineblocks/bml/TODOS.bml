@@ -1,0 +1,51 @@
+<!--MachineBlocks — open todos of the root library
+  FQN: com.machineblocks.bml.TODOS-->
+<mb:TODOS xmlns="http://blockml.org/bml"
+  xmlns:bml="org.blockml.bml.annotation.BmlAnnotation"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:mb="com.machineblocks.bml">
+
+  <baseType>
+    core:Todos
+  </baseType>
+  <is>
+    The open todos of the MachineBlocks root library
+  </is>
+  <documentation>
+    Concrete Todos block for com.machineblocks.bml.Library. Library.bml
+    points here via the optional todos aggregation. This library stays in
+    the non-SCAD repository. Remaining SCAD code and SCAD-oriented model
+    parts are listed here until they move to the SCAD repository.
+  </documentation>
+  <references>
+    <see type="core:Todos" relation="Extends">
+      Base type for library todo lists.
+    </see>
+  </references>
+  <aggregations>
+    <todos override="true">
+      <composition>
+        <core:Todos.Todo bml:id="scadDocumentation">
+          <summary><![CDATA[Move the SCAD documentation package out of core]]></summary>
+          <description><![CDATA[com.machineblocks.bml.documentation.scad still lives in this library: BlockFileStructure, HelperApi, LegacyConversion, MbBlockApi, ModulePatterns, ScadDecisionRules, ScadRenderTarget, and TypesAndSerialization. Those blocks document OpenSCAD output, helper APIs, and conversion, and several hold OpenSCAD examples. They belong with the SCAD repository. After the split this library keeps concept and mbml documentation only.]]></description>
+        </core:Todos.Todo>
+        <core:Todos.Todo bml:id="scadAnnotations">
+          <summary><![CDATA[Move ScadAnnotation and scad:value / scad:example usage]]></summary>
+          <description><![CDATA[com.machineblocks.bml.annotation.ScadAnnotation is the OpenSCAD annotation namespace. Domain types and NativeBlock / ConfigProfile still carry scad:value literals and scad:example OpenSCAD snippets. That SCAD serialization and sample code belongs with the SCAD repository. The domain model that stays here must keep member ids and types without SCAD tokens or OpenSCAD examples.]]></description>
+        </core:Todos.Todo>
+        <core:Todos.Todo bml:id="scadImplementations">
+          <summary><![CDATA[Move OpenSCAD capability implementations out of core]]></summary>
+          <description><![CDATA[com.machineblocks.bml.calibration.Calibrator.Utils still holds an OpenSCAD implementation of formatValue and its helpers. Capability implementations in OpenSCAD are SCAD code and belong with the SCAD repository.]]></description>
+        </core:Todos.Todo>
+        <core:Todos.Todo bml:id="scadQualityTypes">
+          <summary><![CDATA[Separate SCAD quality types from the domain model]]></summary>
+          <description><![CDATA[NativeBlock still declares scadQualityProfile, scadQualityClassFactors, scadQualityClassMinSegments, and scadQualitySegmentMultiplier. The types ScadQualityProfile, ScadQualityClassFactors, and ScadQualityClassMinSegments describe OpenSCAD mesh quality. Those SCAD-oriented parameters and types belong with the SCAD repository.]]></description>
+        </core:Todos.Todo>
+        <core:Todos.Todo bml:id="generatedScad">
+          <summary><![CDATA[Remove generated SCAD from the core package]]></summary>
+          <description><![CDATA[packages/machineblocks-core/scad still holds compiled OpenSCAD of bricks, config, calibration, and examples. Generated SCAD is compiler output of the SCAD target and belongs with the SCAD repository, not with this domain library.]]></description>
+        </core:Todos.Todo>
+      </composition>
+    </todos>
+  </aggregations>
+</mb:TODOS>

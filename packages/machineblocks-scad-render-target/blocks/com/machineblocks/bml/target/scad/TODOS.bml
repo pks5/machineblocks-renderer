@@ -66,6 +66,10 @@
           <summary><![CDATA[BML has no map type and no JSON value type]]></summary>
           <description><![CDATA[The api blocks model Record<string, X> as a list with a "TS: Record keyed by" note, and BML values and ScadValue as Text | Integer | Decimal | Boolean with a "BML type gap" note, as the BOM does for LiteralValue.value. Replace both once @blockml/core offers a map type and an unknown or JSON value type. Upstream gap, not a renderer decision.]]></description>
         </core:Todos.Todo>
+        <core:Todos.Todo bml:id="moveToScadRepo">
+          <summary><![CDATA[Move this SCAD render target to the SCAD repository]]></summary>
+          <description><![CDATA[This library serializes MachineBlocks BML to OpenSCAD and owns the customizer, presets, and SCAD source maps. The whole package is SCAD-specific. After the repository split it leaves this monorepo and lives in the SCAD repository.]]></description>
+        </core:Todos.Todo>
       </composition>
     </todos>
   </aggregations>

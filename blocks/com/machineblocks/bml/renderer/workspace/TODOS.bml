@@ -1,0 +1,43 @@
+<!--MachineBlocks Renderer Workspace — open todos
+  FQN: com.machineblocks.bml.renderer.workspace.TODOS-->
+<workspace:TODOS xmlns="http://blockml.org/bml"
+  xmlns:bml="org.blockml.bml.annotation.BmlAnnotation"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:workspace="com.machineblocks.bml.renderer.workspace">
+
+  <baseType>
+    core:Todos
+  </baseType>
+  <is>
+    The open todos of the MachineBlocks Renderer workspace library
+  </is>
+  <documentation>
+    Concrete Todos block for com.machineblocks.bml.renderer.workspace.Library.
+    Library.bml points here via the optional todos aggregation. This hub
+    records the prospective repository split. Remaining SCAD packages and
+    generated SCAD in this monorepo are listed here until they move.
+  </documentation>
+  <references>
+    <see type="core:Todos" relation="Extends">
+      Base type for library todo lists.
+    </see>
+  </references>
+  <aggregations>
+    <todos override="true">
+      <composition>
+        <core:Todos.Todo bml:id="moveScadPackages">
+          <summary><![CDATA[Move the SCAD-specific packages to the SCAD repository]]></summary>
+          <description><![CDATA[This monorepo still authors @machineblocks/scad-render-target (com.machineblocks.bml.target.scad) and @machineblocks/geometry-engine-openscad-wasm (com.machineblocks.bml.geometry.openscad). Both packages are SCAD-specific. They move to the SCAD repository together with @machineblocks/scad-library, which already lives in the repository machineblocks.]]></description>
+        </core:Todos.Todo>
+        <core:Todos.Todo bml:id="generatedPlaygroundScad">
+          <summary><![CDATA[Move generated playground SCAD out of this repository]]></summary>
+          <description><![CDATA[The repository root still holds compiled playground output under scad/, for example scad/com/machineblocks/bml/renderer/workspace/playground/Standard.scad. That generated OpenSCAD belongs with the SCAD repository.]]></description>
+        </core:Todos.Todo>
+        <core:Todos.Todo bml:id="scadExamplesScript">
+          <summary><![CDATA[Move the SCAD example compile script with the SCAD packages]]></summary>
+          <description><![CDATA[Root package.json still runs npm run scad:examples, which compiles core examples to OpenSCAD with machineblocks compile. That script is SCAD compile tooling and belongs with the SCAD repository.]]></description>
+        </core:Todos.Todo>
+      </composition>
+    </todos>
+  </aggregations>
+</workspace:TODOS>

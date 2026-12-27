@@ -31,6 +31,10 @@
           <summary><![CDATA[Show binding plans outside --json]]></summary>
           <description><![CDATA[machineblocks compile prints the plans only in --json (customizer field). A flag such as --plan, or an inspect-like command, could print one plan for a block without writing SCAD. Decide whether that belongs into this host.]]></description>
         </core:Todos.Todo>
+        <core:Todos.Todo bml:id="scadHostLogic">
+          <summary><![CDATA[Remove remaining SCAD host logic from the CLI]]></summary>
+          <description><![CDATA[This library still depends on @machineblocks/scad-render-target and @machineblocks/scad-library. compile() registers the SCAD target, plans .scad output, parses use <...scad> lines, and builds customizer binding plans. init and update pin the SCAD packages. The default engine is openscad-wasm. Help and reports describe SCAD output. After the repository split, SCAD-specific host logic moves to the SCAD repository. A CLI that stays here must contain no SCAD logic.]]></description>
+        </core:Todos.Todo>
       </composition>
     </todos>
   </aggregations>

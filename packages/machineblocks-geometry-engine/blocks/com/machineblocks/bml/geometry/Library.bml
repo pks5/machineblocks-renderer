@@ -23,6 +23,10 @@
     only this contract; it does not know which geometry backend an engine
     runs. The first engine is @machineblocks/geometry-engine-openscad-wasm.
 
+    Prospectively this repository is split. Everything SCAD-specific moves to
+    its own repository. This contract stays with the non-SCAD parts and must
+    then contain no SCAD logic.
+
     Membership is the file tree under this Library.bml.
   </documentation>
   <references>

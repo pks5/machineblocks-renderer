@@ -40,6 +40,15 @@
     toolchain and versioned with the other @blockml/* packages. @blockml/core
     supplies the language. Neither of those two is authored here.
 
+    Prospectively this repository is split. Everything SCAD-specific moves to
+    its own repository. Parts that stay here must then contain no SCAD logic.
+    @machineblocks/scad-render-target and
+    @machineblocks/geometry-engine-openscad-wasm are SCAD-specific and move.
+    @machineblocks/core, @machineblocks/render, @machineblocks/cli, and
+    @machineblocks/geometry-engine stay and must then contain no SCAD logic.
+    Remaining SCAD packages and generated SCAD in this hub are listed in
+    com.machineblocks.bml.renderer.workspace.TODOS.
+
     Direction is workspace to packages only. Membership is the file tree under
     this Library.bml. This hub does not contain package block files; package
     libraries must not depend back on this library.
@@ -75,5 +84,10 @@
         <openscad:Library />
       </composition>
     </dependencies>
+    <todos override="true">
+      <composition>
+        <workspace:TODOS />
+      </composition>
+    </todos>
   </aggregations>
 </workspace:Library>
