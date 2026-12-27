@@ -2,7 +2,7 @@
   "name": "@machineblocks/geometry-engine-openscad-wasm",
   "version": "3.0.4",
   "description": "MachineBlocks geometry engine that renders machineblocks-v3-scad output with the official OpenSCAD WebAssembly build",
-  "license": "Apache-2.0 AND GPL-3.0-or-later",
+  "license": "GPL-3.0-only",
   "type": "module",
   "publishConfig": {
     "access": "public"
