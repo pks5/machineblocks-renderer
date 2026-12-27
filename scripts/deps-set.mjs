@@ -7,9 +7,10 @@
  * optionalDependencies, then refreshes package-lock.json via npm install.
  *
  * Families:
- *   core       @blockml/core
- *   toolchain  direct @blockml/* except @blockml/core and workspace packages,
- *              including @blockml/block-render-engine
+ *   core         @blockml/core
+ *   toolchain    direct @blockml/* except @blockml/core and workspace packages,
+ *                including @blockml/block-render-engine
+ *   mb-scad-lib  @machineblocks/scad-library
  *
  * @machineblocks/core, @machineblocks/cli, and @machineblocks/render-target
  * are workspace packages. Their versions stay in sync through vbump.
@@ -27,7 +28,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const FAMILIES = new Set(["core", "toolchain"]);
+const FAMILIES = new Set(["core", "toolchain", "mb-scad-lib"]);
 const DEP_FIELDS = [
   "dependencies",
   "devDependencies",
@@ -40,9 +41,10 @@ const TARGET_VERSION = new RegExp(`^([~^])?(${VERSION})$`);
 
 const USAGE = `Usage: node scripts/deps-set.mjs <family> [version] [--dry-run]
 
-  core       @blockml/core
-  toolchain  direct @blockml/* except @blockml/core and workspace packages,
-             including @blockml/block-render-engine
+  core         @blockml/core
+  toolchain    direct @blockml/* except @blockml/core and workspace packages,
+               including @blockml/block-render-engine
+  mb-scad-lib  @machineblocks/scad-library (the root file: link stays)
 
   Workspace packages @machineblocks/core, @machineblocks/cli, and
   @machineblocks/render-target share one version via vbump.
@@ -50,7 +52,8 @@ const USAGE = `Usage: node scripts/deps-set.mjs <family> [version] [--dry-run]
   node scripts/deps-set.mjs core                 list current ranges
   node scripts/deps-set.mjs core 1.5.0           keep each entry's ^ or ~
   node scripts/deps-set.mjs core ^1.5.0          force that range
-  node scripts/deps-set.mjs toolchain 0.10.0 --dry-run`;
+  node scripts/deps-set.mjs toolchain 0.10.0 --dry-run
+  node scripts/deps-set.mjs mb-scad-lib 3.0.3`;
 
 function parseArgs(argv) {
   const opts = { family: undefined, version: undefined, dryRun: false, help: false };
@@ -95,6 +98,9 @@ function rel(file) {
 function matchesFamily(name, family, workspaceNames) {
   if (family === "core") {
     return name === "@blockml/core";
+  }
+  if (family === "mb-scad-lib") {
+    return name === "@machineblocks/scad-library";
   }
   return (
     name.startsWith("@blockml/") &&
