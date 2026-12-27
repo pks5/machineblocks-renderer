@@ -18,7 +18,7 @@
     A MachineBlocks root library
   </is>
   <version>
-    3.0.4
+    3.0.5
   </version>
   <documentation>
     Publishable MachineBlocks root library (com.machineblocks.bml.Library). Groups shared domain

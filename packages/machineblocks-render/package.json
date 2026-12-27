@@ -1,6 +1,6 @@
 {
   "name": "@machineblocks/render",
-  "version": "3.0.4",
+  "version": "3.0.5",
   "description": "MachineBlocks compile helpers shared by every render target — dispatch, ConfigSet lookup, FQN paths, and output checks",
   "license": "Apache-2.0",
   "publishConfig": {
