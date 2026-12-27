@@ -768,6 +768,30 @@ describe("machineblocks init", () => {
     expect(result.lines.join("\n")).toContain("npx blockml agents-md generate");
   });
 
+  it("creates a project that validates, and repairs a Library.bml of an earlier version", async () => {
+    const root = emptyDir();
+    expect((await execute(["init", "com.example.bml"], root)).code).toBe(0);
+    symlinkSync(
+      join(dirname(fileURLToPath(import.meta.url)), "../../machineblocks-core"),
+      join(root, "node_modules/@machineblocks/core"),
+    );
+    const path = join(root, "blocks/com/example/bml/Library.bml");
+    const library = readFileSync(path, "utf8");
+    expect(library).toContain('<dependencies override="true" type="core:BlockLibrary[]">');
+    const fresh = await execute(["validate"], root);
+    expect(fresh.lines.join("\n")).toContain(" 0 with errors");
+    expect(fresh.code).toBe(0);
+
+    writeFileSync(path, library.replace("core:BlockLibrary[]", "core:BlockLibrary"));
+    const broken = await execute(["validate"], root);
+    expect(broken.code).toBe(1);
+    expect(broken.lines.join("\n")).toContain("BML_CARDINALITY_VIOLATION");
+
+    const again = await execute(["init", "com.example.bml", "--no-install"], root);
+    expect(again.lines).toContain("Updated blocks/com/example/bml/Library.bml");
+    expect(readFileSync(path, "utf8")).toBe(library);
+  }, 30_000);
+
   it("does not duplicate the profile on a second run", async () => {
     const root = emptyDir();
     expect((await execute(["init", "com.example.bml"], root)).code).toBe(0);

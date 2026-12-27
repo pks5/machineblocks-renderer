@@ -76,7 +76,8 @@
     --no-install skips npm install. Ranges that already match exit 0.
     npm install still runs in that case unless --no-install.
 
-    Run with npx @machineblocks/cli update so the invoked CLI is the version source.
+    Run with npx @machineblocks/cli@latest update so the invoked CLI is the version source.
+    Without @latest, npx runs the CLI the project already has, and nothing changes.
 
     Related: init.
     ]]>

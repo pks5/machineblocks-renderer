@@ -26,6 +26,11 @@
     Membership is the file tree under this Library.bml.
   </documentation>
   <changelog>
+    <change version="3.0.4">
+      init types the dependencies of the project Library.bml as a list, so a new
+      project validates. Running init again repairs a Library.bml that an earlier
+      version wrote. Documentation and help call the CLI with @latest.
+    </change>
     <change version="3.0.3">
       The geometry engine is selectable: compile --engine, engine of the
       compile() options, and package.json machineblocks.engine. The engine's

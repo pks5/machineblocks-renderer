@@ -25,7 +25,7 @@
 
     Invocation: npx machineblocks <command>
     Requires Node.js 20 or newer.
-    A new project starts with npx @machineblocks/cli init <package-fqn>.
+    A new project starts with npx @machineblocks/cli@latest init <package-fqn>.
 
     Commands:
       validate    Parser + semantic check. Same project check as blockml validate.

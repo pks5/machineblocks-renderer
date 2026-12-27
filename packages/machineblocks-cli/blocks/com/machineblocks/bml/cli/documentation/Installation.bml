@@ -13,9 +13,12 @@
   <documentation>
     Consumer project (the usual path):
 
-        npx @machineblocks/cli init com.example.bml
+        npx @machineblocks/cli@latest init com.example.bml
         npx machineblocks validate
         npx machineblocks compile com.example.bml.bricks.MyBrick
+
+    @latest matters: without it, npx runs a CLI that the directory or a parent
+    project already has installed, and that CLI records its own older versions.
 
     init calls the universal project scaffold, then records @machineblocks/core
     and @machineblocks/scad-library in dependencies beside @blockml/core, records @machineblocks/cli and
@@ -35,7 +38,7 @@
 
     Point an existing project at this host:
 
-        npx @machineblocks/cli update
+        npx @machineblocks/cli@latest update
 
     update rewrites @machineblocks/cli, @machineblocks/render-target,
     @machineblocks/core, @machineblocks/scad-library, @blockml/cli, and

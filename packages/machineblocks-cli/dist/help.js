@@ -26,7 +26,7 @@ npx blockml compile machineblocks-v3-scad <file> writes the same files for one b
 
 Invocation: npx machineblocks <command>
 Requires Node.js 20 or newer.
-A new project starts with npx @machineblocks/cli init <package-fqn>.
+A new project starts with npx @machineblocks/cli@latest init <package-fqn>.
 
 Commands:
   validate    Parser + semantic check. Same project check as blockml validate.
@@ -169,7 +169,8 @@ The profile adds @machineblocks/render-target to devDependencies when that
 package is absent from dependencies and devDependencies, so blockml compile
 discovers target machineblocks-v3-scad. The range is this host's dependency
 range for @machineblocks/render-target. An existing entry stays put.
-The project Library.bml gains com.machineblocks.bml.Library.
+The project Library.bml gains com.machineblocks.bml.Library, and its
+dependencies type becomes a list when it holds more than one library.
 The package gains DefaultConfigSet.bml beside Library.bml when that file
 is absent. The block extends com.machineblocks.bml.core.ConfigSet and
 holds one ConfigProfile. That profile's bml:id and name are default. It
@@ -191,7 +192,10 @@ Flags:
 Exit codes match initProject: 0 success, 1 write, rename, or install failure,
 2 usage, an invalid package FQN, or a failed preflight.
 
-Related: validate, compile. agents-md and new stay on blockml.`;
+Run with npx @machineblocks/cli@latest init. Without @latest, npx runs the CLI
+that the directory or a parent project already has installed.
+
+Related: validate, compile, update. agents-md and new stay on blockml.`;
 /** Printed help. SSOT: com.machineblocks.bml.cli.documentation.UpdateCommand */
 export const UPDATE_HELP = `Usage: machineblocks update [--no-install]
        machineblocks update --help
@@ -216,7 +220,8 @@ Writes package.json only. BML files, AGENTS.md, and CLAUDE.md stay as they are.
 --no-install skips npm install. Ranges that already match exit 0.
 npm install still runs in that case unless --no-install.
 
-Run with npx @machineblocks/cli update so the invoked CLI is the version source.
+Run with npx @machineblocks/cli@latest update so the invoked CLI is the version source.
+Without @latest, npx runs the CLI the project already has, and nothing changes.
 
 Related: init.`;
 export function helpFor(topic) {

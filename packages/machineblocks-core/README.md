@@ -9,7 +9,7 @@ A project of your own starts from the [V3 Alpha guide](https://machineblocks.com
 The [V3 Alpha guide](https://machineblocks.com/v3-alpha) is the setup for designing bricks: a coding agent, Node.js, and an OpenSCAD development snapshot. In an empty folder, initialize a project with a fully qualified name. The name reverses a domain and includes a `bml` segment. `com.acme.bml.test` is only an example:
 
 ```bash
-npx @machineblocks/cli init com.acme.bml.test
+npx @machineblocks/cli@latest init com.acme.bml.test
 ```
 
 Open that folder in the agent and describe the brick. The agent writes the BlockML file, and the MachineBlocks compiler renders the matching OpenSCAD file. Working in this monorepo is separate from that setup.

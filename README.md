@@ -66,8 +66,10 @@ Node.js 20 or newer. One command turns a Node project into a BlockML project tha
 From the project directory. The package FQN is a dotted package identifier, and the last segment is a package name (`Library` is reserved). Any package name works. Generated SCAD follows the package path unchanged under `scad/`.
 
 ```bash
-npx @machineblocks/cli init com.example.bml
+npx @machineblocks/cli@latest init com.example.bml
 ```
+
+Keep `@latest`: without it, npx runs a CLI that the directory or a parent project already has installed, and that CLI records its own older versions.
 
 `init` calls the universal BlockML scaffold, then records the MachineBlocks profile. It writes or merges `package.json`: a `blockml.library` pointer, dependencies `@blockml/core`, `@machineblocks/core`, and `@machineblocks/scad-library`, and devDependencies `@blockml/cli`, `@machineblocks/cli`, and `@machineblocks/render-target`. It writes `blocks/<package path>/Library.bml` depending on `org.blockml.bml.Library` and `com.machineblocks.bml.Library`, plus `README.bml`, and `DefaultConfigSet.bml` with one empty `default` profile when that file is absent. `CLAUDE.md` is written when missing. Preflight runs before any write. A project that already has a `blockml` key in `package.json` keeps `AGENTS.md`, and generation overwrites it after `npm install`. Otherwise an existing `AGENTS.md` is renamed to `AGENTS.md.pre-blockml`. By default it then runs `npm install` and generates `AGENTS.md` the same way `blockml init` does. The profile is recorded before `npm install`. Existing BML files and `CLAUDE.md` stay in place. A second run adds only what is missing and regenerates `AGENTS.md`. `--src <dir>` changes the source directory (default `blocks`). `--no-install` skips `npm install` and `AGENTS.md` generation and does not skip preflight.
 
@@ -90,8 +92,10 @@ On a project that `blockml init` already created, `npx machineblocks init com.ex
 `update` points the project at the versions of the CLI you invoke. It rewrites `@machineblocks/cli`, `@machineblocks/render-target`, `@machineblocks/core`, `@machineblocks/scad-library`, `@blockml/cli`, and `@blockml/core` in `package.json`, then runs `npm install`. It does not change BML files, `AGENTS.md`, or `CLAUDE.md`.
 
 ```bash
-npx @machineblocks/cli update
+npx @machineblocks/cli@latest update
 ```
+
+Without `@latest`, npx runs the CLI the project already has, and nothing changes. If `validate` then reports `BML_CARDINALITY_VIOLATION` for `dependencies` in `Library.bml`, run `npx machineblocks init <package-fqn>` once: `init` before 3.0.4 wrote a type that allows only one library.
 
 `@machineblocks/cli` becomes the caret range of that CLI. The other five become the ranges that CLI depends on. A missing `@machineblocks/cli`, `@machineblocks/render-target`, or `@blockml/cli` is added in devDependencies, a missing `@machineblocks/core`, `@machineblocks/scad-library`, or `@blockml/core` in dependencies. An entry that already lives in another dependency field is updated there. A specifier that contains `:` (`workspace:`, `file:`, `npm:`, git, http) stays as authored. `--no-install` skips `npm install`. A directory whose `package.json` has no `blockml` key exits 2 and writes nothing.
 

@@ -176,16 +176,21 @@ function ensureLibraryDependency(rootDir: string, srcDir: string, packageFqn: st
   if (!parsed.success || parsed.document === null) {
     return { code: 1, lines: [`Failed to parse ${display}`] };
   }
-  if (dependsOn(parsed.document.block, MACHINEBLOCKS_LIBRARY)) {
+  const present = dependsOn(parsed.document.block, MACHINEBLOCKS_LIBRARY);
+  const builder = BomBuilder.edit(parsed.document);
+  if (!present) {
+    if (!dependenciesAggregation(parsed.document.block)) {
+      builder.addAggregation({ name: "dependencies", typeFqn: BLOCK_LIBRARY_BASE, override: true });
+    }
+    builder.ensureNamespaceBinding("mb", MACHINEBLOCKS_NAMESPACE);
+    builder.addCompositionChild("dependencies", MACHINEBLOCKS_LIBRARY);
+  }
+  const document = builder.seal();
+  const widened = allowSeveralDependencies(document.block);
+  if (present && !widened) {
     return { code: 0, lines: [`Skipped existing ${MACHINEBLOCKS_LIBRARY}`] };
   }
-  const builder = BomBuilder.edit(parsed.document);
-  if (!dependenciesAggregation(parsed.document.block)) {
-    builder.addAggregation({ name: "dependencies", typeFqn: BLOCK_LIBRARY_BASE, override: true });
-  }
-  builder.ensureNamespaceBinding("mb", MACHINEBLOCKS_NAMESPACE);
-  builder.addCompositionChild("dependencies", MACHINEBLOCKS_LIBRARY);
-  const emitted = serialize(builder.seal());
+  const emitted = serialize(document);
   if (!emitted.success || emitted.text === null) {
     return { code: 1, lines: [`Failed to serialize ${display}`] };
   }
@@ -242,6 +247,17 @@ function dependsOn(block: BlockDefinition, typeFqn: string): boolean {
   return aggregation.composition.children.some(
     (child) => child.kind === "blockInstance" && child.instance.typeFqn === typeFqn,
   );
+}
+
+/** Turns an authored single type into a list type when there are several dependencies. Returns whether it changed. */
+function allowSeveralDependencies(block: BlockDefinition): boolean {
+  const aggregation = dependenciesAggregation(block);
+  const type = aggregation?.type;
+  if (type?.kind !== "named" || type.multiplicity || (aggregation?.composition?.children.length ?? 0) < 2) {
+    return false;
+  }
+  type.multiplicity = { min: 0, max: "*" };
+  return true;
 }
 
 function dependenciesAggregation(block: BlockDefinition): AggregationDefinition | undefined {
