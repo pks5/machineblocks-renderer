@@ -13,7 +13,8 @@ import type { HostResult } from "./execute.js";
 const CLI_PACKAGE = "@machineblocks/cli";
 const MACHINEBLOCKS_CORE = "@machineblocks/core";
 const SCAD_LIBRARY = "@machineblocks/scad-library";
-const RENDER_TARGET = "@machineblocks/render-target";
+const RENDER_TARGET = "@machineblocks/scad-render-target";
+const LEGACY_RENDER_TARGET = "@machineblocks/render-target";
 const BLOCKML_CORE = "@blockml/core";
 const MACHINEBLOCKS_LIBRARY = "com.machineblocks.bml.Library";
 const MACHINEBLOCKS_NAMESPACE = "com.machineblocks.bml";
@@ -123,12 +124,44 @@ function ensureRenderTargetDevDependency(rootDir: string): HostResult {
   } catch {
     return { code: 2, lines: ["Could not parse package.json."] };
   }
+  const lines: string[] = [];
+  const replaced = replaceLegacyRenderTarget(pkg);
+  lines.push(...replaced);
   if (pkg.dependencies?.[RENDER_TARGET] !== undefined || pkg.devDependencies?.[RENDER_TARGET] !== undefined) {
-    return { code: 0, lines: [`Skipped existing ${RENDER_TARGET}`] };
+    if (replaced.length > 0) {
+      writeFileSync(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`, "utf8");
+      return { code: 0, lines };
+    }
+    lines.push(`Skipped existing ${RENDER_TARGET}`);
+    return { code: 0, lines };
   }
   pkg.devDependencies = { ...pkg.devDependencies, [RENDER_TARGET]: ownRange(RENDER_TARGET) };
   writeFileSync(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`, "utf8");
-  return { code: 0, lines: [`Recorded devDependency ${RENDER_TARGET}`] };
+  lines.push(`Recorded devDependency ${RENDER_TARGET}`);
+  return { code: 0, lines };
+}
+
+function replaceLegacyRenderTarget(pkg: {
+  dependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
+  peerDependencies?: Record<string, string>;
+  optionalDependencies?: Record<string, string>;
+}): string[] {
+  const lines: string[] = [];
+  for (const field of ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"] as const) {
+    const rec = pkg[field];
+    if (rec?.[LEGACY_RENDER_TARGET] === undefined) {
+      continue;
+    }
+    const specifier = rec[LEGACY_RENDER_TARGET];
+    delete rec[LEGACY_RENDER_TARGET];
+    if (pkg.dependencies?.[RENDER_TARGET] === undefined && pkg.devDependencies?.[RENDER_TARGET] === undefined
+      && pkg.peerDependencies?.[RENDER_TARGET] === undefined && pkg.optionalDependencies?.[RENDER_TARGET] === undefined) {
+      rec[RENDER_TARGET] = specifier ?? ownRange(RENDER_TARGET);
+    }
+    lines.push(`Replaced ${field}.${LEGACY_RENDER_TARGET} with ${RENDER_TARGET}`);
+  }
+  return lines;
 }
 
 /** Records a runtime dependency beside `after`, unless the project already lists it. */

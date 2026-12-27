@@ -3,8 +3,8 @@
 <mbcliapi:MachineBlocksCompileReport xmlns="http://blockml.org/bml"
   xmlns:cliapi="org.blockml.bml.cli.api"
   xmlns:mbcliapi="com.machineblocks.bml.cli.api"
-  xmlns:rapi="com.machineblocks.bml.target.render.api"
-  xmlns:rdoc="com.machineblocks.bml.target.render.documentation">
+  xmlns:rapi="com.machineblocks.bml.target.scad.api"
+  xmlns:rdoc="com.machineblocks.bml.target.scad.documentation">
 
   <baseType>
     cliapi:CompileReport

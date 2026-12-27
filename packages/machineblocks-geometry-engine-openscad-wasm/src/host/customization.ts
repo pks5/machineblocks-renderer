@@ -1,6 +1,6 @@
 import * as path from "node:path";
 import type { CompiledOutput, CustomizationPlan, CustomizationProperty } from "@machineblocks/geometry-engine";
-import type { BindingPlan, PropertyBinding } from "@machineblocks/render-target/customizer";
+import type { BindingPlan, PropertyBinding } from "@machineblocks/scad-render-target/customizer";
 
 /** Binding plan of a compiled entry file, keyed in the report by the entry's report path. */
 export function bindingPlanOf(output: CompiledOutput, entryPath: string): BindingPlan | undefined {

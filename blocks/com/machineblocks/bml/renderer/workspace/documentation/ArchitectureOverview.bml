@@ -4,8 +4,8 @@
   xmlns:core="org.blockml.bml.core"
   xmlns:wsdocumentation="com.machineblocks.bml.renderer.workspace.documentation"
   xmlns:engine="org.blockml.bml.engine.blockrender"
-  xmlns:render="com.machineblocks.bml.target.render"
-  xmlns:rdoc="com.machineblocks.bml.target.render.documentation"
+  xmlns:render="com.machineblocks.bml.target.scad"
+  xmlns:rdoc="com.machineblocks.bml.target.scad.documentation"
   xmlns:mbcli="com.machineblocks.bml.cli">
 
   <baseType>
@@ -29,9 +29,14 @@
     compile, renderTemplate, renderTemplates, copyTemplate, or callLLM.
     One target may mix those strategies. callLLM is specified and deferred.
 
-    @machineblocks/render-target is a RenderTarget named machineblocks-v3-scad.
-    It depends on the engine and peers @machineblocks/core and
-    @machineblocks/scad-library. The consuming project supplies the versions. V1 processors cover
+    @machineblocks/render holds the compile helpers every MachineBlocks
+    render target shares: dispatch, ConfigSet lookup, FQN paths, and output
+    checks. It is not a BlockML target.
+
+    @machineblocks/scad-render-target is a RenderTarget named machineblocks-v3-scad.
+    It depends on the engine, on @machineblocks/render, and peers
+    @machineblocks/core and @machineblocks/scad-library. The consuming project
+    supplies the versions. V1 processors cover
     com.machineblocks.bml.core.Block and com.machineblocks.bml.core.Set.
     Mappings are declarative. The package.json blockml.target entry makes it
     a regular BlockML target: blockml compile machineblocks-v3-scad discovers
@@ -47,7 +52,7 @@
     A content project holds BML sources under blocks/ and generated SCAD
     under scad/. init records @machineblocks/core and
     @machineblocks/scad-library in its dependencies and
-    @machineblocks/cli and @machineblocks/render-target as devDependencies. That install brings the render target and the engine.
+    @machineblocks/cli and @machineblocks/scad-render-target as devDependencies. That install brings the render target and the engine.
     It does not need the blockml source repository.
 
     Delegate-only targets (for example a domain that only adds Block types)

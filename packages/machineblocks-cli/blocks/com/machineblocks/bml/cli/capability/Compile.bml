@@ -43,7 +43,7 @@
     7. When the target is machineblocks-v3-scad and the merged report has no
        error, add customizer: for each selected
        document on the block path (leaf or composite), customizerBindings of
-       @machineblocks/render-target on the host registry, with the run's
+       @machineblocks/scad-render-target on the host registry, with the run's
        configSet, keyed by the planned SCAD path (plannedOutputPath), which is
        the path of that file in files. A document without a plan is left out.
        customizerBindings runs on the same model and the same code path as the

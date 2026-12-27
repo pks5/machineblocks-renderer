@@ -40,7 +40,7 @@
     - Return the @blockml/cli reports from compile() and validate() and print
       them as text or, with --json, as JSON (clidoc:ProgrammaticApi).
     - Rewrite package.json pins for @machineblocks/cli,
-      @machineblocks/render-target, @machineblocks/core,
+      @machineblocks/scad-render-target, @machineblocks/core,
       @machineblocks/scad-library, @blockml/cli, and @blockml/core to this host's versions. Leaves BML, AGENTS.md, and
       CLAUDE.md unchanged.
 

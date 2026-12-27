@@ -4,7 +4,8 @@
   xmlns:core="org.blockml.bml.core"
   xmlns:wsdocumentation="com.machineblocks.bml.renderer.workspace.documentation"
   xmlns:engine="org.blockml.bml.engine.blockrender"
-  xmlns:render="com.machineblocks.bml.target.render"
+  xmlns:shared="com.machineblocks.bml.render"
+  xmlns:render="com.machineblocks.bml.target.scad"
   xmlns:mbcli="com.machineblocks.bml.cli">
 
   <baseType>
@@ -20,12 +21,13 @@
        TransferredSources.
     2. The domain library — com.machineblocks.bml.README, then NativeBlock
        parameters and the SCAD runtime API.
-    3. The render target — README, then documentation.Introduction through the
+    3. The shared compile library — com.machineblocks.bml.render.README.
+    4. The SCAD render target — README, then documentation.Introduction through the
        ReadNext chain. That is the MBOM-to-SCAD contract.
-    4. The block render engine — README, then the RenderEngine contract and
+    5. The block render engine — README, then the RenderEngine contract and
        strategies. Read this when implementing processors, not when learning
        MachineBlocks output.
-    5. The host CLI — README, then how it differs from @blockml/cli.
+    6. The host CLI — README, then how it differs from @blockml/cli.
 
     Domain shapes, NativeBlock parameters, and the SCAD runtime API stay in
     @machineblocks/core. Start at com.machineblocks.bml.README and
@@ -36,6 +38,7 @@
   </documentation>
   <references>
     <see type="wsdocumentation:LinkingRules" relation="ReadNext" />
+    <see type="shared:README" relation="SeeAlso" />
     <see type="render:README" relation="SeeAlso" />
     <see type="engine:README" relation="SeeAlso" />
     <see type="mbcli:README" relation="SeeAlso" />

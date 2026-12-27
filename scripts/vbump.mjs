@@ -2,7 +2,7 @@
 /**
  * Synchronously bump versions of the three workspace packages and their BML libraries.
  *
- * Packages: @machineblocks/core, @machineblocks/render-target, @machineblocks/cli.
+ * Packages: @machineblocks/core, @machineblocks/render, @machineblocks/scad-render-target, @machineblocks/cli.
  * Updates workspace package.json files, their BML Library.bml versions,
  * the workspace Library, matching workspace dependency ranges, and
  * package-lock.json (via npm install, unless --dry-run).

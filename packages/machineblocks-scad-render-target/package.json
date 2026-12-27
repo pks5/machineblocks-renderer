@@ -1,0 +1,59 @@
+{
+  "name": "@machineblocks/scad-render-target",
+  "version": "3.0.3",
+  "description": "MachineBlocks BlockML compiler target — render BML to MachineBlocks V3 OpenSCAD",
+  "license": "Apache-2.0",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "blockml": {
+    "library": "./blocks/com/machineblocks/bml/target/scad/Library.bml",
+    "target": {
+      "name": "machineblocks-v3-scad",
+      "entry": "./dist/index.js",
+      "options": {
+        "outputDir": "scad",
+        "requiresHostFile": true
+      }
+    }
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./customizer": {
+      "types": "./dist/customizer.d.ts",
+      "import": "./dist/customizer.js"
+    }
+  },
+  "files": [
+    "dist",
+    "blocks"
+  ],
+  "scripts": {
+    "build": "tsc --build",
+    "prepublishOnly": "npm run build",
+    "test": "vitest run --root ../.. packages/machineblocks-scad-render-target/test"
+  },
+  "dependencies": {
+    "@blockml/block-render-engine": "^0.9.27",
+    "@blockml/bom": "^0.9.27",
+    "@blockml/compiler": "^0.9.27",
+    "@blockml/core": "^1.4.7",
+    "@blockml/framework": "^0.9.27",
+    "@machineblocks/render": "^3.0.3"
+  },
+  "peerDependencies": {
+    "@machineblocks/core": "^3.0.3",
+    "@machineblocks/scad-library": "^3.0.2"
+  },
+  "devDependencies": {
+    "@blockml/parser": "^0.9.27"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

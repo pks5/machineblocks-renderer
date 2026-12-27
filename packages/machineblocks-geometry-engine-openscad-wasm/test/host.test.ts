@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CompiledFile, CompiledOutput, EngineHostContext } from "@machineblocks/geometry-engine";
-import type { BindingPlan } from "@machineblocks/render-target/customizer";
+import type { BindingPlan } from "@machineblocks/scad-render-target/customizer";
 import type { OpenScadPayload } from "../src/engine.js";
 import { generatedDefinition } from "../src/host/collect.js";
 import { customizationOf } from "../src/host/customization.js";

@@ -52,11 +52,13 @@
         The profile adds @machineblocks/cli to devDependencies when that package
         is absent from dependencies and devDependencies. The range is the caret
         range of this host. An existing dependencies entry stays put.
-        The profile adds @machineblocks/render-target to devDependencies when
+        The profile adds @machineblocks/scad-render-target to devDependencies when
         that package is absent from dependencies and devDependencies, so
         blockml compile discovers target machineblocks-v3-scad. The range is
-        this host's dependency range for @machineblocks/render-target. An
-        existing entry stays put.
+        this host's dependency range for @machineblocks/scad-render-target. An
+        existing entry stays put. An existing @machineblocks/render-target
+        entry is removed and replaced by @machineblocks/scad-render-target in
+        the same dependency field.
         The project Library.bml gains a dependencies composition child
         com.machineblocks.bml.Library. An existing child is left in place.
         An authored dependencies type for a single library becomes a list
@@ -99,10 +101,12 @@
     The profile adds @machineblocks/cli to devDependencies when that package is
     absent from dependencies and devDependencies. The range is the caret range of
     this host. An existing dependencies entry stays put.
-    The profile adds @machineblocks/render-target to devDependencies when that
+    The profile adds @machineblocks/scad-render-target to devDependencies when that
     package is absent from dependencies and devDependencies, so blockml compile
     discovers target machineblocks-v3-scad. The range is this host's dependency
-    range for @machineblocks/render-target. An existing entry stays put.
+    range for @machineblocks/scad-render-target. An existing entry stays put.
+    An existing @machineblocks/render-target entry is removed and replaced by
+    @machineblocks/scad-render-target in the same dependency field.
     The project Library.bml gains com.machineblocks.bml.Library, and its
     dependencies type becomes a list when it holds more than one library.
     The package gains DefaultConfigSet.bml beside Library.bml when that file

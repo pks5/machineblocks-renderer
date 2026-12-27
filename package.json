@@ -21,14 +21,15 @@
   "devDependencies": {
     "@blockml/cli": "^0.9.27",
     "@machineblocks/cli": "workspace:*",
-    "@machineblocks/render-target": "workspace:*",
+    "@machineblocks/render": "workspace:*",
+    "@machineblocks/scad-render-target": "workspace:*",
     "@machineblocks/scad-library": "file:../machineblocks",
     "@vitest/coverage-v8": "^3.2.7",
     "typescript": "^5.7.3",
     "vitest": "^3.0.5"
   },
   "scripts": {
-    "build": "npm run build -w @machineblocks/render-target && npm run build -w @machineblocks/geometry-engine && npm run build -w @machineblocks/cli && npm run build -w @machineblocks/geometry-engine-openscad-wasm",
+    "build": "npm run build -w @machineblocks/render && npm run build -w @machineblocks/scad-render-target && npm run build -w @machineblocks/geometry-engine && npm run build -w @machineblocks/cli && npm run build -w @machineblocks/geometry-engine-openscad-wasm",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "validate": "blockml validate",

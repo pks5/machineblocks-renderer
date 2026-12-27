@@ -12,8 +12,9 @@
  *                including @blockml/block-render-engine
  *   mb-scad-lib  @machineblocks/scad-library
  *
- * @machineblocks/core, @machineblocks/cli, and @machineblocks/render-target
- * are workspace packages. Their versions stay in sync through vbump.
+ * @machineblocks/core, @machineblocks/cli, @machineblocks/render, and
+ * @machineblocks/scad-render-target are workspace packages. Their versions
+ * stay in sync through vbump.
  *
  * A bare version keeps each entry's existing ^ or ~ prefix. A version that
  * already starts with ^ or ~ is written as that range everywhere.
@@ -46,8 +47,9 @@ const USAGE = `Usage: node scripts/deps-set.mjs <family> [version] [--dry-run]
                including @blockml/block-render-engine
   mb-scad-lib  @machineblocks/scad-library (the root file: link stays)
 
-  Workspace packages @machineblocks/core, @machineblocks/cli, and
-  @machineblocks/render-target share one version via vbump.
+  Workspace packages @machineblocks/core, @machineblocks/cli,
+  @machineblocks/render, and @machineblocks/scad-render-target share one
+  version via vbump.
 
   node scripts/deps-set.mjs core                 list current ranges
   node scripts/deps-set.mjs core 1.5.0           keep each entry's ^ or ~

@@ -1,0 +1,26 @@
+<!--Render Documentation — ProjectPaths
+  FQN: com.machineblocks.bml.render.documentation.ProjectPaths-->
+<rdoc:ProjectPaths xmlns="http://blockml.org/bml"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:rdoc="com.machineblocks.bml.render.documentation">
+
+  <baseType>
+    core:Documentation
+  </baseType>
+  <is>
+    Package root and source folder of a compiled definition
+  </is>
+  <documentation>
+    The package root of a source file is the nearest directory above it
+    that holds a package.json.
+
+    The source folder of that package is package.json blockml.srcDir,
+    default blocks. Without a package.json, the source folder is the
+    directory the FQN path of the definition hangs from.
+
+    ConfigSet lookup uses this source folder as the project search root.
+  </documentation>
+  <references>
+    <see type="rdoc:OutputChecks" relation="ReadNext" />
+  </references>
+</rdoc:ProjectPaths>

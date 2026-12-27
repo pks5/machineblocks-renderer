@@ -1,0 +1,32 @@
+<!--Render Documentation — ConfigSetLookup
+  FQN: com.machineblocks.bml.render.documentation.ConfigSetLookup-->
+<rdoc:ConfigSetLookup xmlns="http://blockml.org/bml"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:rdoc="com.machineblocks.bml.render.documentation">
+
+  <baseType>
+    core:Documentation
+  </baseType>
+  <is>
+    How a compile chooses the ConfigSet of a Block or a Set
+  </is>
+  <documentation>
+    A geometry block or a set needs a ConfigSet. A BlockPresets catalog and
+    a ConfigSet do not.
+
+    An explicit configSet option wins and must name a concrete ConfigSet
+    (MB_CONFIG_SET_UNKNOWN otherwise). Without it the target takes the
+    first concrete ConfigSet under the host package's source folder,
+    ordered by relative path. Otherwise the first concrete ConfigSet in
+    @machineblocks/core. Otherwise MB_CONFIG_SET_MISSING.
+
+    --config-set while the selection includes a ConfigSet is
+    MB_CONFIG_SET_UNEXPECTED.
+
+    How a target writes the ConfigSet file and how a compiled file imports
+    it belongs to that target.
+  </documentation>
+  <references>
+    <see type="rdoc:FqnPaths" relation="ReadNext" />
+  </references>
+</rdoc:ConfigSetLookup>

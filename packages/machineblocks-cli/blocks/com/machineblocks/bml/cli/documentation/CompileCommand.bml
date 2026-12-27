@@ -5,7 +5,7 @@
   xmlns:clidoc="com.machineblocks.bml.cli.documentation"
   xmlns:mbclicap="com.machineblocks.bml.cli.capability"
   xmlns:mbcliapi="com.machineblocks.bml.cli.api"
-  xmlns:rdoc="com.machineblocks.bml.target.render.documentation">
+  xmlns:rdoc="com.machineblocks.bml.target.scad.documentation">
 
   <baseType>
     core:Documentation

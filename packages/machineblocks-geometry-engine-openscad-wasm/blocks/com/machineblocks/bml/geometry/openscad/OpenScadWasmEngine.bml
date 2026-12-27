@@ -5,7 +5,7 @@
   xmlns:type="org.blockml.bml.type"
   xmlns:gdoc="com.machineblocks.bml.geometry.documentation"
   xmlns:gtype="com.machineblocks.bml.geometry.type"
-  xmlns:rapi="com.machineblocks.bml.target.render.api"
+  xmlns:rapi="com.machineblocks.bml.target.scad.api"
   xmlns:rtype="com.machineblocks.scad.renderer.type"
   xmlns:openscad="com.machineblocks.bml.geometry.openscad">
 
@@ -67,7 +67,7 @@
       renders the payload with `presetFile`, `presetName` and the parameters as `-D` defines,
       and maps diagnostic paths from virtual to real paths (`mapDiagnosticPaths`). A failed
       render rejects with `GeometryEngineError` carrying the mapped diagnostics.
-    - `encodeParameters` calls `encodeDefines` of `@machineblocks/render-target/customizer`
+    - `encodeParameters` calls `encodeDefines` of `@machineblocks/scad-render-target/customizer`
       with the payload's binding plan. `parameters` are the defines, or `undefined` when there
       are none; the errors are the plan's value errors. Without binding plan nothing is encoded.
     - `dispose` disposes the renderer.
@@ -79,7 +79,7 @@
       there is no option to render anyway.
     - `@machineblocks/scad-library`: the package does not declare which files its SCAD library loads by
       computed `import()` paths (openscad:LibraryAssets).
-    - `@machineblocks/render-target`: the compile report has a binding plan only for block
+    - `@machineblocks/scad-render-target`: the compile report has a binding plan only for block
       files; `encodeDefines` passes a scalar of the wrong kind through unchanged.
     - OpenSCAD runtime: no fonts are shipped, and the source of the statically linked libraries
       is not pinned (openscad:OpenScadRuntime).

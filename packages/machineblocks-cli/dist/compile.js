@@ -3,7 +3,8 @@ import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 import { appendReportDiagnostics, bootstrapProjectTypeRegistry, bootstrapTargets, compileProject, getTargetCliHints, loadConfig, registerTargetFactory, resetBootstrapTargets, writeOutputFiles, } from "@blockml/cli";
 import { getTarget } from "@blockml/compiler";
 import { packageSrcDir, packageTargetOverrides, rootFqnByFilePath, scanTypes } from "@blockml/framework";
-import createRenderTarget, { CONFIG_SET_UNEXPECTED, DEFAULT_OUTPUT_DIR, SELECTOR_EMPTY, TARGET_COLLISION, TARGET_NAME, customizerBindings, isConfigSet, isRenderBlock, plannedOutputPath, } from "@machineblocks/render-target";
+import { CONFIG_SET_UNEXPECTED, SELECTOR_EMPTY, TARGET_COLLISION, isConfigSet, isRenderBlock, } from "@machineblocks/render";
+import createRenderTarget, { DEFAULT_OUTPUT_DIR, TARGET_NAME, customizerBindings, plannedOutputPath, } from "@machineblocks/scad-render-target";
 import { selectEngine } from "./engine.js";
 import { CLI_FILE_NOT_FOUND, CLI_INTERNAL_ERROR, CLI_TARGET_BOOTSTRAP, CLI_UNKNOWN_TARGET, CLI_USAGE, cliError, errorMessage, packageJsonOf, stoppedCompile, targetError, uniqueDiagnostics, } from "./report.js";
 let lastRun = Promise.resolve();
@@ -48,7 +49,7 @@ async function compileSelection(options, rootDir) {
         return stoppedCompile(rootDir, undefined, [cliError(CLI_INTERNAL_ERROR, errorMessage(error), packageJsonOf(rootDir))]);
     }
     const target = engine.compileTarget;
-    // Output planning and binding plans come from @machineblocks/render-target and describe its files only.
+    // Output planning and binding plans come from @machineblocks/scad-render-target and describe its files only.
     const scad = target === TARGET_NAME;
     const missing = await registerTarget(engine, rootDir);
     if (missing) {

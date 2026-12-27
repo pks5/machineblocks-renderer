@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { TARGET_NAME } from "@machineblocks/render-target";
+import { TARGET_NAME } from "@machineblocks/scad-render-target";
 /**
  * Codes of @blockml/cli for the same causes. compileReportExitCode and
  * validateReportExitCode return 2 for an error whose code starts with BML_CLI_.

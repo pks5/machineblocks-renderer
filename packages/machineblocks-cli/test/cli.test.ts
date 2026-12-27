@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { initProject } from "@blockml/cli";
 import { compile, type BindingPlan, type CompileReport, type MachineBlocksCompileReport } from "@machineblocks/cli";
-import { encodeDefines, parseScadLiteral, type ScadValue } from "@machineblocks/render-target/customizer";
+import { encodeDefines, parseScadLiteral, type ScadValue } from "@machineblocks/scad-render-target/customizer";
 import { execute } from "../src/execute.js";
 
 vi.mock("node:child_process", async () => {
@@ -757,7 +757,7 @@ describe("machineblocks init", () => {
     expect(pkg.dependencies?.["@machineblocks/scad-library"]).toBe(scadLibraryRange());
     expect(pkg.devDependencies?.["@blockml/cli"]).toBeDefined();
     expect(pkg.devDependencies?.["@machineblocks/cli"]).toBe(cliRange());
-    expect(pkg.devDependencies?.["@machineblocks/render-target"]).toBe(renderTargetRange());
+    expect(pkg.devDependencies?.["@machineblocks/scad-render-target"]).toBe(renderTargetRange());
     const library = readFileSync(join(root, "blocks/com/example/bml/Library.bml"), "utf8");
     expect(library).toContain("org.blockml.bml");
     expect(library).toContain('xmlns:mb="com.machineblocks.bml"');
@@ -805,7 +805,7 @@ describe("machineblocks init", () => {
     expect(again.lines.join("\n")).toContain("Skipped existing @machineblocks/cli");
     expect(again.lines.join("\n")).toContain("Skipped existing @machineblocks/core");
     expect(again.lines.join("\n")).toContain("Skipped existing @machineblocks/scad-library");
-    expect(again.lines.join("\n")).toContain("Skipped existing @machineblocks/render-target");
+    expect(again.lines.join("\n")).toContain("Skipped existing @machineblocks/scad-render-target");
     expect(again.lines.join("\n")).toContain("Skipped existing com.machineblocks.bml.Library");
     expect(again.lines.join("\n")).toContain("Skipped existing blocks/com/example/bml/DefaultConfigSet.bml");
     expect(readFileSync(join(root, "blocks/com/example/bml/Library.bml"), "utf8")).toBe(library);
@@ -1044,7 +1044,7 @@ describe("machineblocks update", () => {
     expect(pkg.dependencies?.["@machineblocks/scad-library"]).toBe(scadLibraryRange());
     expect(pkg.devDependencies?.["@blockml/cli"]).toBe(blockmlCliRange());
     expect(pkg.devDependencies?.["@machineblocks/cli"]).toBe(cliRange());
-    expect(pkg.devDependencies?.["@machineblocks/render-target"]).toBe(renderTargetRange());
+    expect(pkg.devDependencies?.["@machineblocks/scad-render-target"]).toBe(renderTargetRange());
     expect(result.lines.join("\n")).toContain(`Updated devDependencies.@machineblocks/cli from ^0.0.1 to ${cliRange()}`);
     expect(result.lines.join("\n")).toContain("Next: npm install");
     expect(existsSync(join(root, "node_modules"))).toBe(false);
@@ -1066,7 +1066,7 @@ describe("machineblocks update", () => {
     expect(pkg.devDependencies?.["@blockml/cli"]).toBe(blockmlCliRange());
     expect(pkg.devDependencies?.["@machineblocks/cli"]).toBe(cliRange());
     expect(result.lines.join("\n")).toContain(`Added devDependencies.@machineblocks/cli ${cliRange()}`);
-    expect(result.lines.join("\n")).toContain(`Added devDependencies.@machineblocks/render-target ${renderTargetRange()}`);
+    expect(result.lines.join("\n")).toContain(`Added devDependencies.@machineblocks/scad-render-target ${renderTargetRange()}`);
     expect(result.lines.join("\n")).toContain(`Added dependencies.@machineblocks/core ${coreRange()}`);
   });
 
@@ -1095,7 +1095,7 @@ describe("machineblocks update", () => {
       devDependencies: {
         "@blockml/cli": blockmlCliRange(),
         "@machineblocks/cli": cliRange(),
-        "@machineblocks/render-target": renderTargetRange(),
+        "@machineblocks/scad-render-target": renderTargetRange(),
       },
     });
 
@@ -1113,7 +1113,7 @@ describe("machineblocks update", () => {
       devDependencies: {
         "@blockml/cli": blockmlCliRange(),
         "@machineblocks/cli": cliRange(),
-        "@machineblocks/render-target": renderTargetRange(),
+        "@machineblocks/scad-render-target": renderTargetRange(),
       },
     });
     const before = readFileSync(join(root, "package.json"), "utf8");
@@ -1129,6 +1129,25 @@ describe("machineblocks update", () => {
     expect(installed.lines).toEqual(["package.json already matches this CLI."]);
     expect(existsSync(join(root, "node_modules"))).toBe(true);
     expect(readFileSync(join(root, "package.json"), "utf8")).toBe(before);
+  });
+
+  it("replaces an existing @machineblocks/render-target entry with @machineblocks/scad-render-target", async () => {
+    const root = blockmlProject({
+      dependencies: { "@blockml/core": blockmlCoreRange(), "@machineblocks/core": coreRange(), "@machineblocks/scad-library": scadLibraryRange() },
+      devDependencies: {
+        "@blockml/cli": blockmlCliRange(),
+        "@machineblocks/cli": cliRange(),
+        "@machineblocks/render-target": "^3.0.2",
+      },
+    });
+
+    const result = await execute(["update", "--no-install"], root);
+
+    expect(result.code).toBe(0);
+    const pkg = readPackage(root);
+    expect(pkg.devDependencies?.["@machineblocks/render-target"]).toBeUndefined();
+    expect(pkg.devDependencies?.["@machineblocks/scad-render-target"]).toBe(renderTargetRange());
+    expect(result.lines.join("\n")).toContain("Replaced devDependencies.@machineblocks/render-target with @machineblocks/scad-render-target");
   });
 
   it("writes nothing when the directory is not a BlockML project", async () => {
@@ -1207,7 +1226,7 @@ function installedLibrary(): string {
 }
 
 function renderTargetRange(): string {
-  return hostPackage().dependencies?.["@machineblocks/render-target"] ?? "";
+  return hostPackage().dependencies?.["@machineblocks/scad-render-target"] ?? "";
 }
 
 function blockmlCliRange(): string {

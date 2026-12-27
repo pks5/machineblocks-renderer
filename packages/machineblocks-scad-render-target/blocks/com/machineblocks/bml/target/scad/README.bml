@@ -1,0 +1,56 @@
+<!--MachineBlocks Render Target — README
+  FQN: com.machineblocks.bml.target.scad.README-->
+<render:README xmlns="http://blockml.org/bml"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:render="com.machineblocks.bml.target.scad"
+  xmlns:rdoc="com.machineblocks.bml.target.scad.documentation"
+  xmlns:scad="com.machineblocks.bml.documentation.scad"
+  xmlns:shared="com.machineblocks.bml.render">
+
+  <baseType>
+    core:ReadMe
+  </baseType>
+  <is>
+    Reading entry for the MachineBlocks SCAD render target library
+  </is>
+  <documentation>
+    @machineblocks/scad-render-target compiles MachineBlocks BML to .scad files the
+    V3 library @machineblocks/scad-library can render. Registry name:
+    machineblocks-v3-scad.
+
+    This library is the SSOT for target registration, the three V1 processors,
+    FQN-to-module naming, imports, settings emission, assembly patterns, sets,
+    the customizer, and MBOM-to-SCAD serialization. Shared compile rules
+    (dispatch, ConfigSet lookup, FQN paths, output checks, source maps) live
+    in @machineblocks/render. Type shapes stay in @machineblocks/core, the
+    mb_block runtime in @machineblocks/scad-library.
+
+    The target calls @blockml/block-render-engine (compile strategy for the
+    V1 processors). It is browser and Node compatible.
+
+    Package exports:
+
+    - @machineblocks/scad-render-target — the target factory (default export),
+      naming and diagnostics, serializeLiteral, and customizerBindings,
+      which returns the binding plan of a block.
+    - @machineblocks/scad-render-target/customizer — encodeDefines, the plan
+      and codec types, encodeValue, formatScad, and parseScadLiteral. Pure
+      functions without node:* or @blockml imports, for a webview bundle.
+
+    Customizer values reach the SCAD renderer as defines, not as BML or a
+    preset: rdoc:CustomizerBindings.
+
+    Start at com.machineblocks.bml.target.scad.documentation.Introduction.
+    For the runtime API, also read
+    com.machineblocks.bml.documentation.scad.ScadRenderTarget in @machineblocks/core.
+  </documentation>
+  <references>
+    <see type="rdoc:Introduction" relation="ReadFirst" />
+    <see type="scad:ScadRenderTarget" relation="SeeAlso" />
+    <see type="rdoc:V1Scope" relation="SeeAlso" />
+    <see type="rdoc:CustomizerBindings" relation="SeeAlso" />
+    <see type="rdoc:GeometryEngine" relation="SeeAlso" />
+    <see type="shared:README" relation="SeeAlso" />
+    <see type="render:TODOS" relation="SeeAlso" />
+  </references>
+</render:README>

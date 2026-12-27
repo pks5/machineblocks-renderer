@@ -1,5 +1,5 @@
 import type { CollectedScad } from "@machineblocks/scad-renderer";
-import type { BindingPlan } from "@machineblocks/render-target/customizer";
+import type { BindingPlan } from "@machineblocks/scad-render-target/customizer";
 
 /** com.machineblocks.bml.geometry.openscad.OpenScadWasmEngine engineId */
 export const ENGINE_ID = "openscad-wasm";

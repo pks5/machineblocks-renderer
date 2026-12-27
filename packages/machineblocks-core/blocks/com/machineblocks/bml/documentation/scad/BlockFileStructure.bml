@@ -14,7 +14,7 @@
   </is>
   <documentation>
     Generated Block Files come from the render target machineblocks-v3-scad
-    (@machineblocks/render-target). The CLI writes them under srcDir (default blocks).
+    (@machineblocks/scad-render-target). The CLI writes them under srcDir (default blocks).
     This target does not emit a scad/user folder, a {root}.user package, online path
     rewriting, or reserved submodule names help and func.
     

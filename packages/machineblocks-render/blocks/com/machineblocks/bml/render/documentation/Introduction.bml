@@ -1,0 +1,30 @@
+<!--Render Documentation — Introduction
+  FQN: com.machineblocks.bml.render.documentation.Introduction-->
+<rdoc:Introduction xmlns="http://blockml.org/bml"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:rdoc="com.machineblocks.bml.render.documentation">
+
+  <baseType>
+    core:Documentation
+  </baseType>
+  <is>
+    Purpose and place of the shared MachineBlocks compile library
+  </is>
+  <documentation>
+    This library is the compile support that every MachineBlocks render
+    target reuses. It knows the MachineBlocks domain model in
+    @machineblocks/core. It does not know OpenSCAD, OpenCascade, or any
+    other backend.
+
+    A BlockML render target still owns serialization: file contents, module
+    names, imports, and customizer encoding. The geometry engine sits after
+    compile and turns the target's files into a mesh. This library is
+    neither of those two.
+
+    Order of a render: BML, then a BlockML Render Target that uses this
+    library, then a geometry engine, then a mesh.
+  </documentation>
+  <references>
+    <see type="rdoc:Dispatch" relation="ReadNext" />
+  </references>
+</rdoc:Introduction>

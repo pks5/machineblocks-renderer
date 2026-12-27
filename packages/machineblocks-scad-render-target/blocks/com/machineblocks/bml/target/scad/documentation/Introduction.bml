@@ -1,0 +1,46 @@
+<!--Render Target Documentation — Introduction
+  FQN: com.machineblocks.bml.target.scad.documentation.Introduction-->
+<rdoc:Introduction xmlns="http://blockml.org/bml"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:rdoc="com.machineblocks.bml.target.scad.documentation">
+
+  <baseType>
+    core:Documentation
+  </baseType>
+  <is>
+    Purpose and place of the MachineBlocks SCAD render target
+  </is>
+  <documentation>
+    This target serializes MBOM blocks into MachineBlocks V3 SCAD files.
+    It is a product render target, separate from @machineblocks/core and from
+    the BlockML toolchain targets (blockdoc, xsd, fatblock). Shared compile
+    helpers come from @machineblocks/render.
+
+    @machineblocks/core holds the domain BML, documentation, and examples such
+    as com.machineblocks.bml.examples.Cross. @machineblocks/scad-library holds
+    the SCAD runtime (lib/block.scad and related files). This package reads
+    both; it does not vendor them (rdoc:DomainBoundary).
+
+    Output is MachineBlocks World interpretation: SCAD mb_block() calls. That is
+    not a BlockML platform rule. Other targets may emit React, KiCad, or Python
+    with no block concept. Mapping used here:
+
+    - BML NativeBlock — mb_block() at the leaf (explicit 1:1)
+    - BML composition — nested mb_block() tree
+    - Domain types such as Wall — lowered to mb_block() settings
+    - BML Set — STEPS array plus view submodules
+
+    All MBOM-to-SCAD mappings are declarative. Processors do not hardcode
+    parameter inventories. Native parameters come from NativeBlock.bml.
+
+    SCAD generation is browser compatible. Project lookups (the mbLibPath
+    default, the source folder, and the output checks) read the file system and need Node; a browser caller passes
+    mbLibPath and configSet explicitly.
+    The target is discovered by blockml compile machineblocks-v3-scad.
+    @machineblocks/cli is a convenience layer over it.
+
+  </documentation>
+  <references>
+    <see type="rdoc:V1Scope" relation="ReadNext" />
+  </references>
+</rdoc:Introduction>

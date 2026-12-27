@@ -1,5 +1,5 @@
 import { type CompileReport } from "@blockml/cli";
-import { type BindingPlan } from "@machineblocks/render-target";
+import { type BindingPlan } from "@machineblocks/scad-render-target";
 import { type EngineChoice } from "./engine.js";
 /** Options of compile; mirrors machineblocks compile. Exactly one of selector and file. */
 export interface CompileOptions {

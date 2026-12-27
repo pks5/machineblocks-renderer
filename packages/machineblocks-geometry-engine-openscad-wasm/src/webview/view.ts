@@ -3,7 +3,7 @@ import {
   isAbortError,
   type GeometryEngineView,
 } from "@machineblocks/geometry-engine";
-import { encodeDefines } from "@machineblocks/render-target/customizer";
+import { encodeDefines } from "@machineblocks/scad-render-target/customizer";
 import {
   mapDiagnosticPaths,
   toScadRenderError,

@@ -1,0 +1,33 @@
+<!--Render Target Documentation — SourceMaps
+  FQN: com.machineblocks.bml.target.scad.documentation.SourceMaps-->
+<rdoc:SourceMaps xmlns="http://blockml.org/bml"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:rdoc="com.machineblocks.bml.target.scad.documentation"
+  xmlns:shared="com.machineblocks.bml.render.documentation">
+
+  <baseType>
+    core:Documentation
+  </baseType>
+  <is>
+    Source Map V3 beside each SCAD file
+  </is>
+  <documentation>
+    The renderer writes a Source Map V3 file next to each SCAD output:
+
+        Wall.scad
+        Wall.scad.map
+
+    The map records BML source file, line, and column for every generated SCAD
+    line, so diagnostics can point at the BML position rather than the generated
+    SCAD.
+
+    The format and the rule that render returns each .map file as its own
+    output entry are shared:SourceMaps. This target writes Wall.scad.map
+    beside Wall.scad.
+
+  </documentation>
+  <references>
+    <see type="shared:SourceMaps" relation="SeeAlso" />
+    <see type="rdoc:HelperFunctions" relation="ReadNext" />
+  </references>
+</rdoc:SourceMaps>

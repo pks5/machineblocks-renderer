@@ -17,18 +17,20 @@ import {
 } from "@blockml/cli";
 import { getTarget, type RenderOutput } from "@blockml/compiler";
 import { packageSrcDir, packageTargetOverrides, rootFqnByFilePath, scanTypes } from "@blockml/framework";
-import createRenderTarget, {
+import {
   CONFIG_SET_UNEXPECTED,
-  DEFAULT_OUTPUT_DIR,
   SELECTOR_EMPTY,
   TARGET_COLLISION,
-  TARGET_NAME,
-  customizerBindings,
   isConfigSet,
   isRenderBlock,
+} from "@machineblocks/render";
+import createRenderTarget, {
+  DEFAULT_OUTPUT_DIR,
+  TARGET_NAME,
+  customizerBindings,
   plannedOutputPath,
   type BindingPlan,
-} from "@machineblocks/render-target";
+} from "@machineblocks/scad-render-target";
 import { selectEngine, type EngineChoice } from "./engine.js";
 import {
   CLI_FILE_NOT_FOUND,
@@ -127,7 +129,7 @@ async function compileSelection(options: CompileOptions, rootDir: string): Promi
     return stoppedCompile(rootDir, undefined, [cliError(CLI_INTERNAL_ERROR, errorMessage(error), packageJsonOf(rootDir))]);
   }
   const target = engine.compileTarget;
-  // Output planning and binding plans come from @machineblocks/render-target and describe its files only.
+  // Output planning and binding plans come from @machineblocks/scad-render-target and describe its files only.
   const scad = target === TARGET_NAME;
   const missing = await registerTarget(engine, rootDir);
   if (missing) {

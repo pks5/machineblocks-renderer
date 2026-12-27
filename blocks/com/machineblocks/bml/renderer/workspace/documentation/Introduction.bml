@@ -5,7 +5,7 @@
   xmlns:wsdocumentation="com.machineblocks.bml.renderer.workspace.documentation"
   xmlns:engine="org.blockml.bml.engine.blockrender"
   xmlns:mb="com.machineblocks.bml"
-  xmlns:render="com.machineblocks.bml.target.render"
+  xmlns:render="com.machineblocks.bml.target.scad"
   xmlns:mbcli="com.machineblocks.bml.cli">
 
   <baseType>
@@ -34,8 +34,9 @@
     Historical holding text in blockml/docs called the SCAD target
     @machineblocks/machineblocks-v3-scad-target and the engine
     @blockml/engine-maker (MakerEngine, maker-engine). Those names are retired
-    here: the packages are @machineblocks/render-target and
-    @blockml/block-render-engine. The compiler registry name stays
+    here: the packages are @machineblocks/scad-render-target and
+    @blockml/block-render-engine. Shared compile helpers are
+    @machineblocks/render. The compiler registry name stays
     machineblocks-v3-scad so existing target-matrix notes still match.
 
     Root README.md points here.

@@ -1,0 +1,39 @@
+<!--Render Documentation — FqnPaths
+  FQN: com.machineblocks.bml.render.documentation.FqnPaths-->
+<rdoc:FqnPaths xmlns="http://blockml.org/bml"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:rdoc="com.machineblocks.bml.render.documentation">
+
+  <baseType>
+    core:Documentation
+  </baseType>
+  <is>
+    FQN to output path for every MachineBlocks render target
+  </is>
+  <documentation>
+    Every MBOM block class is identified by its definition FQN. The output
+    path follows that FQN unchanged. No package segment is replaced and
+    there is no package mapping option. Split the FQN on "." to get the
+    path segments:
+
+        Definition FQN: com.acme.bml.bricks.Brick
+        Source file:    blocks/com/acme/bml/bricks/Brick.bml
+        Output file:    {outputDir}/com/acme/bml/bricks/Brick.{extension}
+
+    The output directory mirrors the BML package structure. It is separate
+    from the source folder. Nothing is written into the source folder.
+
+    A closed BlockPresets(T) writes JSON at the path of T with extension
+    .json, and the same JSON a second time at the catalog block's own FQN
+    path with extension .json. An open T is BML_PRESET_TARGET_OPEN. Two
+    catalogs closed on the same T share the JSON path of T and are
+    MB_TARGET_COLLISION.
+
+    The file extension of a geometry definition belongs to the target.
+    The SCAD target uses .scad. Module names and backend identifiers also
+    belong to the target.
+  </documentation>
+  <references>
+    <see type="rdoc:ProjectPaths" relation="ReadNext" />
+  </references>
+</rdoc:FqnPaths>

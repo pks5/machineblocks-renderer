@@ -42,7 +42,7 @@
   },
   "devDependencies": {
     "@machineblocks/geometry-engine": "^3.0.3",
-    "@machineblocks/render-target": "^3.0.3",
+    "@machineblocks/scad-render-target": "^3.0.3",
     "@machineblocks/scad-renderer": "^0.1.2",
     "@machineblocks/scad-renderer-wasm": "^0.1.2",
     "esbuild": "^0.25.12"

@@ -1,0 +1,77 @@
+<!--Render Target Documentation — Presets
+  FQN: com.machineblocks.bml.target.scad.documentation.Presets-->
+<rdoc:Presets xmlns="http://blockml.org/bml"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:mbcore="com.machineblocks.bml.core"
+  xmlns:rdoc="com.machineblocks.bml.target.scad.documentation">
+
+  <baseType>
+    core:Documentation
+  </baseType>
+  <is>
+    BlockPresets catalogs to OpenSCAD customizer JSON
+  </is>
+  <documentation>
+    ScadBlockPresetsProcessor handles a block whose baseType chain includes
+    com.machineblocks.bml.core.BlockPresets. A concrete catalog closes T on the
+    target block, for example BlockPresets(com.machineblocks.bml.bricks.Standard)
+    as com.machineblocks.bml.bricks.StandardPresets. presets holds instances of T.
+    basePresets stays on Block and names sibling entries in that composition.
+
+    The merge of basePresets is resolvePresets of @blockml/framework, the
+    same function an editor uses, so the customizer JSON and an editor see
+    the same preset values. It merges basePresets left to right. A later base
+    overrides an earlier one on the same property, then the entry's own
+    literals override the bases. Entries are resolved by bml:id; an entry
+    without a literal bml:id is not written. A basePresets reference that
+    names no sibling is skipped. A cycle returns files: [] and diagnostic
+    BML_PRESET_CYCLE.
+    An open T, including the abstract BlockPresets type, returns files: [] and
+    diagnostic BML_PRESET_TARGET_OPEN.
+
+    A catalog writes two JSON files with the same content, both under the
+    output directory:
+
+    - The FQN path of T with extension .json, beside T's .scad file.
+      OpenSCAD loads this file for T.
+    - The FQN path of the catalog block itself with extension .json, in the
+      catalog's own package.
+
+    com.machineblocks.bml.bricks.StandardPresets writes
+    com/machineblocks/bml/bricks/Standard.json and
+    com/machineblocks/bml/bricks/StandardPresets.json.
+    Two catalogs that close on the same T share the path of T. The host
+    reports MB_TARGET_COLLISION and writes nothing.
+
+    The JSON uses the preset name as the key (the label shown in the OpenSCAD UI):
+
+        {
+          "fileFormatVersion": "1",
+          "parameterSets": {
+            "Brick 2x4": {
+              "size": "[2, 4, 3]"
+            },
+            "Brick 2x4 Blue": {
+              "size": "[2, 4, 3]",
+              "baseColor": "#5296D5"
+            }
+          }
+        }
+
+    All parameter values are strings. Emit only properties whose preset value
+    differs from T's literal default, including defaults inherited by T. Omit
+    name and basePresets. Strings are stored unquoted. Numbers and booleans
+    are stored as text. A SizeXYZ value is stored as [x, y, z]. A value that
+    does not serialize is omitted. Omitted properties fall back to the
+    customizer defaults when OpenSCAD loads the parameter set.
+
+    A merged value is written with the type T declares for that property,
+    without the type registry, as before.
+
+  </documentation>
+  <references>
+    <see type="mbcore:BlockPresets" relation="SeeAlso" />
+    <see type="rdoc:FqnNaming" relation="SeeAlso" />
+    <see type="rdoc:SourceMaps" relation="ReadNext" />
+  </references>
+</rdoc:Presets>

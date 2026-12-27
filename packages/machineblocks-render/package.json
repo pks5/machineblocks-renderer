@@ -1,0 +1,43 @@
+{
+  "name": "@machineblocks/render",
+  "version": "3.0.3",
+  "description": "MachineBlocks compile helpers shared by every render target — dispatch, ConfigSet lookup, FQN paths, and output checks",
+  "license": "Apache-2.0",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pks5/machineblocks-renderer.git",
+    "directory": "packages/machineblocks-render"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "blockml": {
+    "library": "./blocks/com/machineblocks/bml/render/Library.bml"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "blocks"
+  ],
+  "scripts": {
+    "build": "tsc --build",
+    "prepublishOnly": "npm run build",
+    "test": "vitest run --root ../.. packages/machineblocks-render/test"
+  },
+  "dependencies": {
+    "@blockml/bom": "^0.9.27",
+    "@blockml/compiler": "^0.9.27",
+    "@blockml/core": "^1.4.7",
+    "@blockml/framework": "^0.9.27"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

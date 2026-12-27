@@ -18,7 +18,7 @@
       transform, new, init, update.
     - Domain-agnostic. No built-in targets. compile discovers every target the
       project depends on through package.json blockml.target, including
-      machineblocks-v3-scad from @machineblocks/render-target.
+      machineblocks-v3-scad from @machineblocks/scad-render-target.
     - npx blockml compile machineblocks-v3-scad followed by a BML file
       produces the complete, correct result for one block.
 
@@ -40,7 +40,7 @@
       preflight before any write, including the foreign AGENTS.md rename.
       Then this host adds dependencies @machineblocks/core and
       @machineblocks/scad-library beside @blockml/core,
-      devDependencies @machineblocks/cli and @machineblocks/render-target, and
+      devDependencies @machineblocks/cli and @machineblocks/scad-render-target, and
       library dependency
       com.machineblocks.bml.Library. It writes DefaultConfigSet.bml in the
       package when that file is absent: one ConfigProfile named default, with
@@ -49,7 +49,7 @@
       Profile first, then the same install and AGENTS.md step as initProject.
       --no-install does not skip preflight. The universal init stays
       domain-agnostic.
-    - update rewrites @machineblocks/cli, @machineblocks/render-target,
+    - update rewrites @machineblocks/cli, @machineblocks/scad-render-target,
       @machineblocks/core, @machineblocks/scad-library, @blockml/cli, and
       @blockml/core in an existing
       project's package.json to the versions of this host, then runs npm
@@ -65,7 +65,7 @@
     - This package owns the host bin, selectors, batch runs, and short flags.
     - @blockml/compiler owns compileToOutput, CompileRequest, target discovery,
       and the registry API.
-    - @machineblocks/render-target owns processors, SCAD emit, the blockml.target
+    - @machineblocks/scad-render-target owns processors, SCAD emit, the blockml.target
       registration, flat options and their defaults, ConfigSet choice, output
       checks, and source maps.
     - @blockml/block-render-engine owns strategy infrastructure.

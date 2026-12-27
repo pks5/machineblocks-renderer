@@ -5,7 +5,8 @@ import { fileURLToPath } from "node:url";
 const CLI_PACKAGE = "@machineblocks/cli";
 const MACHINEBLOCKS_CORE = "@machineblocks/core";
 const SCAD_LIBRARY = "@machineblocks/scad-library";
-const RENDER_TARGET = "@machineblocks/render-target";
+const RENDER_TARGET = "@machineblocks/scad-render-target";
+const LEGACY_RENDER_TARGET = "@machineblocks/render-target";
 const BLOCKML_CLI = "@blockml/cli";
 const BLOCKML_CORE = "@blockml/core";
 const DEP_FIELDS = ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"];
@@ -41,6 +42,8 @@ export function runUpdate(noInstall, rootDir) {
             return { code: 2, lines: [`Could not update package.json ${field}.`] };
         }
     }
+    const replaced = replaceLegacyRenderTarget(pkg);
+    lines.push(...replaced);
     const plans = [];
     for (const pin of profile) {
         const planned = planPin(pkg, pin.name, pin.range, pin.defaultField);
@@ -49,7 +52,7 @@ export function runUpdate(noInstall, rootDir) {
         }
         plans.push({ name: pin.name, items: planned.plans });
     }
-    let changed = false;
+    let changed = replaced.length > 0;
     for (const pin of plans) {
         for (const item of pin.items) {
             if (item.action === "set") {
@@ -87,6 +90,26 @@ export function runUpdate(noInstall, rootDir) {
         return { code: installed.code, lines: [...lines, ...installed.lines] };
     }
     return { code: 0, lines };
+}
+function replaceLegacyRenderTarget(pkg) {
+    const lines = [];
+    for (const field of DEP_FIELDS) {
+        const rec = depRecord(pkg, field);
+        if (rec === "missing" || rec === "invalid" || !Object.prototype.hasOwnProperty.call(rec, LEGACY_RENDER_TARGET)) {
+            continue;
+        }
+        const specifier = rec[LEGACY_RENDER_TARGET];
+        delete rec[LEGACY_RENDER_TARGET];
+        const present = DEP_FIELDS.some((other) => {
+            const otherRec = depRecord(pkg, other);
+            return otherRec !== "missing" && otherRec !== "invalid" && Object.prototype.hasOwnProperty.call(otherRec, RENDER_TARGET);
+        });
+        if (!present) {
+            rec[RENDER_TARGET] = specifier;
+        }
+        lines.push(`Replaced ${field}.${LEGACY_RENDER_TARGET} with ${RENDER_TARGET}`);
+    }
+    return lines;
 }
 function profilePins() {
     const pkg = ownPackageJson();

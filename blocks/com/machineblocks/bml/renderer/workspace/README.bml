@@ -4,8 +4,9 @@
   xmlns:core="org.blockml.bml.core"
   xmlns:engine="org.blockml.bml.engine.blockrender"
   xmlns:mb="com.machineblocks.bml"
-  xmlns:render="com.machineblocks.bml.target.render"
-  xmlns:rdoc="com.machineblocks.bml.target.render.documentation"
+  xmlns:shared="com.machineblocks.bml.render"
+  xmlns:render="com.machineblocks.bml.target.scad"
+  xmlns:rdoc="com.machineblocks.bml.target.scad.documentation"
   xmlns:mbcli="com.machineblocks.bml.cli"
   xmlns:geometry="com.machineblocks.bml.geometry"
   xmlns:openscad="com.machineblocks.bml.geometry.openscad"
@@ -19,7 +20,7 @@
     Reading entry for the MachineBlocks Renderer workspace library
   </is>
   <documentation>
-    This monorepo authors five publishable BML libraries that share one version.
+    This monorepo authors six publishable BML libraries that share one version.
 
     @machineblocks/core is the domain library. It holds NativeBlock, bricks,
     and examples, as BML only.
@@ -33,7 +34,10 @@
     compile, fill templates, or copy files without each processor owning that
     infrastructure.
 
-    @machineblocks/render-target is the MachineBlocks compiler target. It turns
+    @machineblocks/render holds the compile helpers every MachineBlocks
+    render target shares. It is not a BlockML target.
+
+    @machineblocks/scad-render-target is the MachineBlocks SCAD compiler target. It turns
     BML into OpenSCAD that matches the MachineBlocks V3 SCAD library in
     @machineblocks/scad-library.
 
@@ -60,6 +64,7 @@
     <see type="wsdocumentation:TransferredSources" relation="SeeAlso" />
     <see type="mb:README" relation="SeeAlso" />
     <see type="engine:README" relation="SeeAlso" />
+    <see type="shared:README" relation="SeeAlso" />
     <see type="render:README" relation="SeeAlso" />
     <see type="mbcli:README" relation="SeeAlso" />
     <see type="geometry:README" relation="SeeAlso" />

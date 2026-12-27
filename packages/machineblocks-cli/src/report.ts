@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import type { Diagnostic } from "@blockml/bom";
 import type { CompileReport, ValidateReport } from "@blockml/cli";
-import { TARGET_NAME } from "@machineblocks/render-target";
+import { TARGET_NAME } from "@machineblocks/scad-render-target";
 
 /**
  * Codes of @blockml/cli for the same causes. compileReportExitCode and

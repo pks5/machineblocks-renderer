@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Diagnostic } from "@blockml/bom";
 import { MANIFEST_KEY, readGeometryEngineManifest, type GeometryEngineManifest } from "@machineblocks/geometry-engine";
-import { TARGET_NAME } from "@machineblocks/render-target";
+import { TARGET_NAME } from "@machineblocks/scad-render-target";
 import { CLI_USAGE, cliError, errorMessage, packageJsonOf } from "./report.js";
 
 /** The part of an engine manifest a compile needs. */

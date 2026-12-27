@@ -39,7 +39,8 @@
     "@blockml/serializer": "^0.9.27",
     "@machineblocks/core": "^3.0.3",
     "@machineblocks/geometry-engine": "^3.0.3",
-    "@machineblocks/render-target": "^3.0.3",
+    "@machineblocks/render": "^3.0.3",
+    "@machineblocks/scad-render-target": "^3.0.3",
     "@machineblocks/scad-library": "^3.0.2"
   },
   "engines": {

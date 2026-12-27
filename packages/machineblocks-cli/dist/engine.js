@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { MANIFEST_KEY, readGeometryEngineManifest } from "@machineblocks/geometry-engine";
-import { TARGET_NAME } from "@machineblocks/render-target";
+import { TARGET_NAME } from "@machineblocks/scad-render-target";
 import { CLI_USAGE, cliError, errorMessage, packageJsonOf } from "./report.js";
 /** Reference engine. Its target ships with this host, so a compile does not need the engine package. */
 const REFERENCE_ENGINE = { id: "openscad-wasm", compileTarget: TARGET_NAME };

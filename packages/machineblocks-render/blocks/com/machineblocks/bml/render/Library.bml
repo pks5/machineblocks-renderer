@@ -1,0 +1,56 @@
+<!--MachineBlocks Render Library
+  FQN: com.machineblocks.bml.render.Library-->
+<render:Library xmlns="http://blockml.org/bml"
+  xmlns:blockml="org.blockml.bml"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:mb="com.machineblocks.bml"
+  xmlns:render="com.machineblocks.bml.render">
+
+  <baseType>
+    core:BlockLibrary
+  </baseType>
+  <is>
+    The MachineBlocks shared compile library catalog
+  </is>
+  <version>
+    3.0.3
+  </version>
+  <documentation>
+    Publishable compile-support library (com.machineblocks.bml.render.Library).
+    npm package @machineblocks/render.
+
+    Holds the MachineBlocks compile rules that every render target shares:
+    model FQNs, processor dispatch, ConfigSet lookup, FQN output paths,
+    project source roots, output-path checks, and source-map encoding.
+    It is not a BlockML render target and it emits no backend language.
+
+    A concrete target such as com.machineblocks.bml.target.scad depends on
+    this library and adds its own serialization.
+
+    Membership is the file tree under this Library.bml.
+  </documentation>
+  <references>
+    <see type="render:README" relation="ReadFirst" />
+  </references>
+  <language>
+    <blockml:language.English />
+  </language>
+  <properties>
+    <description override="true">
+      <value>MachineBlocks shared compile helpers</value>
+    </description>
+  </properties>
+  <aggregations>
+    <readMe override="true">
+      <composition>
+        <render:README />
+      </composition>
+    </readMe>
+    <dependencies override="true">
+      <composition>
+        <blockml:Library />
+        <mb:Library />
+      </composition>
+    </dependencies>
+  </aggregations>
+</render:Library>

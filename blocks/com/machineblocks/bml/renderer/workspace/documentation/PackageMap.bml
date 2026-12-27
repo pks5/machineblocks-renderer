@@ -5,7 +5,8 @@
   xmlns:wsdocumentation="com.machineblocks.bml.renderer.workspace.documentation"
   xmlns:engine="org.blockml.bml.engine.blockrender"
   xmlns:mb="com.machineblocks.bml"
-  xmlns:render="com.machineblocks.bml.target.render"
+  xmlns:shared="com.machineblocks.bml.render"
+  xmlns:render="com.machineblocks.bml.target.scad"
   xmlns:mbcli="com.machineblocks.bml.cli"
   xmlns:geometry="com.machineblocks.bml.geometry"
   xmlns:openscad="com.machineblocks.bml.geometry.openscad">
@@ -38,9 +39,14 @@
       node_modules/@blockml/block-render-engine/blocks/org/blockml/bml/engine/blockrender/Library.bml
       CompilerEngine implementation from the BlockML toolchain. Formerly maker-engine.
 
-    - @machineblocks/render-target — com.machineblocks.bml.target.render.Library
-      packages/machineblocks-render-target/blocks/com/machineblocks/bml/target/render/Library.bml
-      Registry name machineblocks-v3-scad. Formerly machineblocks-v3-scad-target.
+    - @machineblocks/render — com.machineblocks.bml.render.Library
+      packages/machineblocks-render/blocks/com/machineblocks/bml/render/Library.bml
+      Shared compile helpers for every MachineBlocks render target. Not a
+      BlockML target.
+
+    - @machineblocks/scad-render-target — com.machineblocks.bml.target.scad.Library
+      packages/machineblocks-scad-render-target/blocks/com/machineblocks/bml/target/scad/Library.bml
+      Registry name machineblocks-v3-scad. Formerly @machineblocks/render-target.
       Declared as a BlockML target in package.json blockml.target, so
       blockml compile machineblocks-v3-scad discovers it.
 
@@ -73,6 +79,7 @@
     <see type="wsdocumentation:ArchitectureOverview" relation="ReadNext" />
     <see type="mb:Library" relation="SeeAlso" />
     <see type="engine:Library" relation="SeeAlso" />
+    <see type="shared:Library" relation="SeeAlso" />
     <see type="render:Library" relation="SeeAlso" />
     <see type="mbcli:Library" relation="SeeAlso" />
     <see type="geometry:Library" relation="SeeAlso" />

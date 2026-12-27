@@ -15,12 +15,12 @@
     @blockml/cli discovers machineblocks-v3-scad through the render target's
     package.json blockml.target entry (see rdoc:TargetRegistration), but only
     for packages the project lists in its own dependencies. A project that
-    has @machineblocks/render-target only through @machineblocks/cli is not
+    has @machineblocks/scad-render-target only through @machineblocks/cli is not
     discovered. This host therefore registers the factory of its own
     render-target dependency before every compile run:
 
         import { registerTargetFactory, resetBootstrapTargets } from "@blockml/cli";
-        import createRenderTarget, { TARGET_NAME } from "@machineblocks/render-target";
+        import createRenderTarget, { TARGET_NAME } from "@machineblocks/scad-render-target";
 
         resetBootstrapTargets();
         registerTargetFactory(TARGET_NAME, createRenderTarget);

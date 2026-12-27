@@ -18,7 +18,7 @@
     This package is that simplified view:
 
     - It depends on published @blockml/* packages (universal CLI and compiler).
-    - It depends on @machineblocks/render-target and therefore on
+    - It depends on @machineblocks/scad-render-target and therefore on
       @blockml/block-render-engine.
     - It depends on @machineblocks/core and @machineblocks/scad-library. The
       render target peers both packages. init records them in the consumer

@@ -26,18 +26,20 @@
         Does not call updateProject from @blockml/cli. Version source is this
         host's own package.json, the same source init uses when it first adds
         the MachineBlocks pins. @machineblocks/cli becomes ^ plus this host's
-        version. @machineblocks/render-target, @machineblocks/core,
+        version. @machineblocks/scad-render-target, @machineblocks/core,
         @machineblocks/scad-library, @blockml/cli, and @blockml/core become the ranges this host declares in
         dependencies.
 
         Each pin is updated in the dependency field that already holds it
         (dependencies, devDependencies, peerDependencies, optionalDependencies).
-        A missing @machineblocks/cli, @machineblocks/render-target, or
+        A missing @machineblocks/cli, @machineblocks/scad-render-target, or
         @blockml/cli is added to devDependencies.
         A missing @machineblocks/core, @machineblocks/scad-library, or
         @blockml/core is added to dependencies.
         A specifier that contains ":" (workspace:, file:, npm:, git, http, and
-        the like) stays as authored. When every registry range already matches,
+        the like) stays as authored. An existing @machineblocks/render-target
+        entry is removed and replaced by @machineblocks/scad-render-target in
+        the same dependency field. When every registry range already matches,
         package.json is left byte for byte and the result is code 0.
 
         Unless --no-install, runs npm install in the project root after a
@@ -58,19 +60,21 @@
 
     When: point an existing BlockML project at the versions of this CLI.
 
-    Rewrites @machineblocks/cli, @machineblocks/render-target, @machineblocks/core,
+    Rewrites @machineblocks/cli, @machineblocks/scad-render-target, @machineblocks/core,
     @machineblocks/scad-library, @blockml/cli, and @blockml/core in package.json,
     then runs npm install.
     A project is BlockML when package.json has a blockml key. Otherwise exit 2
     and nothing is written.
 
-    @machineblocks/cli becomes ^<this CLI version>. @machineblocks/render-target,
+    @machineblocks/cli becomes ^<this CLI version>. @machineblocks/scad-render-target,
     @machineblocks/core, @machineblocks/scad-library, @blockml/cli, and @blockml/core
-    become the ranges this CLI depends on. A missing @machineblocks/cli, @machineblocks/render-target, or
+    become the ranges this CLI depends on. A missing @machineblocks/cli, @machineblocks/scad-render-target, or
     @blockml/cli is added in devDependencies. A missing @machineblocks/core,
     @machineblocks/scad-library, or @blockml/core is added in dependencies. An entry that
     already lives in another dependency field is updated there. A specifier that
     contains ":" (workspace:, file:, npm:, git, http, …) stays as authored.
+    An existing @machineblocks/render-target entry is removed and replaced by
+    @machineblocks/scad-render-target in the same dependency field.
 
     Writes package.json only. BML files, AGENTS.md, and CLAUDE.md stay as they are.
     --no-install skips npm install. Ranges that already match exit 0.

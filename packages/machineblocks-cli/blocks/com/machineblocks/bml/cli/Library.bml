@@ -4,7 +4,8 @@
   xmlns:blockml="org.blockml.bml"
   xmlns:core="org.blockml.bml.core"
   xmlns:ucli="org.blockml.bml.cli"
-  xmlns:render="com.machineblocks.bml.target.render"
+  xmlns:shared="com.machineblocks.bml.render"
+  xmlns:render="com.machineblocks.bml.target.scad"
   xmlns:geometry="com.machineblocks.bml.geometry"
   xmlns:mbcli="com.machineblocks.bml.cli">
 
@@ -42,7 +43,7 @@
     <change version="0.3.8">
       Unreleased. The plans in customizer carry config, the resolved
       ConfigSet with its profiles and default profile, unchanged from
-      @machineblocks/render-target.
+      @machineblocks/scad-render-target.
     </change>
     <change version="0.3.7">
       Unreleased. compile() returns a MachineBlocksCompileReport: on success,
@@ -72,6 +73,7 @@
       <composition>
         <blockml:Library />
         <ucli:Library />
+        <shared:Library />
         <render:Library />
         <geometry:Library />
       </composition>

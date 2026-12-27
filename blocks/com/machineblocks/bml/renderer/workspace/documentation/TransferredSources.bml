@@ -2,7 +2,7 @@
   FQN: com.machineblocks.bml.renderer.workspace.documentation.TransferredSources-->
 <wsdocumentation:TransferredSources xmlns="http://blockml.org/bml"
   xmlns:core="org.blockml.bml.core"
-  xmlns:render="com.machineblocks.bml.target.render"
+  xmlns:render="com.machineblocks.bml.target.scad"
   xmlns:wsdocumentation="com.machineblocks.bml.renderer.workspace.documentation">
 
   <baseType>
@@ -16,7 +16,7 @@
     the SSOT for these topics):
 
     - docs/05_scad_renderer.md (v2.2.0) — entire SCAD renderer spec, now
-      com.machineblocks.bml.target.render.documentation.*
+      com.machineblocks.bml.target.scad.documentation.*
     - RenderEngine / MakerEngine contract and strategy text from
       docs/00_system.md (The First Engine, Engine Packages),
       docs/01_bom_core.md (Target System, RenderEngine interface, strategies,

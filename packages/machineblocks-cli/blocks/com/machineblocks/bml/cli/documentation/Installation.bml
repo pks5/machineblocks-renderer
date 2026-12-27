@@ -22,7 +22,7 @@
 
     init calls the universal project scaffold, then records @machineblocks/core
     and @machineblocks/scad-library in dependencies beside @blockml/core, records @machineblocks/cli and
-    @machineblocks/render-target as devDependencies, and adds
+    @machineblocks/scad-render-target as devDependencies, and adds
     com.machineblocks.bml.Library to the project
     library. It also writes DefaultConfigSet.bml in that package when the file
     is absent: one ConfigProfile whose bml:id and name are default, with no
@@ -40,14 +40,14 @@
 
         npx @machineblocks/cli@latest update
 
-    update rewrites @machineblocks/cli, @machineblocks/render-target,
+    update rewrites @machineblocks/cli, @machineblocks/scad-render-target,
     @machineblocks/core, @machineblocks/scad-library, @blockml/cli, and
     @blockml/core to the versions of the invoked CLI, then runs npm install. It writes package.json only.
     --no-install skips npm install. A directory whose package.json has no
     blockml key exits 2 and writes nothing.
 
     That install brings @blockml/block-render-engine plus the BlockML compiler
-    packages. The direct @machineblocks/render-target entry lets
+    packages. The direct @machineblocks/scad-render-target entry lets
     npx blockml compile machineblocks-v3-scad discover the target. The render
     target peers @machineblocks/core and @machineblocks/scad-library, so the
     project dependencies select the installed versions. Generated SCAD lands in scad/, mirroring the BML

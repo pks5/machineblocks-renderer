@@ -1,0 +1,25 @@
+<!--Render Documentation — OutputChecks
+  FQN: com.machineblocks.bml.render.documentation.OutputChecks-->
+<rdoc:OutputChecks xmlns="http://blockml.org/bml"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:rdoc="com.machineblocks.bml.render.documentation">
+
+  <baseType>
+    core:Documentation
+  </baseType>
+  <is>
+    Checks that emitted paths stay inside the output directory
+  </is>
+  <documentation>
+    Before render returns, every emitted path is checked against the output
+    directory. An empty, absolute, or .. path, or a path that resolves
+    outside the output directory (also through a symlink), is
+    MB_OUTPUT_ESCAPES_OUT. A path that would overwrite an existing .bml
+    file, also through a symlink, is MB_OUTPUT_OVERWRITES_BML; that guards
+    an outputDir pointed at the source folder. Either check returns
+    files: [] and an error diagnostic.
+  </documentation>
+  <references>
+    <see type="rdoc:SourceMaps" relation="ReadNext" />
+  </references>
+</rdoc:OutputChecks>

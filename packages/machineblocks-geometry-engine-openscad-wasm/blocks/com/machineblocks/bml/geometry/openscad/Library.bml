@@ -5,7 +5,7 @@
   xmlns:core="org.blockml.bml.core"
   xmlns:mb="com.machineblocks.bml"
   xmlns:geometry="com.machineblocks.bml.geometry"
-  xmlns:render="com.machineblocks.bml.target.render"
+  xmlns:render="com.machineblocks.bml.target.scad"
   xmlns:renderer="com.machineblocks.scad.renderer"
   xmlns:wasm="com.machineblocks.scad.renderer.wasm"
   xmlns:openscad="com.machineblocks.bml.geometry.openscad">
@@ -29,7 +29,7 @@
     Internally the engine is OpenSCAD-specific: it collects .scad files, supplies
     the assets of the MachineBlocks SCAD library, renders with
     @machineblocks/scad-renderer-wasm, and translates customizer values with the
-    binding plan of @machineblocks/render-target. Hosts see only the contract.
+    binding plan of @machineblocks/scad-render-target. Hosts see only the contract.
 
     Membership is the file tree under this Library.bml.
   </documentation>

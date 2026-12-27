@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { GeometryEngineError } from "@machineblocks/geometry-engine";
-import type { BindingPlan } from "@machineblocks/render-target/customizer";
+import type { BindingPlan } from "@machineblocks/scad-render-target/customizer";
 import { ScadRenderError, type CollectedScad, type RenderRequest, type ScadRenderer } from "@machineblocks/scad-renderer";
 import type { OpenScadPayload } from "../src/engine.js";
 import { createOpenScadView, receivedFiles } from "../src/webview/view.js";

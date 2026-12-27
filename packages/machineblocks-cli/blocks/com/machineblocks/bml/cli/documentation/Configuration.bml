@@ -3,7 +3,7 @@
 <clidoc:Configuration xmlns="http://blockml.org/bml"
   xmlns:core="org.blockml.bml.core"
   xmlns:clidoc="com.machineblocks.bml.cli.documentation"
-  xmlns:rdoc="com.machineblocks.bml.target.render.documentation">
+  xmlns:rdoc="com.machineblocks.bml.target.scad.documentation">
 
   <baseType>
     core:Documentation
@@ -59,7 +59,7 @@
     A dependency ships BML only. The files of its definitions that a project
     uses are generated into the project's own outputDir.
 
-    The project lists @machineblocks/render-target directly (init pins it) so
+    The project lists @machineblocks/scad-render-target directly (init pins it) so
     that blockml compile machineblocks-v3-scad discovers the target, and lists
     @machineblocks/core in dependencies so its library loads into the registry.
     @machineblocks/scad-library is in dependencies because generated files use it.

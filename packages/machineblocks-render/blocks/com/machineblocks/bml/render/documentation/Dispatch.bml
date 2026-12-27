@@ -1,0 +1,39 @@
+<!--Render Documentation — Dispatch
+  FQN: com.machineblocks.bml.render.documentation.Dispatch-->
+<rdoc:Dispatch xmlns="http://blockml.org/bml"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:rdoc="com.machineblocks.bml.render.documentation">
+
+  <baseType>
+    core:Documentation
+  </baseType>
+  <is>
+    How a MachineBlocks render target selects a processor
+  </is>
+  <documentation>
+    Model FQNs used by every target:
+
+    - com.machineblocks.bml.core.Block
+    - com.machineblocks.bml.core.Set
+    - com.machineblocks.bml.core.BlockPresets
+    - com.machineblocks.bml.core.ConfigSet
+    - com.machineblocks.bml.core.NativeBlock
+    - com.machineblocks.bml.type.SizeXYZ
+
+    A renderable definition is a Block or a Set, including descendants.
+    A ConfigSet is not a geometry block. A BlockPresets catalog is a
+    closed or open preset catalog of T.
+
+    Processor selection walks the authored type, then the baseType chain
+    loaded in the registry. The nearest matching processor wins. Delegates
+    use the same two steps. A block whose chain matches no processor is
+    BML_NO_TARGET.
+
+    presetTarget walks BlockPresets(T), including a catalog that binds T
+    through an intermediate generic. A closed T is the FQN of T. An open T
+    is BML_PRESET_TARGET_OPEN.
+  </documentation>
+  <references>
+    <see type="rdoc:ConfigSetLookup" relation="ReadNext" />
+  </references>
+</rdoc:Dispatch>
