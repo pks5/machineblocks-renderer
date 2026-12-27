@@ -1,5 +1,5 @@
 import { createRequire } from "node:module";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -808,6 +808,7 @@ describe("machineblocks init", () => {
     expect(again.lines.join("\n")).toContain("Skipped existing @machineblocks/scad-render-target");
     expect(again.lines.join("\n")).toContain("Skipped existing com.machineblocks.bml.Library");
     expect(again.lines.join("\n")).toContain("Skipped existing blocks/com/example/bml/DefaultConfigSet.bml");
+    expect(again.lines.join("\n")).toContain("Skipped existing blocks/com/example/bml/bricks/");
     expect(readFileSync(join(root, "blocks/com/example/bml/Library.bml"), "utf8")).toBe(library);
     expect(readFileSync(join(root, "blocks/com/example/bml/DefaultConfigSet.bml"), "utf8")).toBe(configSet);
     expect(readFileSync(join(root, "package.json"), "utf8")).toBe(pkg);
@@ -860,6 +861,35 @@ describe("machineblocks init", () => {
     expect(readPackage(root).dependencies?.["@machineblocks/core"]).toBe("9.9.9");
   });
 
+  it("copies every core bricks file into a project bricks package", async () => {
+    const root = emptyDir();
+    const sourceDir = join(
+      dirname(fileURLToPath(import.meta.url)),
+      "../../machineblocks-core/blocks/com/machineblocks/bml/bricks",
+    );
+    const sourceFiles = readdirSync(sourceDir).filter((name) => name.endsWith(".bml")).sort();
+
+    const result = await execute(["init", "com.acme.mybricks", "--no-install"], root);
+
+    expect(result.code).toBe(0);
+    expect(sourceFiles.length).toBeGreaterThan(0);
+    for (const name of sourceFiles) {
+      const copied = readFileSync(join(root, "blocks/com/acme/mybricks/bricks", name), "utf8");
+      const original = readFileSync(join(sourceDir, name), "utf8");
+      expect(copied).toBe(original.split("com.machineblocks.bml.bricks").join("com.acme.mybricks.bricks"));
+      expect(copied).toContain("com.acme.mybricks.bricks");
+      expect(copied).not.toContain("com.machineblocks.bml.bricks");
+      expect(result.lines.join("\n")).toContain(`Created blocks/com/acme/mybricks/bricks/${name}`);
+    }
+
+    const keep = join(root, "blocks/com/acme/mybricks/bricks", sourceFiles[0]!);
+    writeFileSync(keep, "keep\n");
+    const again = await execute(["init", "com.acme.mybricks", "--no-install"], root);
+    expect(again.code).toBe(0);
+    expect(again.lines.join("\n")).toContain(`Skipped existing blocks/com/acme/mybricks/bricks/${sourceFiles[0]}`);
+    expect(readFileSync(keep, "utf8")).toBe("keep\n");
+  });
+
   it("writes one empty default profile and leaves an existing ConfigSet in place", async () => {
     const root = emptyDir();
 
@@ -897,6 +927,7 @@ describe("machineblocks init", () => {
     expect(result.code).toBe(0);
     expect(existsSync(join(root, "src/com/example/bml/Library.bml"))).toBe(true);
     expect(existsSync(join(root, "src/com/example/bml/DefaultConfigSet.bml"))).toBe(true);
+    expect(existsSync(join(root, "src/com/example/bml/bricks"))).toBe(true);
   });
 
   it("accepts a package FQN without a bml segment and does not warn", async () => {

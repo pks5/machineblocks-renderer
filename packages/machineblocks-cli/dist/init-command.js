@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { BomBuilder } from "@blockml/builder";
@@ -19,6 +20,8 @@ const CONFIG_SET = "com.machineblocks.bml.core.ConfigSet";
 const CONFIG_PROFILE = "com.machineblocks.bml.core.ConfigProfile";
 const DEFAULT_CONFIG_SET = "DefaultConfigSet";
 const DEFAULT_PROFILE = "default";
+const DEMO_BRICKS_SEGMENT = "bricks";
+const DEMO_BRICKS_PACKAGE = `${MACHINEBLOCKS_NAMESPACE}.${DEMO_BRICKS_SEGMENT}`;
 export function runInit(args, rootDir) {
     const scaffold = initProject({
         packageFqn: args.packageFqn,
@@ -60,6 +63,11 @@ export function runInit(args, rootDir) {
     lines.push(...configSet.lines);
     if (configSet.code !== 0) {
         return { code: configSet.code, lines };
+    }
+    const bricks = ensureDemoBricks(rootDir, srcDir, args.packageFqn);
+    lines.push(...bricks.lines);
+    if (bricks.code !== 0) {
+        return { code: bricks.code, lines };
     }
     if (args.noInstall) {
         return { code: 0, lines };
@@ -227,6 +235,70 @@ function ensureDefaultConfigSet(rootDir, srcDir, packageFqn) {
 }
 function profileLiteral(value) {
     return { kind: "literal", value, typeFqn: CONFIG_PROFILE };
+}
+/** Copies every file from the core bricks package and rewrites that package to the project. */
+function ensureDemoBricks(rootDir, srcDir, packageFqn) {
+    const sourceDir = coreBricksDir();
+    if (sourceDir === undefined) {
+        return { code: 1, lines: [`Demo bricks package not found in ${MACHINEBLOCKS_CORE}.`] };
+    }
+    const targetPackage = `${packageFqn}.${DEMO_BRICKS_SEGMENT}`;
+    const targetDir = join(rootDir, srcDir, ...targetPackage.split("."));
+    const lines = [];
+    try {
+        mkdirSync(targetDir, { recursive: true });
+        for (const relativeFile of listFiles(sourceDir)) {
+            const from = join(sourceDir, relativeFile);
+            const to = join(targetDir, relativeFile);
+            const display = displayPath(to, rootDir);
+            if (existsSync(to)) {
+                lines.push(`Skipped existing ${display}`);
+                continue;
+            }
+            mkdirSync(dirname(to), { recursive: true });
+            if (relativeFile.endsWith(".bml")) {
+                const rewritten = readFileSync(from, "utf8").split(DEMO_BRICKS_PACKAGE).join(targetPackage);
+                writeFileSync(to, rewritten, "utf8");
+            }
+            else {
+                writeFileSync(to, readFileSync(from));
+            }
+            lines.push(`Created ${display}`);
+        }
+    }
+    catch {
+        return { code: 1, lines: [`Failed to copy demo bricks into ${displayPath(targetDir, rootDir)}`] };
+    }
+    return { code: 0, lines };
+}
+function coreBricksDir() {
+    try {
+        const require = createRequire(import.meta.url);
+        const coreRoot = dirname(require.resolve(`${MACHINEBLOCKS_CORE}/package.json`));
+        const pkg = JSON.parse(readFileSync(join(coreRoot, "package.json"), "utf8"));
+        const library = pkg.blockml?.library;
+        if (library === undefined || library.trim() === "") {
+            return undefined;
+        }
+        const bricksDir = join(dirname(join(coreRoot, library)), DEMO_BRICKS_SEGMENT);
+        return existsSync(bricksDir) ? bricksDir : undefined;
+    }
+    catch {
+        return undefined;
+    }
+}
+function listFiles(dir, prefix = "") {
+    const files = [];
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const relativeFile = prefix === "" ? entry.name : join(prefix, entry.name);
+        if (entry.isDirectory()) {
+            files.push(...listFiles(join(dir, entry.name), relativeFile));
+        }
+        else if (entry.isFile()) {
+            files.push(relativeFile);
+        }
+    }
+    return files.sort();
 }
 function profilesAggregation(block) {
     const member = block.members.find((entry) => entry.kind === "aggregation" && entry.name === "profiles");
