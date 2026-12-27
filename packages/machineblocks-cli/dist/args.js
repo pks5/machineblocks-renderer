@@ -57,6 +57,7 @@ function parseCompile(args) {
     const json = args.includes("--json");
     const usage = (message) => ({ command: "usage", message, topic: "compile", json });
     let source;
+    let engine;
     let configSet;
     let out;
     for (let index = 0; index < args.length; index += 1) {
@@ -64,13 +65,16 @@ function parseCompile(args) {
         if (arg === undefined || arg === "--json") {
             continue;
         }
-        if (arg === "--config-set" || arg === "--out") {
+        if (arg === "--engine" || arg === "--config-set" || arg === "--out") {
             const value = args[index + 1];
             if (value === undefined || value.startsWith("--")) {
-                const noun = arg === "--config-set" ? "ConfigSet FQN" : "directory";
+                const noun = arg === "--engine" ? "geometry engine id" : arg === "--config-set" ? "ConfigSet FQN" : "directory";
                 return usage(`${arg} requires a ${noun}.`);
             }
-            if (arg === "--config-set") {
+            if (arg === "--engine") {
+                engine = value;
+            }
+            else if (arg === "--config-set") {
                 configSet = value;
             }
             else {
@@ -93,6 +97,9 @@ function parseCompile(args) {
     const parsed = isFileArgument(source)
         ? { command: "compile", file: source, json }
         : { command: "compile", selector: source, json };
+    if (engine !== undefined) {
+        parsed.engine = engine;
+    }
     if (configSet !== undefined) {
         parsed.configSet = configSet;
     }

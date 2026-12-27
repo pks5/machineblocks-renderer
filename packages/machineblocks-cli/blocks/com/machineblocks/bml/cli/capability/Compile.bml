@@ -21,8 +21,9 @@
 
     Steps:
 
-    1. Read the project configuration (loadConfig and
-       blockml.targets["machineblocks-v3-scad"]) and bootstrap the project
+    1. Choose the geometry engine and with it the compile target
+       (clidoc:EngineSelection), read the project configuration (loadConfig and
+       blockml.targets of that target), and bootstrap the project
        registry with bootstrapProjectTypeRegistry. Bootstrap errors end the run
        with origin bootstrap.
     2. Select documents. A selector goes through scanTypes; a file is looked up
@@ -30,16 +31,17 @@
        (isRenderBlock) is kept.
     3. Plan every output path with plannedOutputPath and reject two blocks with
        the same path and --config-set on a ConfigSet. Nothing is compiled when
-       planning fails.
+       planning fails. Paths are planned for machineblocks-v3-scad only.
     4. Register the target (clidoc:TargetBootstrap) and call
        org.blockml.bml.cli.capability.CompileProject once per selected document,
-       with target machineblocks-v3-scad, that document as file, the chosen outDir,
+       with the compile target, that document as file, the chosen outDir,
        targetOptions holding only configSet, and write false.
     5. Merge the reports and reject a file path returned twice.
     6. When write is true and the merged report has no error, write every file in
        one writeOutputFiles call without cleaning. files then holds the entries of
        that write (no content) and written is true.
-    7. When the merged report has no error, add customizer: for each selected
+    7. When the target is machineblocks-v3-scad and the merged report has no
+       error, add customizer: for each selected
        document on the block path (leaf or composite), customizerBindings of
        @machineblocks/render-target on the host registry, with the run's
        configSet, keyed by the planned SCAD path (plannedOutputPath), which is
@@ -47,13 +49,16 @@
        customizerBindings runs on the same model and the same code path as the
        writer, so the plan describes exactly the returned file.
 
-    The merged report has target machineblocks-v3-scad, the absolute rootDir and
+    The merged report has the compile target as target, the absolute rootDir and
     outDir, every diagnostic of every run with exact duplicates removed (each run
     reports the same bootstrap diagnostics), and the files of every run in
     selection order. success is false when any run failed or any host diagnostic
     is an error. Without write, files carry content. With write and a failure,
     files are the entries the runs returned, without content, and nothing is
     written. A run that stops in steps 1 to 3 returns no files.
+
+    Calls of one process run one after another: BlockML registers targets and
+    their options per process, and step 4 resets them.
 
     Diagnostic codes, origins, and exit codes: clidoc:ProgrammaticApi.
   </documentation>
@@ -62,11 +67,12 @@
     <see type="clicap:WriteOutputFiles" relation="SeeAlso" />
     <see type="clidoc:ProgrammaticApi" relation="SeeAlso" />
     <see type="clidoc:CompileCommand" relation="SeeAlso" />
+    <see type="clidoc:EngineSelection" relation="Requires" />
   </references>
   <properties>
     <options type="mbcliapi:CompileOptions">
       <documentation>
-        rootDir and exactly one of selector or file; optional configSet, out, write. (required)
+        rootDir and exactly one of selector or file; optional engine, configSet, out, write. (required)
       </documentation>
     </options>
     <result type="mbcliapi:MachineBlocksCompileReport">

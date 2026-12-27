@@ -4,7 +4,9 @@ import type { BlockDefinition, Diagnostic } from "@blockml/bom";
 import {
   appendReportDiagnostics,
   bootstrapProjectTypeRegistry,
+  bootstrapTargets,
   compileProject,
+  getTargetCliHints,
   loadConfig,
   registerTargetFactory,
   resetBootstrapTargets,
@@ -13,7 +15,7 @@ import {
   type CompileReport,
   type OutputFileEntry,
 } from "@blockml/cli";
-import type { RenderOutput } from "@blockml/compiler";
+import { getTarget, type RenderOutput } from "@blockml/compiler";
 import { packageSrcDir, packageTargetOverrides, rootFqnByFilePath, scanTypes } from "@blockml/framework";
 import createRenderTarget, {
   CONFIG_SET_UNEXPECTED,
@@ -27,9 +29,12 @@ import createRenderTarget, {
   plannedOutputPath,
   type BindingPlan,
 } from "@machineblocks/render-target";
+import { selectEngine, type EngineChoice } from "./engine.js";
 import {
   CLI_FILE_NOT_FOUND,
   CLI_INTERNAL_ERROR,
+  CLI_TARGET_BOOTSTRAP,
+  CLI_UNKNOWN_TARGET,
   CLI_USAGE,
   cliError,
   errorMessage,
@@ -47,9 +52,14 @@ export interface CompileOptions {
   selector?: string;
   /** A BML file of the project whose root definition is a Block or a Set. */
   file?: string;
+  /**
+   * Geometry engine whose compile target is used: an engine id, or the manifest of an engine the
+   * caller has loaded. Default package.json machineblocks.engine, else openscad-wasm.
+   */
+  engine?: string | EngineChoice;
   /** ConfigSet FQN for this run; replaces the configSet target option. */
   configSet?: string;
-  /** Output directory relative to rootDir. Default blockml.targets outputDir, else scad. */
+  /** Output directory relative to rootDir. Default outputDir of the compile target. */
   out?: string;
   /** Write files to disk. Default false: nothing is written and files carry content. */
   write?: boolean;
@@ -59,7 +69,7 @@ export interface CompileOptions {
 export interface MachineBlocksCompileReport extends CompileReport {
   /**
    * Binding plan of each compiled block file, keyed by its path in files.
-   * Omitted when the run failed or compiled no block file.
+   * Omitted when the run failed, compiled no block file, or used a target other than machineblocks-v3-scad.
    */
   customizer?: Record<string, BindingPlan>;
 }
@@ -74,11 +84,20 @@ interface Selected {
 
 type Selection = { ok: true; documents: Selected[] } | { ok: false; diagnostics: Diagnostic[] };
 
+let lastRun: Promise<unknown> = Promise.resolve();
+
 /**
- * Compile the selected blocks with target machineblocks-v3-scad and return one
- * CompileReport. Never throws; every failure is a diagnostic.
+ * Compile the selected blocks with the target of the selected geometry engine and return one
+ * CompileReport. Never throws; every failure is a diagnostic. Calls run one after another:
+ * BlockML holds the registered targets and their options per process.
  */
-export async function compile(options: CompileOptions): Promise<MachineBlocksCompileReport> {
+export function compile(options: CompileOptions): Promise<MachineBlocksCompileReport> {
+  const run = lastRun.then(() => compileNow(options));
+  lastRun = run;
+  return run;
+}
+
+async function compileNow(options: CompileOptions): Promise<MachineBlocksCompileReport> {
   const rootDir = resolve(options.rootDir);
   try {
     return await compileSelection(options, rootDir);
@@ -95,18 +114,36 @@ async function compileSelection(options: CompileOptions, rootDir: string): Promi
   }
   let config: BomConfig;
   let overrides: Record<string, unknown>;
+  let engine: EngineChoice;
   try {
     config = loadConfig(rootDir);
-    overrides = packageTargetOverrides(rootDir)[TARGET_NAME] ?? {};
+    const selected = selectEngine(options.engine, rootDir);
+    if (!selected.ok) {
+      return stoppedCompile(rootDir, undefined, [selected.diagnostic]);
+    }
+    engine = selected.engine;
+    overrides = packageTargetOverrides(rootDir)[engine.compileTarget] ?? {};
   } catch (error) {
     return stoppedCompile(rootDir, undefined, [cliError(CLI_INTERNAL_ERROR, errorMessage(error), packageJsonOf(rootDir))]);
   }
-  const outDir = options.out ?? configuredOutputDir(overrides) ?? DEFAULT_OUTPUT_DIR;
+  const target = engine.compileTarget;
+  // Output planning and binding plans come from @machineblocks/render-target and describe its files only.
+  const scad = target === TARGET_NAME;
+  const missing = await registerTarget(engine, rootDir);
+  if (missing) {
+    return stoppedCompile(rootDir, undefined, [missing], target);
+  }
+  const outDir =
+    options.out ?? configuredOutputDir(overrides) ?? (scad ? DEFAULT_OUTPUT_DIR : getTargetCliHints(target)?.outputDir);
+  if (outDir === undefined) {
+    const message = `Target ${target} of geometry engine ${engine.id} has no output directory. Set --out or blockml.targets["${target}"].outputDir.`;
+    return stoppedCompile(rootDir, undefined, [cliError(CLI_USAGE, message, rootDir)], target);
+  }
   const outputBasePath = resolve(rootDir, outDir);
 
   const bootstrap = bootstrapProjectTypeRegistry({ config, rootDir });
   if (bootstrap.diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
-    const stopped = stoppedCompile(rootDir, outputBasePath, []);
+    const stopped = stoppedCompile(rootDir, outputBasePath, [], target);
     return appendReportDiagnostics(
       stopped,
       bootstrap.diagnostics.map((diagnostic) => ({ ...diagnostic, origin: diagnostic.origin ?? "bootstrap" })),
@@ -118,15 +155,13 @@ async function compileSelection(options: CompileOptions, rootDir: string): Promi
       ? selectFile(options.file, rootDir, bootstrap.registry)
       : selectTypes(options.selector ?? "", rootDir, bootstrap.registry);
   if (!selection.ok) {
-    return stoppedCompile(rootDir, outputBasePath, selection.diagnostics);
+    return stoppedCompile(rootDir, outputBasePath, selection.diagnostics, target);
   }
-  const planning = planOutputs(selection.documents, bootstrap.registry, options.configSet !== undefined);
+  const planning = planOutputs(selection.documents, bootstrap.registry, options.configSet !== undefined, scad);
   if (planning.length > 0) {
-    return stoppedCompile(rootDir, outputBasePath, planning);
+    return stoppedCompile(rootDir, outputBasePath, planning, target);
   }
 
-  resetBootstrapTargets();
-  registerTargetFactory(TARGET_NAME, createRenderTarget);
   const runs: Array<{ document: Selected; report: CompileReport }> = [];
   const queue = [...selection.documents];
   const queued = new Set(queue.map((document) => document.fqn));
@@ -135,7 +170,7 @@ async function compileSelection(options: CompileOptions, rootDir: string): Promi
     await new Promise<void>((done) => setImmediate(done));
     const report = await compileProject({
       rootDir,
-      target: TARGET_NAME,
+      target,
       file: document.filePath,
       outDir,
       write: false,
@@ -153,7 +188,7 @@ async function compileSelection(options: CompileOptions, rootDir: string): Promi
   const merged = appendReportDiagnostics(
     {
       success: runs.every((run) => run.report.success),
-      target: TARGET_NAME,
+      target,
       rootDir,
       outDir: outputBasePath,
       written: false,
@@ -162,7 +197,7 @@ async function compileSelection(options: CompileOptions, rootDir: string): Promi
     },
     returnedCollisions(runs),
   );
-  const customizer = merged.success
+  const customizer = merged.success && scad
     ? customizerPlans(selection.documents, bootstrap.registry, options.configSet ?? configuredConfigSet(overrides))
     : undefined;
   if (options.write !== true) {
@@ -179,6 +214,30 @@ async function compileSelection(options: CompileOptions, rootDir: string): Promi
       cliError(CLI_INTERNAL_ERROR, `Writing the output failed: ${errorMessage(error)}`, outputBasePath),
     ]);
   }
+}
+
+/**
+ * Makes the engine's target available to compileProject. The SCAD target comes from this host's own
+ * dependency; any other target comes from BlockML's discovery in the project's dependencies.
+ */
+async function registerTarget({ id, compileTarget }: EngineChoice, rootDir: string): Promise<Diagnostic | undefined> {
+  resetBootstrapTargets();
+  if (compileTarget === TARGET_NAME) {
+    registerTargetFactory(TARGET_NAME, createRenderTarget);
+    return undefined;
+  }
+  try {
+    await bootstrapTargets(rootDir);
+  } catch (error) {
+    return cliError(CLI_TARGET_BOOTSTRAP, errorMessage(error), rootDir);
+  }
+  return getTarget(compileTarget)
+    ? undefined
+    : cliError(
+        CLI_UNKNOWN_TARGET,
+        `Geometry engine ${id} needs compile target ${compileTarget}, but no dependency of the project provides it.`,
+        packageJsonOf(rootDir),
+      );
 }
 
 /**
@@ -310,10 +369,15 @@ function renderable(fqn: string, registry: Registry): Selected | undefined {
 }
 
 /** Output path checks before any compile; an empty result means every block may compile. */
-function planOutputs(documents: readonly Selected[], registry: Registry, configSetGiven: boolean): Diagnostic[] {
+function planOutputs(
+  documents: readonly Selected[],
+  registry: Registry,
+  configSetGiven: boolean,
+  scad: boolean,
+): Diagnostic[] {
   const diagnostics: Diagnostic[] = [];
   const owners = new Map<string, Selected>();
-  for (const document of documents) {
+  for (const document of scad ? documents : []) {
     const output = plannedOutputPath(document.block, registry);
     if (!output.ok) {
       diagnostics.push(targetError(output.code, output.message, document.filePath));

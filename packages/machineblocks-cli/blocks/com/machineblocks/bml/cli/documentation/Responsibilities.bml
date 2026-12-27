@@ -19,8 +19,9 @@
     - Register the render target before compile, with the factory the target
       package exports (clidoc:TargetBootstrap). validate does not need the
       target registry; compile does.
-    - Default the compile target to machineblocks-v3-scad. The command does not
-      take a target name.
+    - Choose the geometry engine and compile with the target its manifest names
+      (clidoc:EngineSelection). Default openscad-wasm and machineblocks-v3-scad.
+      The command does not take a target name.
     - Resolve the type selector with the framework scan, or the file argument
       by its path, and keep blocks whose baseType chain includes Block or Set.
     - Compile each selected document with compileProject from @blockml/cli and
@@ -29,7 +30,7 @@
       into the same output directory (clidoc:CompileCommand).
     - Pass --config-set as the configSet target option. compileProject adds
       package.json blockml.targets["machineblocks-v3-scad"].
-    - Choose the output directory (--out, else outputDir, else scad) and pass
+    - Choose the output directory (--out, else outputDir of the target) and pass
       it as outDir.
     - Compute every output path before compiling and every returned file path
       after compiling. A preset catalog and a block may resolve to the same
@@ -46,6 +47,10 @@
     This host does not:
 
     - Parse or validate with its own code.
+    - Change how BlockML finds, registers, or runs render targets. The engine is
+      a MachineBlocks choice; blockml compile does not know it.
+    - Run a geometry engine. compile stops at the target's files; hosts such as
+      the VS Code extension run the engine on them.
     - Define its own report format. compile and validate return the
       CompileReport and ValidateReport of @blockml/cli.
     - Hold any rule that decides the generated files. The mbLibPath default,

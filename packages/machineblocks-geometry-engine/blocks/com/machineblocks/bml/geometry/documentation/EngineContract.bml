@@ -69,7 +69,7 @@
 
     - `render({ payload, presetName?, parameters? }, { signal? })` renders a payload from
       `prepareModel` or `preparePresets` and resolves to `{ model, diagnostics, elapsedMs }`:
-      the mesh (`MeshModel`), warnings and infos as gtype:EngineMessage with real file paths,
+      the mesh (gtype:MeshModel), warnings and infos as gtype:EngineMessage with real file paths,
       and the render time. A failed render rejects with `GeometryEngineError`, whose
       `diagnostics` hold the engine's messages with real file paths. An aborted render rejects
       with an error named `AbortError` (`isAbortError`). One view renders one request at a
@@ -96,5 +96,6 @@
     <see type="gtype:PreparedGeometry" relation="Requires" />
     <see type="gtype:CustomizationPlan" relation="Requires" />
     <see type="gtype:EngineMessage" relation="Requires" />
+    <see type="gtype:MeshModel" relation="Requires" />
   </references>
 </gdoc:EngineContract>

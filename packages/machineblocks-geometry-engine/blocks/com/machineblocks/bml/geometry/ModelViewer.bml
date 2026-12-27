@@ -1,0 +1,90 @@
+<!--MachineBlocks Geometry Engine Contract — ModelViewer
+  FQN: com.machineblocks.bml.geometry.ModelViewer-->
+<geometry:ModelViewer xmlns="http://blockml.org/bml"
+  xmlns:geometry="com.machineblocks.bml.geometry"
+  xmlns:gtype="com.machineblocks.bml.geometry.type"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:cap="org.blockml.bml.capability"
+  xmlns:type="org.blockml.bml.type">
+
+  <baseType>
+    core:Block
+  </baseType>
+  <is>
+    The React component that displays a MeshModel interactively
+  </is>
+  <isnot>
+    Aware of any geometry engine or its backend
+  </isnot>
+  <documentation>
+    <![CDATA[
+    `<ModelViewer model={mesh} />` — an interactive 3D view of a `MeshModel`, implemented with
+    three.js.
+
+    TS: `ModelViewer` from `@machineblocks/geometry-engine/viewer`. Hosts pass a mesh and
+    ordinary React props, and install `react` (18 or newer) and `three` (0.160 or newer).
+
+    ## Behaviour
+
+    - Fills its parent element (`width: 100%; height: 100%`) and follows its size with a
+      `ResizeObserver`; it makes no assumption about the host's dimensions.
+    - Z-up orbit camera: rotate (left drag), pan (right drag / shift), zoom (wheel / pinch).
+    - Frames the model when the first model arrives. Later model updates keep the current
+      camera when `preserveCamera` is true (default). `resetCamera()` on the component ref
+      frames the current model again.
+    - Renders only on demand (camera change, model change, resize) — no idle animation loop.
+    - Owns one WebGL context. On unmount, all geometries, materials, the renderer, the WebGL
+      context, observers and event listeners are released.
+    - No global CSS, no element IDs, no document-level listeners.
+    ]]>
+  </documentation>
+  <properties>
+    <model type="gtype:MeshModel">
+      <documentation>
+        Geometry to display. `null` / absent shows an empty scene. (optional)
+      </documentation>
+    </model>
+    <color type="type:Color">
+      <value>#f9d72c</value>
+      <documentation>
+        Surface color used when the model has no per-vertex colors.
+      </documentation>
+    </color>
+    <background type="type:Text">
+      <documentation>
+        CSS color of the canvas background; transparent when absent. (optional)
+      </documentation>
+    </background>
+    <preserveCamera type="type:Boolean">
+      <value>true</value>
+      <documentation>
+        Keep the camera when the model changes instead of re-framing.
+      </documentation>
+    </preserveCamera>
+    <className type="type:Text">
+      <documentation>
+        CSS class of the container element. (optional)
+      </documentation>
+    </className>
+    <style type="type:Text">
+      <documentation>
+        Inline style of the container element. TS: `CSSProperties`. (optional)
+      </documentation>
+    </style>
+  </properties>
+  <capabilities>
+    <resetCamera type="cap:Action">
+      <documentation>
+        Frames the current model. TS: method on the component ref (`ModelViewerHandle`).
+      </documentation>
+    </resetCamera>
+    <getModel type="cap:Outbound" outputType="gtype:MeshModel">
+      <documentation>
+        The model currently displayed (the `model` prop of the last commit), or none. Lets a
+        host export exactly what the user sees. The returned object is shared with the view:
+        callers must not modify it or transfer its buffers. TS:
+        `getModel(): MeshModel | null` on `ModelViewerHandle`.
+      </documentation>
+    </getModel>
+  </capabilities>
+</geometry:ModelViewer>

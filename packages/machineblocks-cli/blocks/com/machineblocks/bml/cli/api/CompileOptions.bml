@@ -33,6 +33,15 @@
         Set. Used to compile on save. (optional)
       </documentation>
     </file>
+    <engine type="type:Text">
+      <documentation>
+        Geometry engine for this run (--engine). TS: the engine id, or the
+        GeometryEngineManifest of an engine the caller has loaded; only id and
+        compileTarget are read. Default package.json machineblocks.engine, else
+        openscad-wasm (com.machineblocks.bml.cli.documentation.EngineSelection).
+        (optional)
+      </documentation>
+    </engine>
     <configSet type="type:Text">
       <documentation>
         ConfigSet FQN for this run (--config-set). Replaces the configSet target
@@ -42,7 +51,8 @@
     <out type="type:Text">
       <documentation>
         Output directory for this run (--out), relative to rootDir. Default
-        blockml.targets["machineblocks-v3-scad"].outputDir, else scad. (optional)
+        outputDir of the compile target, which is scad for
+        machineblocks-v3-scad. (optional)
       </documentation>
     </out>
     <write type="type:Boolean">

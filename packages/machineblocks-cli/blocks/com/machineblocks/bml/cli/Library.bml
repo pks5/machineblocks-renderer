@@ -5,6 +5,7 @@
   xmlns:core="org.blockml.bml.core"
   xmlns:ucli="org.blockml.bml.cli"
   xmlns:render="com.machineblocks.bml.target.render"
+  xmlns:geometry="com.machineblocks.bml.geometry"
   xmlns:mbcli="com.machineblocks.bml.cli">
 
   <baseType>
@@ -25,6 +26,14 @@
     Membership is the file tree under this Library.bml.
   </documentation>
   <changelog>
+    <change version="3.0.3">
+      The geometry engine is selectable: compile --engine, engine of the
+      compile() options, and package.json machineblocks.engine. The engine's
+      manifest names the compile target. Default openscad-wasm with
+      machineblocks-v3-scad, so existing projects compile as before. compile()
+      calls of one process run one after another, because BlockML keeps
+      registered targets per process.
+    </change>
     <change version="0.3.8">
       Unreleased. The plans in customizer carry config, the resolved
       ConfigSet with its profiles and default profile, unchanged from
@@ -59,6 +68,7 @@
         <blockml:Library />
         <ucli:Library />
         <render:Library />
+        <geometry:Library />
       </composition>
     </dependencies>
     <todos override="true">

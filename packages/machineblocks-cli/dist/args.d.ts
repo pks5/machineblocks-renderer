@@ -10,6 +10,8 @@ export interface CompileArgs {
     command: "compile";
     selector?: string;
     file?: string;
+    /** Id of the geometry engine for this run. */
+    engine?: string;
     configSet?: string;
     /** Output directory for this run, relative to the project root. */
     out?: string;

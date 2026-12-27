@@ -36,9 +36,7 @@
     "test": "vitest run --root ../.. packages/machineblocks-geometry-engine/test"
   },
   "dependencies": {
-    "@blockml/core": "^1.4.7",
-    "@machineblocks/scad-react": "^0.1.2",
-    "@machineblocks/scad-renderer": "^0.1.2"
+    "@blockml/core": "^1.4.7"
   },
   "peerDependencies": {
     "react": ">=18",
@@ -51,6 +49,13 @@
     "three": {
       "optional": true
     }
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/three": "^0.188.0",
+    "fflate": "^0.8.4",
+    "react": "^19.3.1",
+    "three": "^0.188.0"
   },
   "engines": {
     "node": ">=20"

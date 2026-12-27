@@ -60,6 +60,81 @@ afterEach(() => {
   }
 });
 
+describe("geometry engine selection", () => {
+  const FQN = "com.example.bml.bricks.Brick";
+
+  it("compiles with machineblocks-v3-scad for openscad-wasm, by default and by name", async () => {
+    const root = project();
+    writeBlock(root, FQN);
+    const byDefault = await compile({ rootDir: root, selector: FQN });
+    const byName = await compile({ rootDir: root, selector: FQN, engine: "openscad-wasm" });
+    expect(byDefault).toMatchObject({ success: true, target: "machineblocks-v3-scad" });
+    expect(byName).toEqual(byDefault);
+  }, 30_000);
+
+  it("compiles with the target an installed engine names and BlockML discovers", async () => {
+    const root = project();
+    writeBlock(root, FQN);
+    installFakeEngine(root, { outputDir: "json" });
+
+    const flagged = await execute(["compile", FQN, "--engine", "fake"], root);
+    expect(flagged.lines.join("\n")).toContain("Compilation succeeded.");
+    expect(readFileSync(join(root, "json/Brick.txt"), "utf8")).toBe(FQN);
+    expect(existsSync(join(root, "scad"))).toBe(false);
+
+    editPackage(root, (pkg) => (pkg.machineblocks = { engine: "fake" }));
+    const configured = await compile({ rootDir: root, selector: FQN });
+    expect(configured).toMatchObject({ success: true, target: "fake-target", outDir: join(root, "json") });
+    expect(configured.customizer).toBeUndefined();
+
+    const overridden = await compile({ rootDir: root, selector: FQN, engine: "openscad-wasm" });
+    expect(overridden).toMatchObject({ success: true, target: "machineblocks-v3-scad" });
+  }, 30_000);
+
+  it("keeps parallel compiles with different engines apart", async () => {
+    const root = project();
+    writeBlock(root, FQN);
+    installFakeEngine(root, { outputDir: "json" });
+    const engines = ["fake", "openscad-wasm", { id: "fake", compileTarget: "fake-target" }];
+    const reports = await Promise.all(engines.map((engine) => compile({ rootDir: root, selector: FQN, engine })));
+    expect(reports.map((report) => [report.success, report.target])).toEqual([
+      [true, "fake-target"],
+      [true, "machineblocks-v3-scad"],
+      [true, "fake-target"],
+    ]);
+  }, 30_000);
+
+  it("reports unknown engines, missing targets, and targets without an output directory", async () => {
+    const root = project();
+    writeBlock(root, FQN);
+    const failure = async (engine?: string | { id: string; compileTarget: string }) => {
+      const report = await compile({ rootDir: root, selector: FQN, ...(engine !== undefined ? { engine } : {}) });
+      expect(report.success).toBe(false);
+      return report.diagnostics.map(({ code, message, source }) => ({ code, message, file: source?.file }));
+    };
+
+    expect(await failure("fake")).toEqual([
+      {
+        code: "BML_CLI_USAGE",
+        message:
+          "Unknown geometry engine: fake. Known engines: openscad-wasm. An engine package must be a dependency of the project.",
+        file: root,
+      },
+    ]);
+    expect(await failure({ id: "occ", compileTarget: "occ-target" })).toMatchObject([
+      { code: "BML_CLI_UNKNOWN_TARGET", message: expect.stringContaining("needs compile target occ-target") },
+    ]);
+    installFakeEngine(root, {});
+    expect(await failure("fake")).toMatchObject([
+      { code: "BML_CLI_USAGE", message: expect.stringContaining("has no output directory. Set --out") },
+    ]);
+    editPackage(root, (pkg) => (pkg.machineblocks = { engine: 1 }));
+    expect(await failure()).toMatchObject([
+      { code: "BML_CLI_USAGE", message: expect.stringContaining("must be the id"), file: join(root, "package.json") },
+    ]);
+  }, 30_000);
+});
+
 describe("machineblocks compile", () => {
   it("mirrors the package hierarchy of a recursive selector under scad", async () => {
     const root = project();
@@ -1182,6 +1257,48 @@ function project(
   );
   mkdirSync(join(root, "blocks"), { recursive: true });
   return root;
+}
+
+function editPackage(root: string, edit: (pkg: Record<string, unknown>) => void): void {
+  const path = join(root, "package.json");
+  const pkg = JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
+  edit(pkg);
+  writeFileSync(path, `${JSON.stringify(pkg, null, 2)}\n`);
+}
+
+/** An engine package and the BlockML target package it names, both as project dependencies. */
+function installFakeEngine(root: string, targetOptions: Record<string, unknown>): void {
+  const install = (name: string, pkg: Record<string, unknown>) => {
+    const directory = join(root, "node_modules", name);
+    mkdirSync(directory, { recursive: true });
+    writeFileSync(join(directory, "package.json"), JSON.stringify({ name, version: "1.0.0", type: "module", ...pkg }));
+    return directory;
+  };
+  install("fake-engine", {
+    machineblocks: {
+      geometryEngine: {
+        id: "fake",
+        displayName: "Fake",
+        apiVersion: 1,
+        compileTarget: "fake-target",
+        host: "./host.cjs",
+        webview: "./webview.js",
+      },
+    },
+  });
+  const target = install("fake-target-package", {
+    blockml: { target: { name: "fake-target", entry: "./index.js", options: targetOptions } },
+  });
+  writeFileSync(
+    join(target, "index.js"),
+    `export default () => ({
+  name: "fake-target",
+  accepts: ["document"],
+  render: () => ({ files: [{ path: "Brick.txt", content: "com.example.bml.bricks.Brick" }], rootFiles: [], diagnostics: [] }),
+});
+`,
+  );
+  editPackage(root, (pkg) => (pkg.dependencies = { "fake-engine": "1.0.0", "fake-target-package": "1.0.0" }));
 }
 
 function writePresetCatalog(root: string, fqn: string): void {

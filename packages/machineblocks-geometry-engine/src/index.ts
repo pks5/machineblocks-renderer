@@ -1,5 +1,6 @@
-export type { MeshModel, Serialize3mfOptions, SerializeStlOptions } from "@machineblocks/scad-renderer";
-export { serialize3mf, serializeStl } from "@machineblocks/scad-renderer";
+export type { MeshModel, Serialize3mfOptions, SerializeStlOptions, ThreeMfMetadataName } from "./mesh/model.js";
+export { serialize3mf } from "./mesh/serialize3mf.js";
+export { serializeStl } from "./mesh/serializeStl.js";
 export type {
   CustomizationConfig,
   CustomizationPlan,

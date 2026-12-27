@@ -22,6 +22,12 @@
     - blockml.extraLibraries — extra Library.bml seeds, appended to
       blockml.library.
 
+    MachineBlocks key, outside the blockml object:
+
+    - machineblocks.engine — id of the geometry engine, default openscad-wasm.
+      compile --engine overrides it for one run. The engine names the compile
+      target (clidoc:EngineSelection). blockml does not read this key.
+
     Target keys, under blockml.targets["machineblocks-v3-scad"]. They override
     the target's own defaults key by key and reach the target flat, the same
     way blockml compile passes them:
@@ -60,6 +66,7 @@
   ]]></documentation>
   <references>
     <see type="clidoc:TargetBootstrap" relation="ReadNext" />
+    <see type="clidoc:EngineSelection" relation="SeeAlso" />
     <see type="rdoc:GeometryEngine" relation="SeeAlso" />
   </references>
 </clidoc:Configuration>

@@ -2,13 +2,15 @@
 
 Monorepo for the MachineBlocks domain library, for rendering MachineBlocks BML to OpenSCAD, and for the host CLI that makes that path usable.
 
-This workspace authors three publishable BML libraries that share one version:
+This workspace authors five publishable packages that share one version:
 
 | Package | Role |
 |---|---|
 | **[@machineblocks/core](packages/machineblocks-core)** | Domain library: NativeBlock, bricks, and examples. BML only, no OpenSCAD code. |
 | **[@machineblocks/render-target](packages/machineblocks-render-target)** | Regular BlockML compiler target `machineblocks-v3-scad`, discovered by `blockml compile`. Renders `.bml` to MachineBlocks V3 `.scad` that calls `@machineblocks/scad-library`. |
 | **[@machineblocks/cli](packages/machineblocks-cli)** | Convenience layer over the target: block selectors, batch runs, short flags. Writes the same files as `blockml compile machineblocks-v3-scad`. |
+| **[@machineblocks/geometry-engine](packages/machineblocks-geometry-engine)** | Contract for geometry engines: manifest, host and webview interfaces, mesh type, STL/3MF export, viewer. No OpenSCAD dependency. |
+| **[@machineblocks/geometry-engine-openscad-wasm](packages/machineblocks-geometry-engine-openscad-wasm)** | Reference engine `openscad-wasm`. Renders the `machineblocks-v3-scad` output with OpenSCAD WebAssembly. |
 
 BML is the source of truth. The domain library lives in `@machineblocks/core`. The OpenSCAD library is its own package, `@machineblocks/scad-library`, in its own repository (`machineblocks`, branch `V3-Alpha`) with its own version. It has no dependency on this repo and can be developed directly in OpenSCAD.
 
@@ -30,6 +32,8 @@ blocks/                              Workspace BML library (monorepo hub)
 packages/machineblocks-core          @machineblocks/core
 packages/machineblocks-render-target @machineblocks/render-target
 packages/machineblocks-cli           @machineblocks/cli
+packages/machineblocks-geometry-engine                @machineblocks/geometry-engine
+packages/machineblocks-geometry-engine-openscad-wasm  @machineblocks/geometry-engine-openscad-wasm
 ```
 
 ## CLI
@@ -123,7 +127,7 @@ The argument of `compile` is a file path when it ends in `.bml` or contains `/` 
 npx blockml compile machineblocks-v3-scad blocks/com/example/bml/bricks/MyBrick.bml
 ```
 
-Flags: `--config-set <FQN>` picks the ConfigSet for geometry blocks and sets. `--out <dir>` sets the output directory for one run, relative to the project root.
+Flags: `--engine <id>` picks the geometry engine, `--config-set <FQN>` picks the ConfigSet for geometry blocks and sets. `--out <dir>` sets the output directory for one run, relative to the project root.
 
 Exit 0 is success, 1 is diagnostics, 2 is usage or configuration. One failure writes nothing. Diagnostics print as in `blockml compile`, followed by `Compilation succeeded. Wrote N file(s) to <outDir>/` or `Compilation failed …`. The message names the code, for example `MB_SELECTOR_EMPTY` when the selector matches no Block or Set, `MB_EMPTY_BLOCK` when a composite has nothing to render, `MB_TARGET_COLLISION` when two selected blocks share an output path, `MB_OUTPUT_ESCAPES_OUT` when a path leaves the output directory, and `BML_MB_LIB_PATH_MISSING` when no SCAD library is found.
 
@@ -138,7 +142,7 @@ const report = await compile({ rootDir, file: "blocks/com/example/bml/bricks/MyB
 const check = validate({ rootDir, file: "blocks/com/example/bml/bricks/MyBrick.bml" });
 ```
 
-`compile` takes exactly one of `selector` and `file`, plus optional `configSet`, `out`, and `write` (default `false`: nothing is written and `files` carry `content`). Neither function throws for usage, configuration, or model errors; those become diagnostics. Codes and exit codes: `com.machineblocks.bml.cli.documentation.ProgrammaticApi`.
+`compile` takes exactly one of `selector` and `file`, plus optional `engine`, `configSet`, `out`, and `write` (default `false`: nothing is written and `files` carry `content`). Neither function throws for usage, configuration, or model errors; those become diagnostics. Codes and exit codes: `com.machineblocks.bml.cli.documentation.ProgrammaticApi`.
 
 `compile` returns a `MachineBlocksCompileReport`, which is a `CompileReport` plus `customizer` on success. `customizer` holds the binding plan of each compiled block file, keyed by its path in `files`, and `--json` prints it too. The plan tells an editor which top-level SCAD variable each BML property sets. `encodeDefines(plan, values)` from the browser-safe export `@machineblocks/render-target/customizer` turns changed BML values into OpenSCAD `-D` defines:
 
@@ -169,6 +173,7 @@ Configuration lives in `package.json` under `blockml`. `blockml.config.json` is 
 
 - `blockml.srcDir`: project BML sources, default `blocks`. Never an output root.
 - `blockml.extraLibraries`: extra `Library.bml` seeds.
+- `machineblocks.engine` (beside `blockml`): id of the geometry engine, default `openscad-wasm`. `--engine` overrides it for one run. The engine's manifest names the compile target; `openscad-wasm` uses `machineblocks-v3-scad`. Other engines and their BlockML targets are found in the project's dependencies. `blockml compile` does not read this key.
 - `blockml.targets["machineblocks-v3-scad"]`: target options, passed flat to the target by both CLIs.
   - `outputDir`: output directory relative to the project root, default `scad`.
   - `mbLibPath`: directory that holds `lib/block.scad`. A relative value resolves against the project root. Default: the installed `@machineblocks/scad-library`. An installed `@machineblocks/core` up to 3.0.2, which still contains `lib/block.scad`, is accepted when the library package is missing.

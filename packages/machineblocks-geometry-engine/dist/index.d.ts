@@ -1,5 +1,6 @@
-export type { MeshModel, Serialize3mfOptions, SerializeStlOptions } from "@machineblocks/scad-renderer";
-export { serialize3mf, serializeStl } from "@machineblocks/scad-renderer";
+export type { MeshModel, Serialize3mfOptions, SerializeStlOptions, ThreeMfMetadataName } from "./mesh/model.js";
+export { serialize3mf } from "./mesh/serialize3mf.js";
+export { serializeStl } from "./mesh/serializeStl.js";
 export type { CustomizationConfig, CustomizationPlan, CustomizationProfile, CustomizationProperty, EngineMessage, EngineSeverity, } from "./messages.js";
 export { GEOMETRY_ENGINE_API_VERSION, MANIFEST_KEY, readGeometryEngineManifest, type GeometryEngineManifest, } from "./manifest.js";
 export type { CompiledFile, CompiledOutput, EngineFileReader, EngineHostContext, GeometryEngineHost, GeometryEngineHostModule, PreparedGeometry, PreparedPresetGeometry, } from "./host.js";

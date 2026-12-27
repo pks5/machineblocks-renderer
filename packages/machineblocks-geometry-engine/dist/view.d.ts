@@ -1,4 +1,4 @@
-import type { MeshModel } from "@machineblocks/scad-renderer";
+import type { MeshModel } from "./mesh/model.js";
 import type { EngineMessage } from "./messages.js";
 /** Global the host page defines before it loads an engine's webview script. */
 export declare const ENGINE_REGISTRY_GLOBAL = "machineblocksGeometryEngines";

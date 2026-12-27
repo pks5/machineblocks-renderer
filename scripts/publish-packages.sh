@@ -11,8 +11,8 @@ cd "$ROOT"
 PACKAGES=(
   "@machineblocks/core"
   "@machineblocks/render-target"
-  "@machineblocks/cli"
   "@machineblocks/geometry-engine"
+  "@machineblocks/cli"
   "@machineblocks/geometry-engine-openscad-wasm"
 )
 

@@ -25,8 +25,9 @@
     • execute(argv, rootDir) → Promise<HostResult> — the bin without process I/O
     • types CompileOptions, ValidateOptions, HostResult,
       MachineBlocksCompileReport, the re-exported CompileReport, ValidateReport,
-      OutputFileEntry of @blockml/cli, and BindingPlan of
-      @machineblocks/render-target
+      OutputFileEntry of @blockml/cli, BindingPlan of
+      @machineblocks/render-target, and GeometryEngineManifest of
+      @machineblocks/geometry-engine
 
     The reports are the @blockml/cli schema (cliapi:CompileReport,
     cliapi:ValidateReport), not a format of this host. A caller reads the output of
@@ -47,8 +48,14 @@
     Diagnostics this host adds:
 
     • BML_CLI_USAGE, origin cli, exit 2 — missing or extra argument, unknown
-      flag, flag without value, a selector scanTypes rejects, or compile options
-      with none or both of selector and file. source is the project directory.
+      flag, flag without value, a selector scanTypes rejects, compile options
+      with none or both of selector and file, an unknown engine id, or a target
+      without an output directory. source is the project directory, or
+      package.json when machineblocks.engine names the engine.
+    • BML_CLI_UNKNOWN_TARGET, origin cli, exit 2 — no direct dependency of the
+      project provides the engine's compile target. source is package.json.
+    • BML_CLI_TARGET_BOOTSTRAP, origin cli, exit 2 — BlockML target discovery
+      failed. source is the project directory.
     • BML_CLI_FILE_NOT_FOUND, origin cli, exit 2 — the file argument does not
       exist. source is that path.
     • BML_CLI_INTERNAL_ERROR, origin cli, exit 2 — package.json cannot be read
@@ -79,6 +86,7 @@
   </documentation>
   <references>
     <see type="clidoc:TargetBootstrap" relation="ReadNext" />
+    <see type="clidoc:EngineSelection" relation="SeeAlso" />
     <see type="mbclicap:Compile" relation="Defines" />
     <see type="mbclicap:Validate" relation="Defines" />
     <see type="mbcliapi:CompileOptions" relation="Defines" />

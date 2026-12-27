@@ -20,6 +20,7 @@
     It renders BML to OpenSCAD that matches the V3 SCAD library.
     BML is the editable source of truth. Change BML first, then compile.
     It is a convenience layer over target machineblocks-v3-scad: block selectors, batch runs, short flags.
+    compile --engine selects another geometry engine and with it another target.
     npx blockml compile machineblocks-v3-scad <file> writes the same files for one block.
 
     Invocation: npx machineblocks <command>
@@ -31,7 +32,7 @@
                   Does not write SCAD.
                   machineblocks validate [--all] [--json] [<file>]
       compile     Render selected Block and Set types to SCAD under the output directory (default scad).
-                  machineblocks compile <source-selector | file.bml> [--config-set <FQN>] [--out <dir>] [--json]
+                  machineblocks compile <source-selector | file.bml> [--engine <id>] [--config-set <FQN>] [--out <dir>] [--json]
       init        Scaffold a BlockML project, record the MachineBlocks profile,
                   and add a default ConfigSet.
                   machineblocks init <package-fqn> [--src dir] [--no-install]

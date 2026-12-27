@@ -10,6 +10,8 @@ import { TARGET_NAME } from "@machineblocks/render-target";
 export const CLI_USAGE = "BML_CLI_USAGE";
 export const CLI_FILE_NOT_FOUND = "BML_CLI_FILE_NOT_FOUND";
 export const CLI_INTERNAL_ERROR = "BML_CLI_INTERNAL_ERROR";
+export const CLI_TARGET_BOOTSTRAP = "BML_CLI_TARGET_BOOTSTRAP";
+export const CLI_UNKNOWN_TARGET = "BML_CLI_UNKNOWN_TARGET";
 
 type Origin = NonNullable<Diagnostic["origin"]>;
 
@@ -22,7 +24,7 @@ export function cliError(code: string, message: string, file: string): Diagnosti
   return hostError(code, message, file, "cli");
 }
 
-/** Rules of the machineblocks-v3-scad target the host applies before or after compile. */
+/** Rules of the MachineBlocks render target the host applies before or after compile. */
 export function targetError(code: string, message: string, file: string): Diagnostic {
   return hostError(code, message, file, "target");
 }
@@ -40,10 +42,15 @@ export function hasErrors(diagnostics: readonly Diagnostic[]): boolean {
 }
 
 /** A compile report for a run that stopped before any file was planned. */
-export function stoppedCompile(rootDir: string, outDir: string | undefined, diagnostics: Diagnostic[]): CompileReport {
+export function stoppedCompile(
+  rootDir: string,
+  outDir: string | undefined,
+  diagnostics: Diagnostic[],
+  target: string = TARGET_NAME,
+): CompileReport {
   return {
     success: !hasErrors(diagnostics),
-    target: TARGET_NAME,
+    target,
     rootDir,
     ...(outDir !== undefined ? { outDir } : {}),
     written: false,

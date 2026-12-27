@@ -1,0 +1,33 @@
+<!--MachineBlocks Geometry Engine Contract — Serialize3mfOptions
+  FQN: com.machineblocks.bml.geometry.type.Serialize3mfOptions-->
+<gtype:Serialize3mfOptions xmlns="http://blockml.org/bml"
+  xmlns:gtype="com.machineblocks.bml.geometry.type"
+  xmlns:type="org.blockml.bml.type">
+
+  <baseType>
+    type:StructType
+  </baseType>
+  <is>
+    Options of 3MF serialization
+  </is>
+  <properties>
+    <objectName type="type:Text">
+      <documentation>
+        `name` attribute of the mesh object. (optional)
+      </documentation>
+    </objectName>
+    <title type="type:Text">
+      <documentation>
+        Model metadata `Title`. Shorthand for `metadata.Title`. (optional)
+      </documentation>
+    </title>
+    <metadata type="type:Text">
+      <documentation>
+        Model metadata by name. Only the names defined by the 3MF Core Specification are
+        allowed: `Title`, `Designer`, `Description`, `Copyright`, `LicenseTerms`, `Rating`,
+        `CreationDate`, `ModificationDate`, `Application`. TS:
+        `Partial&lt;Record&lt;ThreeMfMetadataName, string&gt;&gt;`. (optional)
+      </documentation>
+    </metadata>
+  </properties>
+</gtype:Serialize3mfOptions>

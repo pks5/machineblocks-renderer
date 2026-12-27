@@ -22,7 +22,8 @@
     the path of that SCAD file in files, relative to outDir, such as
     com/acme/bml/test/examples/Brick.scad. A Set, a ConfigSet, and a
     BlockPresets catalog have no entry. Nothing is written to disk for it;
-    the plan exists only in the report. customizer is omitted when no block
+    the plan exists only in the report. customizer is omitted for a compile target
+    other than machineblocks-v3-scad, when no block
     file was compiled, and when the run failed.
   </documentation>
   <references>

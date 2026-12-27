@@ -1,12 +1,12 @@
 /** Short syntax printed on usage errors. Not the --help page. */
 export const USAGE = `Usage: machineblocks validate [--all] [--json] [<file>]
-       machineblocks compile <source-selector | file.bml> [--config-set <FQN>] [--out <dir>] [--json]
+       machineblocks compile <source-selector | file.bml> [--engine <id>] [--config-set <FQN>] [--out <dir>] [--json]
        machineblocks init <package-fqn> [--src dir] [--no-install]
        machineblocks update [--no-install]
        machineblocks --help`;
 export const VALIDATE_USAGE = `Usage: machineblocks validate [--all] [--json] [<file>]
        machineblocks validate --help`;
-export const COMPILE_USAGE = `Usage: machineblocks compile <source-selector | file.bml> [--config-set <FQN>] [--out <dir>] [--json]
+export const COMPILE_USAGE = `Usage: machineblocks compile <source-selector | file.bml> [--engine <id>] [--config-set <FQN>] [--out <dir>] [--json]
        machineblocks compile --help`;
 export const INIT_USAGE = `Usage: machineblocks init <package-fqn> [--src dir] [--no-install]
        machineblocks init --help`;
@@ -21,6 +21,7 @@ machineblocks is the MachineBlocks host CLI.
 It renders BML to OpenSCAD that matches the V3 SCAD library.
 BML is the editable source of truth. Change BML first, then compile.
 It is a convenience layer over target machineblocks-v3-scad: block selectors, batch runs, short flags.
+compile --engine selects another geometry engine and with it another target.
 npx blockml compile machineblocks-v3-scad <file> writes the same files for one block.
 
 Invocation: npx machineblocks <command>
@@ -32,7 +33,7 @@ Commands:
               Does not write SCAD.
               machineblocks validate [--all] [--json] [<file>]
   compile     Render selected Block and Set types to SCAD under the output directory (default scad).
-              machineblocks compile <source-selector | file.bml> [--config-set <FQN>] [--out <dir>] [--json]
+              machineblocks compile <source-selector | file.bml> [--engine <id>] [--config-set <FQN>] [--out <dir>] [--json]
   init        Scaffold a BlockML project, record the MachineBlocks profile,
               and add a default ConfigSet.
               machineblocks init <package-fqn> [--src dir] [--no-install]
@@ -69,12 +70,13 @@ After diagnostics: Validation succeeded. or Validation failed. with block, error
 
 Related: compile. Search, scan, inspect, and graph stay on blockml.`;
 /** Printed help. SSOT: com.machineblocks.bml.cli.documentation.CompileCommand */
-export const COMPILE_HELP = `Usage: machineblocks compile <source-selector | file.bml> [--config-set <FQN>] [--out <dir>] [--json]
+export const COMPILE_HELP = `Usage: machineblocks compile <source-selector | file.bml> [--engine <id>] [--config-set <FQN>] [--out <dir>] [--json]
        machineblocks compile --help
 
 When: render selected Block and Set types to OpenSCAD. Change BML first, then recompile.
 
-A convenience layer over target machineblocks-v3-scad. Each written file equals
+The geometry engine decides the compile target. The texts below describe the default
+engine openscad-wasm with target machineblocks-v3-scad. Each written file equals
 the output of npx blockml compile machineblocks-v3-scad <file> for that block.
 The argument is a file path when it ends in .bml or contains / or \\.
 Anything else is one BlockML type selector: an exact FQN, pkg.*, or pkg.**.
@@ -94,13 +96,17 @@ Definitions of other packages that a written file uses, such as the ConfigSet of
 definitions it uses are not; select them as well.
 
 Flags:
+  --engine <id>        geometry engine whose compile target is used. Default
+                       package.json machineblocks.engine, else openscad-wasm
+                       (target machineblocks-v3-scad).
   --config-set <FQN>   ConfigSet used by geometry blocks and sets.
   --out <dir>          output directory for this run, relative to the project root.
   --json               print only the CompileReport as JSON on stdout.
 
 Other options (mbLibPath, configSet, settingsFormat, outputDir) come from
 package.json blockml.targets["machineblocks-v3-scad"].
-A missing argument, an unknown flag, or a selector scanTypes rejects exits 2 (BML_CLI_USAGE).
+A missing argument, an unknown flag, an unknown engine, or a selector scanTypes
+rejects exits 2 (BML_CLI_USAGE).
 A missing file exits 2 (BML_CLI_FILE_NOT_FOUND).
 If no Block or Set remains, exit 1 (MB_SELECTOR_EMPTY) and the message names the selector or file.
 When no ConfigSet is set and a block needs one, the target takes the first concrete

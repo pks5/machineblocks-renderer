@@ -28,6 +28,12 @@
   <references>
     <see type="geometry:README" relation="ReadFirst" />
   </references>
+  <changelog>
+    <change version="3.0.3">
+      Mesh type, STL and 3MF export, and viewer are part of this package. It no
+      longer depends on @machineblocks/scad-renderer and @machineblocks/scad-react.
+    </change>
+  </changelog>
   <language>
     <blockml:language.English />
   </language>

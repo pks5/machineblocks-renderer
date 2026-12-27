@@ -3,7 +3,8 @@
 <geometry:README xmlns="http://blockml.org/bml"
   xmlns:core="org.blockml.bml.core"
   xmlns:geometry="com.machineblocks.bml.geometry"
-  xmlns:gdoc="com.machineblocks.bml.geometry.documentation">
+  xmlns:gdoc="com.machineblocks.bml.geometry.documentation"
+  xmlns:gtype="com.machineblocks.bml.geometry.type">
 
   <baseType>
     core:ReadMe
@@ -29,14 +30,16 @@
       `isAbortError`, and `serializeStl` / `serialize3mf` for the mesh.
     - `@machineblocks/geometry-engine/viewer`: `ModelViewer`, a React three.js view of a mesh.
 
-    Mesh type, serializers and viewer currently come from `@machineblocks/scad-renderer` and
-    `@machineblocks/scad-react`. That is an internal detail of this package: hosts import them
-    from here only.
+    Mesh type (`type.MeshModel`), serializers (`MeshExport`) and viewer (`ModelViewer`) are part
+    of this package. It depends on no geometry backend and on no `@machineblocks/scad-*` package.
 
     Start at `documentation.EngineContract`.
     ]]>
   </documentation>
   <references>
     <see type="gdoc:EngineContract" relation="ReadFirst" />
+    <see type="gtype:MeshModel" relation="SeeAlso" />
+    <see type="geometry:MeshExport" relation="SeeAlso" />
+    <see type="geometry:ModelViewer" relation="SeeAlso" />
   </references>
 </geometry:README>

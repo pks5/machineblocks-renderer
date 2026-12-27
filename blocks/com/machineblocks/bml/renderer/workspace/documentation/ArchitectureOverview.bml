@@ -53,10 +53,12 @@
     Delegate-only targets (for example a domain that only adds Block types)
     may list this render target as a delegate and ship no engine of their own.
 
-    Prospective: this renderer shall gain a geometry-engine layer so the
-    geometry backend is configurable. Today the product path still ends in
-    MachineBlocks V3 SCAD. The intended default, first-version hardcoding,
-    and per-call override live on the render target.
+    The geometry engine is a MachineBlocks choice above the render target.
+    An engine package implements the contract of @machineblocks/geometry-engine
+    and names the compile target it reads. machineblocks compile --engine or
+    package.json machineblocks.engine selects it, and the CLI compiles with that
+    target. BlockML render targets know nothing about engines. The default is
+    openscad-wasm with machineblocks-v3-scad.
 
   </documentation>
   <references>

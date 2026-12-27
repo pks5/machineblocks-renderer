@@ -50,6 +50,7 @@ function compileOptions(args: CompileArgs, rootDir: string) {
     write: true,
     ...(args.selector !== undefined ? { selector: args.selector } : {}),
     ...(args.file !== undefined ? { file: args.file } : {}),
+    ...(args.engine !== undefined ? { engine: args.engine } : {}),
     ...(args.configSet !== undefined ? { configSet: args.configSet } : {}),
     ...(args.out !== undefined ? { out: args.out } : {}),
   };

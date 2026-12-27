@@ -1,2 +1,2 @@
-export { ModelViewer } from "@machineblocks/scad-react";
+export { ModelViewer } from "./viewer/ModelViewer.js";
 //# sourceMappingURL=viewer.js.map

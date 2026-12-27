@@ -1,0 +1,27 @@
+<!--MachineBlocks Geometry Engine Contract — SerializeStlOptions
+  FQN: com.machineblocks.bml.geometry.type.SerializeStlOptions-->
+<gtype:SerializeStlOptions xmlns="http://blockml.org/bml"
+  xmlns:gtype="com.machineblocks.bml.geometry.type"
+  xmlns:type="org.blockml.bml.type">
+
+  <baseType>
+    type:StructType
+  </baseType>
+  <is>
+    Options of STL serialization
+  </is>
+  <properties>
+    <format type="type:Text">
+      <value>binary</value>
+      <documentation>
+        TS: `'binary' | 'ascii'`.
+      </documentation>
+    </format>
+    <name type="type:Text">
+      <documentation>
+        Solid name (ASCII: after `solid`, without line breaks) or header text (binary: up to
+        80 bytes of ASCII, never starting with `solid`). (optional)
+      </documentation>
+    </name>
+  </properties>
+</gtype:SerializeStlOptions>

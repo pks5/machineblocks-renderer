@@ -1,0 +1,75 @@
+<!--CLI Documentation — EngineSelection
+  FQN: com.machineblocks.bml.cli.documentation.EngineSelection-->
+<clidoc:EngineSelection xmlns="http://blockml.org/bml"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:clidoc="com.machineblocks.bml.cli.documentation"
+  xmlns:mbclicap="com.machineblocks.bml.cli.capability"
+  xmlns:gtype="com.machineblocks.bml.geometry.type"
+  xmlns:gdoc="com.machineblocks.bml.geometry.documentation">
+
+  <baseType>
+    core:Documentation
+  </baseType>
+  <is>
+    How machineblocks compile chooses the geometry engine and its compile target
+  </is>
+  <isNot>
+    A BlockML mechanism. BlockML knows render targets only; blockml compile
+    takes a target name and no engine.
+  </isNot>
+  <documentation>
+    <![CDATA[
+    A MachineBlocks user chooses a geometry engine, not a render target. Every
+    engine names the compile target whose output it reads (compileTarget of
+    gtype:GeometryEngineManifest). The host compiles with that target.
+
+    Which engine, first match wins:
+
+    1. compile --engine <id>, or engine of the compile() options.
+    2. package.json machineblocks.engine of the project.
+    3. openscad-wasm, the reference engine.
+
+    Which compile target, by engine id:
+
+    1. A package in the project's dependencies, devDependencies, or
+       optionalDependencies that declares machineblocks.geometryEngine with this
+       id. Its manifest names the target.
+    2. openscad-wasm without an installed package: machineblocks-v3-scad.
+       Compiling needs the target, not the engine, so the engine package does
+       not have to be a project dependency.
+
+    Any other id is BML_CLI_USAGE and the message lists the known ids. A host
+    that installs engines outside the project, such as an editor extension,
+    passes the manifest itself as engine; no lookup takes place then.
+
+    How the target is loaded:
+
+    - machineblocks-v3-scad is registered with the factory of this host's own
+      render-target dependency (clidoc:TargetBootstrap).
+    - Every other target is found by the unchanged BlockML discovery: its
+      package is a direct dependency of the project and declares
+      blockml.target. Without such a package the run ends with
+      BML_CLI_UNKNOWN_TARGET.
+
+    Target options stay under blockml.targets, keyed by target name. The output
+    directory is --out, else outputDir of the project or of the target's own
+    blockml.target options. machineblocks-v3-scad falls back to scad; another
+    target without outputDir needs --out.
+
+    What the host does only for machineblocks-v3-scad: it plans output paths
+    before the compile, adds the generated files of other packages'
+    definitions, and returns customizer binding plans. For another target the
+    returned files alone decide about collisions.
+
+    Example:
+
+        "machineblocks": { "engine": "openscad-wasm" }
+    ]]>
+  </documentation>
+  <references>
+    <see type="gdoc:EngineContract" relation="Requires" />
+    <see type="gtype:GeometryEngineManifest" relation="Requires" />
+    <see type="clidoc:TargetBootstrap" relation="ReadNext" />
+    <see type="mbclicap:Compile" relation="SeeAlso" />
+  </references>
+</clidoc:EngineSelection>

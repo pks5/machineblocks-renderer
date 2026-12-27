@@ -51,6 +51,12 @@ describe("parseArgs", () => {
       out: "out",
       json: false,
     });
+    expect(parseArgs(["compile", "com.example.Brick", "--engine", "openscad-wasm"])).toMatchObject({
+      engine: "openscad-wasm",
+    });
+    expect(parseArgs(["compile", "Brick", "--engine"])).toMatchObject({
+      message: "--engine requires a geometry engine id.",
+    });
     expect(parseArgs(["compile", "--help"])).toEqual({ command: "help", topic: "compile" });
     expect(parseArgs(["compile", "Brick", "--config-set"])).toEqual({
       command: "usage",

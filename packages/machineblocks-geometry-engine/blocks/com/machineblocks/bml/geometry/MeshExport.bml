@@ -1,0 +1,80 @@
+<!--MachineBlocks Geometry Engine Contract — MeshExport
+  FQN: com.machineblocks.bml.geometry.MeshExport-->
+<geometry:MeshExport xmlns="http://blockml.org/bml"
+  xmlns:geometry="com.machineblocks.bml.geometry"
+  xmlns:gtype="com.machineblocks.bml.geometry.type"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:cap="org.blockml.bml.capability"
+  xmlns:type="org.blockml.bml.type">
+
+  <baseType>
+    core:Block
+  </baseType>
+  <is>
+    The utility that writes a MeshModel as an STL or 3MF file
+  </is>
+  <isnot>
+    An export of the geometry backend; it works on any MeshModel, wherever it came from
+  </isnot>
+  <documentation>
+    <![CDATA[
+    TS: `serializeStl` and `serialize3mf` from `@machineblocks/geometry-engine` (sources in
+    `src/mesh/`). Pure functions without DOM or Node.js APIs; they run in
+    webviews, workers and Node.js and return the file as bytes.
+
+    ## Input
+
+    - Coordinates are written unchanged and interpreted as millimetres, right-handed, Z up
+      (STL has no unit; 3MF declares `unit="millimeter"`).
+    - Triangles come from `indices` when present, otherwise from consecutive vertex triples
+      of `positions`. `normals` are ignored.
+    - A malformed model (lengths not matching, indices out of range) fails with a
+      `RangeError`.
+
+    ## STL
+
+    - Binary by default (80-byte header, little-endian, attribute byte count 0); ASCII on
+      request. Numbers are written with the shortest text that reads back to the same 32-bit
+      float.
+    - Facet normals are computed from the triangle orientation (counter-clockwise seen from
+      outside, right-hand rule).
+    - Degenerate triangles (zero area, including repeated vertices) are skipped.
+    - Colors are not written.
+
+    ## 3MF
+
+    - An OPC package (ZIP) with `[Content_Types].xml`, `_rels/.rels` and `3D/3dmodel.model`
+      (3MF Core Specification 1.3, namespace
+      `http://schemas.microsoft.com/3dmanufacturing/core/2015/02`), one object of type
+      `model`, one build item, `unit="millimeter"`.
+    - The ZIP uses the method Stored (no compression) with CRC-32 and fixed timestamps, so
+      equal input gives byte-identical output.
+    - Vertices are deduplicated by exact position (with and without `indices`), so a closed
+      mesh stays closed in 3MF. Triangles whose vertices are not distinct after deduplication
+      are skipped (the specification forbids them); zero-area triangles with distinct
+      vertices are kept so no holes appear.
+    - Colors: without `colors` no materials are written. Otherwise each triangle gets one
+      color, quantized to 8-bit sRGB with alpha: the color shared by at least two of its
+      three vertices, or the color of its first vertex when all three differ (colors are
+      chosen, never mixed). Distinct colors become `basematerials` entries (`displaycolor`
+      `#RRGGBBAA`, name `#RRGGBBAA`); the object references the most frequent one as default
+      (`pid`/`pindex`), triangles with another color set `p1`.
+    - A model without any valid triangle fails with a `RangeError`, because a 3MF mesh
+      object must not be empty.
+    ]]>
+  </documentation>
+  <capabilities>
+    <serializeStl type="cap:Transformation" inputType="gtype:MeshModel" outputType="type:Text">
+      <documentation>
+        Writes an STL file. TS: `serializeStl(model, options?: SerializeStlOptions):
+        Uint8Array`.
+      </documentation>
+    </serializeStl>
+    <serialize3mf type="cap:Transformation" inputType="gtype:MeshModel" outputType="type:Text">
+      <documentation>
+        Writes a 3MF file. TS: `serialize3mf(model, options?: Serialize3mfOptions):
+        Uint8Array`.
+      </documentation>
+    </serialize3mf>
+  </capabilities>
+</geometry:MeshExport>

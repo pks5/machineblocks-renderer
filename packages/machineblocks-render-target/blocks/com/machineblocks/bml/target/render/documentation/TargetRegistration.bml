@@ -80,9 +80,8 @@
     - configSet: ConfigSet FQN for a geometry block or a set.
     - settingsFormat: pseudo-map (default) or object.
 
-    Prospective: a later version shall add a geometry-engine option among
-    these target options. The first version hardcodes that default. A render
-    call may override it for that call. Current options stay as listed above.
+    There is no geometry engine option. MachineBlocks hosts choose the engine
+    and derive this target from it (rdoc:GeometryEngine).
 
     Output directory:
 

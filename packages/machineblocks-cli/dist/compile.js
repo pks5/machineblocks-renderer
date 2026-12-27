@@ -1,14 +1,23 @@
 import { existsSync, realpathSync } from "node:fs";
 import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
-import { appendReportDiagnostics, bootstrapProjectTypeRegistry, compileProject, loadConfig, registerTargetFactory, resetBootstrapTargets, writeOutputFiles, } from "@blockml/cli";
+import { appendReportDiagnostics, bootstrapProjectTypeRegistry, bootstrapTargets, compileProject, getTargetCliHints, loadConfig, registerTargetFactory, resetBootstrapTargets, writeOutputFiles, } from "@blockml/cli";
+import { getTarget } from "@blockml/compiler";
 import { packageSrcDir, packageTargetOverrides, rootFqnByFilePath, scanTypes } from "@blockml/framework";
 import createRenderTarget, { CONFIG_SET_UNEXPECTED, DEFAULT_OUTPUT_DIR, SELECTOR_EMPTY, TARGET_COLLISION, TARGET_NAME, customizerBindings, isConfigSet, isRenderBlock, plannedOutputPath, } from "@machineblocks/render-target";
-import { CLI_FILE_NOT_FOUND, CLI_INTERNAL_ERROR, CLI_USAGE, cliError, errorMessage, packageJsonOf, stoppedCompile, targetError, uniqueDiagnostics, } from "./report.js";
+import { selectEngine } from "./engine.js";
+import { CLI_FILE_NOT_FOUND, CLI_INTERNAL_ERROR, CLI_TARGET_BOOTSTRAP, CLI_UNKNOWN_TARGET, CLI_USAGE, cliError, errorMessage, packageJsonOf, stoppedCompile, targetError, uniqueDiagnostics, } from "./report.js";
+let lastRun = Promise.resolve();
 /**
- * Compile the selected blocks with target machineblocks-v3-scad and return one
- * CompileReport. Never throws; every failure is a diagnostic.
+ * Compile the selected blocks with the target of the selected geometry engine and return one
+ * CompileReport. Never throws; every failure is a diagnostic. Calls run one after another:
+ * BlockML holds the registered targets and their options per process.
  */
-export async function compile(options) {
+export function compile(options) {
+    const run = lastRun.then(() => compileNow(options));
+    lastRun = run;
+    return run;
+}
+async function compileNow(options) {
     const rootDir = resolve(options.rootDir);
     try {
         return await compileSelection(options, rootDir);
@@ -25,32 +34,47 @@ async function compileSelection(options, rootDir) {
     }
     let config;
     let overrides;
+    let engine;
     try {
         config = loadConfig(rootDir);
-        overrides = packageTargetOverrides(rootDir)[TARGET_NAME] ?? {};
+        const selected = selectEngine(options.engine, rootDir);
+        if (!selected.ok) {
+            return stoppedCompile(rootDir, undefined, [selected.diagnostic]);
+        }
+        engine = selected.engine;
+        overrides = packageTargetOverrides(rootDir)[engine.compileTarget] ?? {};
     }
     catch (error) {
         return stoppedCompile(rootDir, undefined, [cliError(CLI_INTERNAL_ERROR, errorMessage(error), packageJsonOf(rootDir))]);
     }
-    const outDir = options.out ?? configuredOutputDir(overrides) ?? DEFAULT_OUTPUT_DIR;
+    const target = engine.compileTarget;
+    // Output planning and binding plans come from @machineblocks/render-target and describe its files only.
+    const scad = target === TARGET_NAME;
+    const missing = await registerTarget(engine, rootDir);
+    if (missing) {
+        return stoppedCompile(rootDir, undefined, [missing], target);
+    }
+    const outDir = options.out ?? configuredOutputDir(overrides) ?? (scad ? DEFAULT_OUTPUT_DIR : getTargetCliHints(target)?.outputDir);
+    if (outDir === undefined) {
+        const message = `Target ${target} of geometry engine ${engine.id} has no output directory. Set --out or blockml.targets["${target}"].outputDir.`;
+        return stoppedCompile(rootDir, undefined, [cliError(CLI_USAGE, message, rootDir)], target);
+    }
     const outputBasePath = resolve(rootDir, outDir);
     const bootstrap = bootstrapProjectTypeRegistry({ config, rootDir });
     if (bootstrap.diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
-        const stopped = stoppedCompile(rootDir, outputBasePath, []);
+        const stopped = stoppedCompile(rootDir, outputBasePath, [], target);
         return appendReportDiagnostics(stopped, bootstrap.diagnostics.map((diagnostic) => ({ ...diagnostic, origin: diagnostic.origin ?? "bootstrap" })));
     }
     const selection = options.file !== undefined
         ? selectFile(options.file, rootDir, bootstrap.registry)
         : selectTypes(options.selector ?? "", rootDir, bootstrap.registry);
     if (!selection.ok) {
-        return stoppedCompile(rootDir, outputBasePath, selection.diagnostics);
+        return stoppedCompile(rootDir, outputBasePath, selection.diagnostics, target);
     }
-    const planning = planOutputs(selection.documents, bootstrap.registry, options.configSet !== undefined);
+    const planning = planOutputs(selection.documents, bootstrap.registry, options.configSet !== undefined, scad);
     if (planning.length > 0) {
-        return stoppedCompile(rootDir, outputBasePath, planning);
+        return stoppedCompile(rootDir, outputBasePath, planning, target);
     }
-    resetBootstrapTargets();
-    registerTargetFactory(TARGET_NAME, createRenderTarget);
     const runs = [];
     const queue = [...selection.documents];
     const queued = new Set(queue.map((document) => document.fqn));
@@ -59,7 +83,7 @@ async function compileSelection(options, rootDir) {
         await new Promise((done) => setImmediate(done));
         const report = await compileProject({
             rootDir,
-            target: TARGET_NAME,
+            target,
             file: document.filePath,
             outDir,
             write: false,
@@ -75,14 +99,14 @@ async function compileSelection(options, rootDir) {
     }
     const merged = appendReportDiagnostics({
         success: runs.every((run) => run.report.success),
-        target: TARGET_NAME,
+        target,
         rootDir,
         outDir: outputBasePath,
         written: false,
         diagnostics: uniqueDiagnostics(runs.flatMap((run) => run.report.diagnostics)),
         files: runs.flatMap((run) => run.report.files),
     }, returnedCollisions(runs));
-    const customizer = merged.success
+    const customizer = merged.success && scad
         ? customizerPlans(selection.documents, bootstrap.registry, options.configSet ?? configuredConfigSet(overrides))
         : undefined;
     if (options.write !== true) {
@@ -100,6 +124,26 @@ async function compileSelection(options, rootDir) {
             cliError(CLI_INTERNAL_ERROR, `Writing the output failed: ${errorMessage(error)}`, outputBasePath),
         ]);
     }
+}
+/**
+ * Makes the engine's target available to compileProject. The SCAD target comes from this host's own
+ * dependency; any other target comes from BlockML's discovery in the project's dependencies.
+ */
+async function registerTarget({ id, compileTarget }, rootDir) {
+    resetBootstrapTargets();
+    if (compileTarget === TARGET_NAME) {
+        registerTargetFactory(TARGET_NAME, createRenderTarget);
+        return undefined;
+    }
+    try {
+        await bootstrapTargets(rootDir);
+    }
+    catch (error) {
+        return cliError(CLI_TARGET_BOOTSTRAP, errorMessage(error), rootDir);
+    }
+    return getTarget(compileTarget)
+        ? undefined
+        : cliError(CLI_UNKNOWN_TARGET, `Geometry engine ${id} needs compile target ${compileTarget}, but no dependency of the project provides it.`, packageJsonOf(rootDir));
 }
 /**
  * Definitions of other packages whose generated files the report's files use. Packages ship no
@@ -210,10 +254,10 @@ function renderable(fqn, registry) {
     return { fqn, block: document.block, filePath };
 }
 /** Output path checks before any compile; an empty result means every block may compile. */
-function planOutputs(documents, registry, configSetGiven) {
+function planOutputs(documents, registry, configSetGiven, scad) {
     const diagnostics = [];
     const owners = new Map();
-    for (const document of documents) {
+    for (const document of scad ? documents : []) {
         const output = plannedOutputPath(document.block, registry);
         if (!output.ok) {
             diagnostics.push(targetError(output.code, output.message, document.filePath));

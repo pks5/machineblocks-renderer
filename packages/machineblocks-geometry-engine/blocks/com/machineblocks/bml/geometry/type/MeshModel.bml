@@ -1,0 +1,51 @@
+<!--MachineBlocks Geometry Engine Contract — MeshModel
+  FQN: com.machineblocks.bml.geometry.type.MeshModel-->
+<gtype:MeshModel xmlns="http://blockml.org/bml"
+  xmlns:gtype="com.machineblocks.bml.geometry.type"
+  xmlns:type="org.blockml.bml.type">
+
+  <baseType>
+    type:StructType
+  </baseType>
+  <is>
+    The triangle mesh a geometry engine returns
+  </is>
+  <documentation>
+    The geometry exchanged between an engine and its host. It does not depend on the engine's
+    geometry backend.
+
+    - Coordinates use a right-handed, Z-up system in millimetres.
+    - `positions` holds non-indexed triangles when `indices` is absent: 9 floats per triangle.
+    - `indices`, when present, indexes into `positions` (3 per triangle).
+    - `colors`, when present, holds one RGBA color per vertex (4 floats in 0..1, sRGB color
+      space, as in CSS), parallel to `positions`. Without `colors` the viewer
+      applies its own default color.
+    - `normals`, when present, holds one normal per vertex. Without `normals` the viewer
+      computes them.
+
+    TS: typed arrays (`Float32Array` / `Uint32Array`) so data can be transferred from a worker
+    without copying. `com.machineblocks.bml.geometry.MeshExport` writes it as STL or 3MF.
+  </documentation>
+  <properties>
+    <positions type="type:Float[]">
+      <documentation>
+        Vertex positions, xyz per vertex. TS: `Float32Array`.
+      </documentation>
+    </positions>
+    <indices type="type:Integer[]">
+      <documentation>
+        Triangle vertex indices. TS: `Uint32Array`. (optional)
+      </documentation>
+    </indices>
+    <colors type="type:Float[]">
+      <documentation>
+        Per-vertex RGBA colors in 0..1. TS: `Float32Array`. (optional)
+      </documentation>
+    </colors>
+    <normals type="type:Float[]">
+      <documentation>
+        Per-vertex normals. TS: `Float32Array`. (optional)
+      </documentation>
+    </normals>
+  </properties>
+</gtype:MeshModel>

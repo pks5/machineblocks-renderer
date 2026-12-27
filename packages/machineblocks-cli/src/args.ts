@@ -12,6 +12,8 @@ export interface CompileArgs {
   command: "compile";
   selector?: string;
   file?: string;
+  /** Id of the geometry engine for this run. */
+  engine?: string;
   configSet?: string;
   /** Output directory for this run, relative to the project root. */
   out?: string;
@@ -100,6 +102,7 @@ function parseCompile(args: readonly string[]): HostCommand {
   const json = args.includes("--json");
   const usage = (message: string): HostCommand => ({ command: "usage", message, topic: "compile", json });
   let source: string | undefined;
+  let engine: string | undefined;
   let configSet: string | undefined;
   let out: string | undefined;
   for (let index = 0; index < args.length; index += 1) {
@@ -107,13 +110,15 @@ function parseCompile(args: readonly string[]): HostCommand {
     if (arg === undefined || arg === "--json") {
       continue;
     }
-    if (arg === "--config-set" || arg === "--out") {
+    if (arg === "--engine" || arg === "--config-set" || arg === "--out") {
       const value = args[index + 1];
       if (value === undefined || value.startsWith("--")) {
-        const noun = arg === "--config-set" ? "ConfigSet FQN" : "directory";
+        const noun = arg === "--engine" ? "geometry engine id" : arg === "--config-set" ? "ConfigSet FQN" : "directory";
         return usage(`${arg} requires a ${noun}.`);
       }
-      if (arg === "--config-set") {
+      if (arg === "--engine") {
+        engine = value;
+      } else if (arg === "--config-set") {
         configSet = value;
       } else {
         out = value;
@@ -135,6 +140,9 @@ function parseCompile(args: readonly string[]): HostCommand {
   const parsed: CompileArgs = isFileArgument(source)
     ? { command: "compile", file: source, json }
     : { command: "compile", selector: source, json };
+  if (engine !== undefined) {
+    parsed.engine = engine;
+  }
   if (configSet !== undefined) {
     parsed.configSet = configSet;
   }

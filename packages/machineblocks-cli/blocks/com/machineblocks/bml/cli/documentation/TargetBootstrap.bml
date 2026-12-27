@@ -32,6 +32,10 @@
     projects in one process never see stale options. The reset also clears
     any other target registered in the process.
 
+    An engine with another compile target (clidoc:EngineSelection) uses only the
+    BlockML side: after the reset the host calls bootstrapTargets(rootDir), which
+    finds the target through the project's dependencies.
+
     The factory wires the target to @blockml/block-render-engine. The host
     does not depend on the engine package itself.
 
@@ -60,6 +64,7 @@
   </documentation>
   <references>
     <see type="clidoc:Installation" relation="ReadNext" />
+    <see type="clidoc:EngineSelection" relation="SeeAlso" />
     <see type="mbclicap:Compile" relation="SeeAlso" />
   </references>
 </clidoc:TargetBootstrap>

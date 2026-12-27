@@ -7,6 +7,8 @@ import { TARGET_NAME } from "@machineblocks/render-target";
 export const CLI_USAGE = "BML_CLI_USAGE";
 export const CLI_FILE_NOT_FOUND = "BML_CLI_FILE_NOT_FOUND";
 export const CLI_INTERNAL_ERROR = "BML_CLI_INTERNAL_ERROR";
+export const CLI_TARGET_BOOTSTRAP = "BML_CLI_TARGET_BOOTSTRAP";
+export const CLI_UNKNOWN_TARGET = "BML_CLI_UNKNOWN_TARGET";
 /** An error at line 1, column 1 of file. */
 export function hostError(code, message, file, origin) {
     return { severity: "error", code, message, source: { file, line: 1, column: 1 }, origin };
@@ -14,7 +16,7 @@ export function hostError(code, message, file, origin) {
 export function cliError(code, message, file) {
     return hostError(code, message, file, "cli");
 }
-/** Rules of the machineblocks-v3-scad target the host applies before or after compile. */
+/** Rules of the MachineBlocks render target the host applies before or after compile. */
 export function targetError(code, message, file) {
     return hostError(code, message, file, "target");
 }
@@ -28,10 +30,10 @@ export function hasErrors(diagnostics) {
     return diagnostics.some((diagnostic) => diagnostic.severity === "error");
 }
 /** A compile report for a run that stopped before any file was planned. */
-export function stoppedCompile(rootDir, outDir, diagnostics) {
+export function stoppedCompile(rootDir, outDir, diagnostics, target = TARGET_NAME) {
     return {
         success: !hasErrors(diagnostics),
-        target: TARGET_NAME,
+        target,
         rootDir,
         ...(outDir !== undefined ? { outDir } : {}),
         written: false,

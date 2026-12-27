@@ -16,7 +16,7 @@
   <documentation>
     <![CDATA[
     Syntax:
-        machineblocks compile <source-selector | file.bml> [--config-set <FQN>] [--out <dir>] [--json]
+        machineblocks compile <source-selector | file.bml> [--engine <id>] [--config-set <FQN>] [--out <dir>] [--json]
 
         A convenience layer over target machineblocks-v3-scad. Every file it
         writes is the file npx blockml compile machineblocks-v3-scad <file>
@@ -24,7 +24,10 @@
         and short flags. Everything needed for a correct result (mbLibPath
         default, ConfigSet choice, output checks, source maps) lives in the
         target; see rdoc:TargetRegistration.
-        The command does not take a target name. It calls mbclicap:Compile with
+        The command does not take a target name. The geometry engine names the
+        target: --engine <id>, else package.json machineblocks.engine, else
+        openscad-wasm with machineblocks-v3-scad (clidoc:EngineSelection). This
+        page describes that default. The command calls mbclicap:Compile with
         write true.
 
         The argument is a file path when it ends in .bml or contains / or \.
@@ -39,8 +42,8 @@
         Types whose baseType chain is neither com.machineblocks.bml.core.Block
         nor com.machineblocks.bml.core.Set are skipped. If none remain, the host
         exits 1 with MB_SELECTOR_EMPTY and the selector text or the file.
-        A missing argument, an unknown flag, or a selector scanTypes rejects
-        exits 2 with BML_CLI_USAGE. A missing file exits 2 with
+        A missing argument, an unknown flag, an unknown engine, or a selector
+        scanTypes rejects exits 2 with BML_CLI_USAGE. A missing file exits 2 with
         BML_CLI_FILE_NOT_FOUND.
 
         Options come from package.json blockml.targets["machineblocks-v3-scad"]
@@ -104,12 +107,13 @@
         BML_PRESET_TARGET_OPEN.
 
     Printed help:
-    Usage: machineblocks compile <source-selector | file.bml> [--config-set <FQN>] [--out <dir>] [--json]
+    Usage: machineblocks compile <source-selector | file.bml> [--engine <id>] [--config-set <FQN>] [--out <dir>] [--json]
            machineblocks compile --help
 
     When: render selected Block and Set types to OpenSCAD. Change BML first, then recompile.
 
-    A convenience layer over target machineblocks-v3-scad. Each written file equals
+    The geometry engine decides the compile target. The texts below describe the default
+    engine openscad-wasm with target machineblocks-v3-scad. Each written file equals
     the output of npx blockml compile machineblocks-v3-scad <file> for that block.
     The argument is a file path when it ends in .bml or contains / or \.
     Anything else is one BlockML type selector: an exact FQN, pkg.*, or pkg.**.
@@ -129,13 +133,17 @@
     definitions it uses are not; select them as well.
 
     Flags:
+      --engine <id>        geometry engine whose compile target is used. Default
+                           package.json machineblocks.engine, else openscad-wasm
+                           (target machineblocks-v3-scad).
       --config-set <FQN>   ConfigSet used by geometry blocks and sets.
       --out <dir>          output directory for this run, relative to the project root.
       --json               print only the CompileReport as JSON on stdout.
 
     Other options (mbLibPath, configSet, settingsFormat, outputDir) come from
     package.json blockml.targets["machineblocks-v3-scad"].
-    A missing argument, an unknown flag, or a selector scanTypes rejects exits 2 (BML_CLI_USAGE).
+    A missing argument, an unknown flag, an unknown engine, or a selector scanTypes
+    rejects exits 2 (BML_CLI_USAGE).
     A missing file exits 2 (BML_CLI_FILE_NOT_FOUND).
     If no Block or Set remains, exit 1 (MB_SELECTOR_EMPTY) and the message names the selector or file.
     When no ConfigSet is set and a block needs one, the target takes the first concrete
@@ -171,6 +179,7 @@
   </documentation>
   <references>
     <see type="clidoc:InitCommand" relation="ReadNext" />
+    <see type="clidoc:EngineSelection" relation="Requires" />
     <see type="clidoc:ValidateCommand" relation="SeeAlso" />
     <see type="clidoc:ProgrammaticApi" relation="SeeAlso" />
     <see type="mbclicap:Compile" relation="SeeAlso" />

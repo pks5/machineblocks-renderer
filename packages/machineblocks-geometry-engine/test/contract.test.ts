@@ -1,3 +1,5 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   ENGINE_REGISTRY_GLOBAL,
@@ -62,5 +64,15 @@ describe("errors", () => {
     expect(isAbortError(new DOMException("stop", "AbortError"))).toBe(true);
     expect(isAbortError(error)).toBe(false);
     expect(isAbortError(undefined)).toBe(false);
+  });
+});
+
+describe("package", () => {
+  it("depends on no geometry backend", () => {
+    const root = fileURLToPath(new URL("..", import.meta.url));
+    const sources = readdirSync(`${root}/src`, { recursive: true, encoding: "utf8" }).filter((file) => /\.tsx?$/.test(file));
+    for (const file of ["package.json", ...sources.map((source) => `src/${source}`)]) {
+      expect(readFileSync(`${root}/${file}`, "utf8"), file).not.toMatch(/@machineblocks\/(scad-|render-target|geometry-engine-)/);
+    }
   });
 });
