@@ -33,8 +33,8 @@
   <aggregations>
     <profiles override="true">
       <composition>
-        <mbcore:ConfigProfile bml:id="fine" name="Fine" printerLayerHeight="0.1" printerNozzleDiameter="0.25" studDiameterAdjustment="0.1" />
-        <mbcore:ConfigProfile bml:id="standard" name="Standard" printerLayerHeight="0.2" printerNozzleDiameter="0.4" studDiameterAdjustment="0.2" />
+        <mbcore:ConfigProfile bml:id="default" name="Default" />
+        <mbcore:ConfigProfile bml:id="standard" name="Standard" />
       </composition>
     </profiles>
   </aggregations>
