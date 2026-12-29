@@ -1,7 +1,8 @@
 <!--MachineBlocks MBOM — ConfigProfile (ConfigSet profile instance type)
 
   FQN: com.machineblocks.bml.core.ConfigProfile
-  Extends ConfigurableBlock. ConfigSet profiles are ConfigProfile instances.
+  Extends mbcore:Block and takes ConfigurableBlock as a contract.
+  ConfigSet profiles are ConfigProfile instances.
   NativeBlock extends ConfigurableBlock, not ConfigProfile. Not a runtime
   restriction: settings may still override every parameter. Resolution stays
   settings → config → default.-->
@@ -9,16 +10,20 @@
   xmlns:mbcore="com.machineblocks.bml.core">
 
   <baseType>
-    mbcore:ConfigurableBlock
+    mbcore:Block
   </baseType>
+  <contracts>
+    <mbcore:ConfigurableBlock />
+  </contracts>
   <is>
     A conventional config parameter surface
   </is>
   <documentation>
-    Instance type of ConfigSet profiles. Extends ConfigurableBlock, so each
-    profile carries the config-conventional native properties: calibration
-    adjustments, the printer profile, and fit clearances that follow the printer.
-    ConfigProfile does not override those properties, so their defaults stay empty.
+    Instance type of ConfigSet profiles. Extends Block and takes ConfigurableBlock
+    as a contract, so each profile carries the config-conventional native
+    properties: calibration adjustments, the printer profile, and fit clearances
+    that follow the printer. ConfigProfile does not override those properties, so
+    their defaults stay empty.
 
     NativeBlock extends ConfigurableBlock, not ConfigProfile. Inheritance does not
     change resolution. settings override config, and any parameter may appear in
@@ -33,7 +38,7 @@
   </documentation>
   <references>
     <see type="mbcore:ConfigurableBlock">
-      Parameter surface this profile inherits.
+      Parameter surface this profile takes as a contract.
     </see>
     <see type="mbcore:Block">
       Domain base. Content blocks still extend Block or CompositeBlock, not ConfigProfile.

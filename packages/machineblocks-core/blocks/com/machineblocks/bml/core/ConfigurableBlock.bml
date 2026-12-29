@@ -1,8 +1,9 @@
 <!--MachineBlocks MBOM — ConfigurableBlock (conventional config parameter surface)
 
   FQN: com.machineblocks.bml.core.ConfigurableBlock
-  ConfigProfile and NativeBlock extend ConfigurableBlock. ConfigSet profiles are
-  ConfigProfile instances and inherit this surface. Not a runtime restriction:
+  NativeBlock extends ConfigurableBlock. ConfigProfile takes ConfigurableBlock as a
+  contract. ConfigSet profiles are ConfigProfile instances and carry this surface.
+  Not a runtime restriction:
   settings may still override every parameter. Resolution stays settings → config → default.-->
 <mbcore:ConfigurableBlock xmlns="http://blockml.org/bml"
   xmlns:type="org.blockml.bml.type"
@@ -24,10 +25,11 @@
     native properties whose conventional home is the config profile: calibration
     adjustments, the printer profile, and fit clearances that follow the printer.
 
-    ConfigProfile and NativeBlock extend ConfigurableBlock, so every config profile
-    and every leaf still carries these properties. Inheritance does not change
-    resolution. settings override config, and any parameter may appear in either
-    map. This Block records the convention; it does not forbid a settings override.
+    NativeBlock extends ConfigurableBlock, and ConfigProfile takes ConfigurableBlock
+    as a contract, so every config profile and every leaf still carries these
+    properties. Inheritance does not change resolution. settings override config,
+    and any parameter may appear in either map. This Block records the convention;
+    it does not forbid a settings override.
     Namespaced composite use (for example baseAdjustment via mb_params_filter) stays valid.
 
     Together with NativeBlock, ConfigurableBlock is the SSOT for MachineBlocks native

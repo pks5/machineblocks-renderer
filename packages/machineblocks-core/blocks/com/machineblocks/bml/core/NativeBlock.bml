@@ -52,7 +52,7 @@
       Extends ConfigurableBlock. Config-conventional parameters are defined there and inherited here.
     </see>
     <see type="mbcore:ConfigProfile">
-      ConfigSet profile type. Also extends ConfigurableBlock; NativeBlock does not extend ConfigProfile.
+      ConfigSet profile type. Takes ConfigurableBlock as a contract; NativeBlock does not extend ConfigProfile.
     </see>
     <see type="mbcore:Block">
       Domain base, via ConfigurableBlock — not CompositeBlock.

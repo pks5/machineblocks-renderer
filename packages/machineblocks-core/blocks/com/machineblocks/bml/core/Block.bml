@@ -32,10 +32,11 @@
       Composable sub-type with default _parts aggregation for child block instances.
     </see>
     <see type="mbcore:ConfigurableBlock">
-      Config-conventional parameter surface. ConfigProfile and NativeBlock extend it.
+      Config-conventional parameter surface. NativeBlock extends it; ConfigProfile
+      takes it as a contract.
     </see>
     <see type="mbcore:ConfigProfile">
-      ConfigSet profile type. Extends ConfigurableBlock.
+      ConfigSet profile type. Extends Block and takes ConfigurableBlock as a contract.
     </see>
     <see type="mbcore:ConfigSet">
       Collection of ConfigProfile values. The SCAD customizer selects one profile.

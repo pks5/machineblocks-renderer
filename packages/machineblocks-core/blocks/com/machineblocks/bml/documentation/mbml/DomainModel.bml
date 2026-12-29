@@ -24,11 +24,12 @@
     ConfigurableBlock — parameter surface (baseType Block). Defines the native properties
     whose conventional home is the config profile: calibration, printer profile, and
     clearances that follow the printer, with examples and without default values.
-    ConfigProfile and NativeBlock extend it. Not a resolver constraint — settings may
-    still override any parameter. Content blocks do not extend ConfigurableBlock.
-    ConfigProfile — instance type of ConfigSet profiles (baseType ConfigurableBlock).
-    Inherits the config-conventional properties and leaves their defaults empty.
-    Content blocks do not extend ConfigProfile.
+    NativeBlock extends it. ConfigProfile takes it as a contract. Not a resolver
+    constraint — settings may still override any parameter. Content blocks do not
+    extend ConfigurableBlock.
+    ConfigProfile — instance type of ConfigSet profiles (baseType Block, contract
+    ConfigurableBlock). Carries the config-conventional properties and leaves their
+    defaults empty. Content blocks do not extend ConfigProfile.
     ConfigSet — abstract collection of ConfigProfile values (baseType Block). A concrete set
     extends ConfigSet and fills profiles. The SCAD target emits that set as
     mb__…__func__config. A Block File uses that file, offers configProfile in the
@@ -51,8 +52,9 @@
       part association references a placed _parts instance by bml:id; document order in _steps is
       build order.
     
-    Hierarchy: Entity → mbcore:Block → ConfigurableBlock → ConfigProfile, and
-    ConfigurableBlock → NativeBlock. ConfigSet and BlockPresets stay under mbcore:Block.
+    Hierarchy: Entity → mbcore:Block → ConfigurableBlock → NativeBlock, and
+    mbcore:Block → ConfigProfile with contract ConfigurableBlock. ConfigSet and
+    BlockPresets stay under mbcore:Block.
     CompositeBlock → Set stays under mbcore:Block. NativeBlock is final.
     Step sits on org.blockml.bml.core.Block → Step.
     
@@ -71,10 +73,11 @@
       Preset catalog. T is the target block; presets is T[].
     </see>
     <see type="mbcore:ConfigurableBlock" relation="Defines">
-      Config-conventional native parameters. ConfigProfile and NativeBlock extend it.
+      Config-conventional native parameters. NativeBlock extends it; ConfigProfile
+      takes it as a contract.
     </see>
     <see type="mbcore:ConfigProfile" relation="Defines">
-      ConfigSet profile type. Extends ConfigurableBlock.
+      ConfigSet profile type. Extends Block and takes ConfigurableBlock as a contract.
     </see>
     <see type="mbcore:ConfigSet" relation="Defines">
       Selectable ConfigProfile collection and the SCAD config function.

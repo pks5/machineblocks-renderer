@@ -49,7 +49,7 @@
       Config-conventional half of the native parameter SSOT.
     </see>
     <see type="mbcore:ConfigProfile" relation="Defines">
-      ConfigSet profile type. Extends ConfigurableBlock.
+      ConfigSet profile type. Extends Block and takes ConfigurableBlock as a contract.
     </see>
     <see type="mbcore:ConfigSet" relation="Defines">
       Profile collection selected by the SCAD customizer.

@@ -39,7 +39,7 @@ Start with these references:
 
 - [DecisionFramework](bml:com.machineblocks.bml.documentation.concept.DecisionFramework) — choose the modeling approach.
 - [AuthoringPatterns](bml:com.machineblocks.bml.documentation.mbml.AuthoringPatterns) — implement the model.
-- [ConfigurableBlock](bml:com.machineblocks.bml.core.ConfigurableBlock) and [NativeBlock](bml:com.machineblocks.bml.core.NativeBlock) — authoritative reference for native parameters, types, and defaults. ConfigurableBlock holds the config-conventional property definitions and examples. NativeBlock overrides those properties to set the defaults and defines the rest. ConfigProfile extends ConfigurableBlock, is the ConfigSet profile type, and leaves those defaults empty.
+- [ConfigurableBlock](bml:com.machineblocks.bml.core.ConfigurableBlock) and [NativeBlock](bml:com.machineblocks.bml.core.NativeBlock) — authoritative reference for native parameters, types, and defaults. ConfigurableBlock holds the config-conventional property definitions and examples. NativeBlock overrides those properties to set the defaults and defines the rest. ConfigProfile extends Block, takes ConfigurableBlock as a contract, is the ConfigSet profile type, and leaves those defaults empty.
 
 Discover additional documentation and model definitions using the BlockML CLI.
           ]]></content>
