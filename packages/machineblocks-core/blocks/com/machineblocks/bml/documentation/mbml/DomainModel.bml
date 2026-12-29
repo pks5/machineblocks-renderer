@@ -21,11 +21,13 @@
     T is the target block. presets is T[]. A concrete catalog extends BlockPresets(Target)
     and fills presets. The SCAD target writes that catalog as customizer JSON. The file
     name is the manifestation of T with extension .json, beside T's .scad file.
-    ConfigProfile — parameter surface (baseType Block) and the instance type of ConfigSet
-    profiles. Defines the native properties whose conventional home is the config profile:
-    calibration, printer profile, and clearances that follow the printer. Not a resolver
-    constraint — settings may still override any parameter. Content blocks do not extend
-    ConfigProfile.
+    ConfigurableBlock — parameter surface (baseType Block). Defines the native properties
+    whose conventional home is the config profile: calibration, printer profile, and
+    clearances that follow the printer. ConfigProfile and NativeBlock extend it. Not a
+    resolver constraint — settings may still override any parameter. Content blocks do
+    not extend ConfigurableBlock.
+    ConfigProfile — instance type of ConfigSet profiles (baseType ConfigurableBlock).
+    Inherits the config-conventional properties. Content blocks do not extend ConfigProfile.
     ConfigSet — abstract collection of ConfigProfile values (baseType Block). A concrete set
     extends ConfigSet and fills profiles. The SCAD target emits that set as
     mb__…__func__config. A Block File uses that file, offers configProfile in the
@@ -36,8 +38,8 @@
     function per profile (see config:DefaultConfigSet).
     CompositeBlock — Block with default _parts aggregation for child block instances.
     NativeBlock — final leaf geometry Block. Maps 1:1 to the native geometry primitive at render
-      time. baseType is ConfigProfile. Together with ConfigProfile, the SSOT for all native MachineBlocks
-      parameters: config-conventional properties are defined on ConfigProfile, brick and feature
+      time. baseType is ConfigurableBlock. Together with ConfigurableBlock, the SSOT for all native MachineBlocks
+      parameters: config-conventional properties are defined on ConfigurableBlock, brick and feature
       properties on NativeBlock. Uses children for nested native geometry
       instead of _parts. Must not be used as baseType for custom Block definitions.
     Set — CompositeBlock for LEGO-style builds: placed instances in _parts, assembly order
@@ -47,9 +49,9 @@
       part association references a placed _parts instance by bml:id; document order in _steps is
       build order.
     
-    Hierarchy: Entity → mbcore:Block → ConfigProfile → NativeBlock. ConfigSet and
-    BlockPresets stay under mbcore:Block. CompositeBlock → Set stays under mbcore:Block.
-    NativeBlock is final.
+    Hierarchy: Entity → mbcore:Block → ConfigurableBlock → ConfigProfile, and
+    ConfigurableBlock → NativeBlock. ConfigSet and BlockPresets stay under mbcore:Block.
+    CompositeBlock → Set stays under mbcore:Block. NativeBlock is final.
     Step sits on org.blockml.bml.core.Block → Step.
     
     Class identity is the Block FQN. Instance identity inside composition uses bml:id (nested paths
@@ -66,14 +68,17 @@
     <see type="mbcore:BlockPresets" relation="Defines">
       Preset catalog. T is the target block; presets is T[].
     </see>
+    <see type="mbcore:ConfigurableBlock" relation="Defines">
+      Config-conventional native parameters. ConfigProfile and NativeBlock extend it.
+    </see>
     <see type="mbcore:ConfigProfile" relation="Defines">
-      Config-conventional native parameters. NativeBlock extends ConfigProfile.
+      ConfigSet profile type. Extends ConfigurableBlock.
     </see>
     <see type="mbcore:ConfigSet" relation="Defines">
       Selectable ConfigProfile collection and the SCAD config function.
     </see>
     <see type="mbcore:NativeBlock" relation="Defines">
-      Final leaf geometry Block — native parameter SSOT together with ConfigProfile.
+      Final leaf geometry Block — native parameter SSOT together with ConfigurableBlock.
     </see>
     <see type="mbcore:CompositeBlock" relation="Defines">
       Composable Block with _parts.

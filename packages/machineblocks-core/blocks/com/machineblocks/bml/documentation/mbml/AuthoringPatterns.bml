@@ -18,9 +18,10 @@
     MBML authoring mirrors the shared pattern inventory (DecisionFramework / ModulePatterns):
     
     1. Primitive Wrapper / Native leaf — lowers to NativeBlock parameters, including those inherited
-    from ConfigProfile. One body, one spatial contract. Custom brick types typically extend CompositeBlock
+    from ConfigurableBlock. One body, one spatial contract. Custom brick types typically extend CompositeBlock
     or Block and lower to NativeBlock instances — NativeBlock itself is final and cannot be a
-    baseType. Do not extend ConfigProfile; it is only the parameter surface NativeBlock inherits.
+    baseType. Do not extend ConfigurableBlock or ConfigProfile; ConfigurableBlock is the parameter
+    surface NativeBlock inherits, and ConfigProfile is the ConfigSet profile type.
     A selectable collection of those profiles extends ConfigSet. Geometry blocks do not.
     
     2. Simple semantic Block — named domain type with defaults and a focused parameter surface;
@@ -43,14 +44,17 @@
     <see type="concept:DecisionFramework" relation="SeeAlso">
       Shared intent → pattern → parameter framework.
     </see>
-    <see type="mbcore:ConfigProfile" relation="Defines">
+    <see type="mbcore:ConfigurableBlock" relation="Defines">
       Config-conventional half of the native parameter SSOT.
+    </see>
+    <see type="mbcore:ConfigProfile" relation="Defines">
+      ConfigSet profile type. Extends ConfigurableBlock.
     </see>
     <see type="mbcore:ConfigSet" relation="Defines">
       Profile collection selected by the SCAD customizer.
     </see>
     <see type="mbcore:NativeBlock" relation="Defines">
-      Leaf geometry realization and, together with ConfigProfile, the parameter SSOT.
+      Leaf geometry realization and, together with ConfigurableBlock, the parameter SSOT.
     </see>
     <see type="mbcore:CompositeBlock" relation="Defines">
       Default composition aggregation _parts.

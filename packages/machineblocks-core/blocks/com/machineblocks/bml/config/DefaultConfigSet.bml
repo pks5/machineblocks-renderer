@@ -34,7 +34,31 @@
     <profiles override="true">
       <composition>
         <mbcore:ConfigProfile bml:id="default" name="Default" />
-        <mbcore:ConfigProfile bml:id="standard" name="Standard" />
+        <mbcore:ConfigProfile bml:id="calibration_test" name="Calibration Test"
+          baseAdjustment="{xNeg:0,xPos:0,yNeg:0,yPos:0,zNeg:0,zPos:0}"
+          baseWallThicknessAdjustment="-0.1"
+          holeXYGridOffsetZAdjustment="0"
+          holeXYGridSizeZAdjustment="0"
+          holeXYZAxleThicknessAdjustment="0"
+          holeXYZDiameterAdjustment="0.3"
+          holeXYZInsetDepthAdjustment="0"
+          holeXYZInsetThicknessAdjustment="0"
+          pinDiameterAdjustment="0"
+          printerLayerHeight="0.2"
+          printerNozzleDiameter="0.4"
+          recessAdjustment="Auto"
+          sizeAdjustment="{xNeg:-0.1,xPos:-0.1,yNeg:-0.1,yPos:-0.1,zPos:0}"
+          studCutoutDiameterAdjustment="0.2"
+          studCutoutHeightAdjustment="0.4"
+          studDiameterAdjustment="0.2"
+          studHeightAdjustment="0"
+          studHoleDiameterAdjustment="0.3"
+          tongueGrooveClampOffsetClearance="0"
+          tongueGrooveDepthClearance="Auto"
+          tongueGrooveThicknessClearance="0.1"
+          tongueThicknessAdjustment="0"
+          topPlateHeightAdjustment="-0.6"
+          tubeDiameterAdjustment="-0.1" />
       </composition>
     </profiles>
   </aggregations>
