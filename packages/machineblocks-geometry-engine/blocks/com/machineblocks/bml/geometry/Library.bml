@@ -12,7 +12,7 @@
     The MachineBlocks geometry engine contract library catalog
   </is>
   <version>
-    3.0.7
+    3.0.8
   </version>
   <documentation>
     Publishable contract library (com.machineblocks.bml.geometry.Library).
