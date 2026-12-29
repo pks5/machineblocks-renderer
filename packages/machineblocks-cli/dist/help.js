@@ -35,7 +35,8 @@ Commands:
   compile     Render selected Block and Set types to SCAD under the output directory (default scad).
               machineblocks compile <source-selector | file.bml> [--engine <id>] [--config-set <FQN>] [--out <dir>] [--json]
   init        Scaffold a BlockML project, record the MachineBlocks profile,
-              copy the core DefaultConfigSet as ConfigSet, and copy the core demo bricks.
+              copy the core DefaultConfigSet as ConfigSet, copy the core demo bricks,
+              and copy the core calibration templates.
               machineblocks init <package-fqn> [--src dir] [--no-install]
   update      Point @machineblocks/cli, @machineblocks/scad-render-target, @machineblocks/core,
               @machineblocks/scad-library, @blockml/cli, and @blockml/core at this CLI's versions.
@@ -143,8 +144,8 @@ export const INIT_HELP = `Usage: machineblocks init <package-fqn> [--src dir] [-
        machineblocks init --help
 
 When: turn a directory into a MachineBlocks project. Scaffolds a BlockML project,
-then records the MachineBlocks profile, copies the core DefaultConfigSet as ConfigSet, and copies
-the core demo bricks.
+then records the MachineBlocks profile, copies the core DefaultConfigSet as ConfigSet, copies
+the core demo bricks, and copies the core calibration templates.
 
 PACKAGE-FQN is a dotted package identifier (not …Library).
 Generated SCAD follows the package path unchanged under scad/.
@@ -190,6 +191,14 @@ files. Copied .bml files rewrite the core template bricks package identifier to
 PACKAGE-FQN.bricks. Other package identifiers stay. An existing file in
 the project bricks package stays put. A missing core bricks package
 exits 1.
+The project gains a calibration child package of PACKAGE-FQN. Init copies every
+file from the template calibration package of @machineblocks/core,
+including files added to that package later. It does not name the calibration
+files. Copied .bml files rewrite the core template calibration package identifier to
+PACKAGE-FQN.calibration. Other package identifiers stay, including the core
+calibration package that those templates extend. An existing file in
+the project calibration package stays put. A missing core template calibration
+package exits 1.
 CLAUDE.md (@AGENTS.md) is written when missing.
 
 Runs npm install, then generates AGENTS.md, unless --no-install is passed.

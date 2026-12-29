@@ -25,6 +25,8 @@ const CONFIG_SEGMENT = "config";
 const CONFIG_PACKAGE = `${MACHINEBLOCKS_NAMESPACE}.${TEMPLATE_SEGMENT}.${CONFIG_SEGMENT}`;
 const DEMO_BRICKS_SEGMENT = "bricks";
 const DEMO_BRICKS_PACKAGE = `${MACHINEBLOCKS_NAMESPACE}.${TEMPLATE_SEGMENT}.${DEMO_BRICKS_SEGMENT}`;
+const CALIBRATION_SEGMENT = "calibration";
+const CALIBRATION_PACKAGE = `${MACHINEBLOCKS_NAMESPACE}.${TEMPLATE_SEGMENT}.${CALIBRATION_SEGMENT}`;
 export function runInit(args, rootDir) {
     const scaffold = initProject({
         packageFqn: args.packageFqn,
@@ -71,6 +73,11 @@ export function runInit(args, rootDir) {
     lines.push(...bricks.lines);
     if (bricks.code !== 0) {
         return { code: bricks.code, lines };
+    }
+    const calibration = ensureTemplateCalibration(rootDir, srcDir, args.packageFqn);
+    lines.push(...calibration.lines);
+    if (calibration.code !== 0) {
+        return { code: calibration.code, lines };
     }
     if (args.noInstall) {
         return { code: 0, lines };
@@ -233,11 +240,18 @@ function ensureDefaultConfigSet(rootDir, srcDir, packageFqn) {
 }
 /** Copies every file from the core template bricks package and rewrites that package to the project. */
 function ensureDemoBricks(rootDir, srcDir, packageFqn) {
-    const sourceDir = coreBricksDir();
+    return copyTemplatePackage(rootDir, srcDir, packageFqn, DEMO_BRICKS_SEGMENT, DEMO_BRICKS_PACKAGE, "Demo bricks");
+}
+/** Copies every file from the core template calibration package and rewrites that package to the project. */
+function ensureTemplateCalibration(rootDir, srcDir, packageFqn) {
+    return copyTemplatePackage(rootDir, srcDir, packageFqn, CALIBRATION_SEGMENT, CALIBRATION_PACKAGE, "Calibration templates");
+}
+function copyTemplatePackage(rootDir, srcDir, packageFqn, segment, sourcePackage, label) {
+    const sourceDir = coreTemplateDir(segment);
     if (sourceDir === undefined) {
-        return { code: 1, lines: [`Demo bricks package not found in ${MACHINEBLOCKS_CORE}.`] };
+        return { code: 1, lines: [`${label} package not found in ${MACHINEBLOCKS_CORE}.`] };
     }
-    const targetPackage = `${packageFqn}.${DEMO_BRICKS_SEGMENT}`;
+    const targetPackage = `${packageFqn}.${segment}`;
     const targetDir = join(rootDir, srcDir, ...targetPackage.split("."));
     const lines = [];
     try {
@@ -252,7 +266,7 @@ function ensureDemoBricks(rootDir, srcDir, packageFqn) {
             }
             mkdirSync(dirname(to), { recursive: true });
             if (relativeFile.endsWith(".bml")) {
-                const rewritten = readFileSync(from, "utf8").split(DEMO_BRICKS_PACKAGE).join(targetPackage);
+                const rewritten = readFileSync(from, "utf8").split(sourcePackage).join(targetPackage);
                 writeFileSync(to, rewritten, "utf8");
             }
             else {
@@ -262,7 +276,7 @@ function ensureDemoBricks(rootDir, srcDir, packageFqn) {
         }
     }
     catch {
-        return { code: 1, lines: [`Failed to copy demo bricks into ${displayPath(targetDir, rootDir)}`] };
+        return { code: 1, lines: [`Failed to copy ${label.toLowerCase()} into ${displayPath(targetDir, rootDir)}`] };
     }
     return { code: 0, lines };
 }
@@ -274,13 +288,13 @@ function coreConfigSetFile() {
     const filePath = join(libraryDir, TEMPLATE_SEGMENT, CONFIG_SEGMENT, DEFAULT_CONFIG_SET_FILE);
     return existsSync(filePath) ? filePath : undefined;
 }
-function coreBricksDir() {
+function coreTemplateDir(segment) {
     const libraryDir = coreLibraryDir();
     if (libraryDir === undefined) {
         return undefined;
     }
-    const bricksDir = join(libraryDir, TEMPLATE_SEGMENT, DEMO_BRICKS_SEGMENT);
-    return existsSync(bricksDir) ? bricksDir : undefined;
+    const templateDir = join(libraryDir, TEMPLATE_SEGMENT, segment);
+    return existsSync(templateDir) ? templateDir : undefined;
 }
 function coreLibraryDir() {
     try {

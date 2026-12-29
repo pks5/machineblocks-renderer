@@ -1,0 +1,15 @@
+<cal:Calibrator xmlns="http://blockml.org/bml"
+  xmlns:cal="com.machineblocks.bml.template.calibration"
+  xmlns:mbcal="com.machineblocks.bml.calibration">
+
+  <baseType>
+    mbcal:Calibrator
+  </baseType>
+  <is>
+    Project calibrator
+  </is>
+  <documentation>
+    Empty project template that extends the core Calibrator. Compile this
+    block to print the calibration sheet without copying the core definition.
+  </documentation>
+</cal:Calibrator>

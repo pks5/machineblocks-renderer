@@ -895,6 +895,38 @@ describe("machineblocks init", () => {
     expect(readFileSync(keep, "utf8")).toBe("keep\n");
   });
 
+  it("copies every core calibration template into a project calibration package", async () => {
+    const root = emptyDir();
+    const sourceDir = join(
+      dirname(fileURLToPath(import.meta.url)),
+      "../../machineblocks-core/blocks/com/machineblocks/bml/template/calibration",
+    );
+    const sourceFiles = readdirSync(sourceDir).filter((name) => name.endsWith(".bml")).sort();
+
+    const result = await execute(["init", "com.acme.mybricks", "--no-install"], root);
+
+    expect(result.code).toBe(0);
+    expect(sourceFiles.length).toBeGreaterThan(0);
+    for (const name of sourceFiles) {
+      const copied = readFileSync(join(root, "blocks/com/acme/mybricks/calibration", name), "utf8");
+      const original = readFileSync(join(sourceDir, name), "utf8");
+      expect(copied).toBe(
+        original.split("com.machineblocks.bml.template.calibration").join("com.acme.mybricks.calibration"),
+      );
+      expect(copied).toContain("com.acme.mybricks.calibration");
+      expect(copied).not.toContain("com.machineblocks.bml.template.calibration");
+      expect(copied).toContain("com.machineblocks.bml.calibration");
+      expect(result.lines.join("\n")).toContain(`Created blocks/com/acme/mybricks/calibration/${name}`);
+    }
+
+    const keep = join(root, "blocks/com/acme/mybricks/calibration", sourceFiles[0]!);
+    writeFileSync(keep, "keep\n");
+    const again = await execute(["init", "com.acme.mybricks", "--no-install"], root);
+    expect(again.code).toBe(0);
+    expect(again.lines.join("\n")).toContain(`Skipped existing blocks/com/acme/mybricks/calibration/${sourceFiles[0]}`);
+    expect(readFileSync(keep, "utf8")).toBe("keep\n");
+  });
+
   it("copies the core DefaultConfigSet template as ConfigSet and leaves an existing ConfigSet in place", async () => {
     const root = emptyDir();
     const source = join(
@@ -943,6 +975,7 @@ describe("machineblocks init", () => {
     expect(existsSync(join(root, "src/com/example/bml/Library.bml"))).toBe(true);
     expect(existsSync(join(root, "src/com/example/bml/config/ConfigSet.bml"))).toBe(true);
     expect(existsSync(join(root, "src/com/example/bml/bricks"))).toBe(true);
+    expect(existsSync(join(root, "src/com/example/bml/calibration"))).toBe(true);
   });
 
   it("accepts a package FQN without a bml segment and does not warn", async () => {

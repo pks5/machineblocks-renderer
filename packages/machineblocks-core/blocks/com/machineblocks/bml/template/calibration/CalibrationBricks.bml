@@ -1,0 +1,15 @@
+<cal:CalibrationBricks xmlns="http://blockml.org/bml"
+  xmlns:cal="com.machineblocks.bml.template.calibration"
+  xmlns:mbcal="com.machineblocks.bml.calibration">
+
+  <baseType>
+    mbcal:CalibrationBricks
+  </baseType>
+  <is>
+    Project calibration bricks
+  </is>
+  <documentation>
+    Empty project template that extends the core CalibrationBricks. Compile this
+    block to print the calibration row without copying the core definition.
+  </documentation>
+</cal:CalibrationBricks>
