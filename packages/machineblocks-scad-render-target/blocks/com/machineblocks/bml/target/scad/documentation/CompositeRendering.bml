@@ -14,6 +14,19 @@
     A composite block (non-empty composition) is a wrapper mb_block() with
     nested child calls, inside a typed module named by FqnNaming.
 
+    Children are the effective _parts composition. When the block does not
+    author _parts, the nearest ancestor that does is used, including its
+    children, directives, and beans. An authored _parts, including an empty
+    override, replaces the inherited composition. The same rule applies to
+    other aggregations this target reads.
+
+    The module emits effective properties that have a value and that this
+    block or a domain ancestor declares. Properties that only
+    com.machineblocks.bml.core.Block or CompositeBlock declare stay on the
+    wrapper getters when this block does not declare them. A project block
+    that extends a composite such as Calibrator and authors neither children
+    nor properties therefore renders the inherited sheet.
+
     Module body order:
 
     1. Native parameters via mb_param_* getters.
@@ -100,19 +113,19 @@
 
     Service beans:
 
-    A bml:bean in any composition of a block is visible in that block's
-    expressions. bml:scope="context" also makes it visible in the block's
-    Sub-Blocks, at any depth. @bean.capability(...) calls the OpenSCAD
+    A bml:bean in any effective composition of a block is visible in that
+    block's expressions. bml:scope="context" also makes it visible in the
+    block's Sub-Blocks, at any depth. @bean.capability(...) calls the OpenSCAD
     implementation of that capability on the bean type or its nearest
     ancestor. Each implementing block's OpenSCAD implementations are written
     once under "Optional Global Functions" (see ExpressionRenderer).
 
     Wrapper decision:
 
-    - 0 children and custom processor logic — that logic renders; no wrapper.
-    - 0 children and no custom processor — diagnostic MB_EMPTY_BLOCK.
-    - exactly 1 child — no wrapper; the child is rendered directly.
-    - 2 or more children — automatic wrapper. Children render inside it.
+    - 0 effective children and custom processor logic — that logic renders; no wrapper.
+    - 0 effective children and no custom processor — diagnostic MB_EMPTY_BLOCK.
+    - exactly 1 effective child — no wrapper; the child is rendered directly.
+    - 2 or more effective children — automatic wrapper. Children render inside it.
 
     The wrapper always sets base false and studs false, ignoring the block's
     own base and studs. The wrapper is a layout container. Geometry is the

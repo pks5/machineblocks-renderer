@@ -409,7 +409,7 @@ export function enumOptions(fqn, registry) {
         return undefined;
     }
     const options = [];
-    for (const child of compositionChildren(block, "values")) {
+    for (const child of compositionChildren(block, "values", registry)) {
         if (child.kind !== "blockInstance") {
             continue;
         }

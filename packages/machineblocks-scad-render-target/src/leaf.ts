@@ -3,6 +3,7 @@ import type { RenderContext, RenderOutput } from "@blockml/compiler";
 import { resolveEffectiveMembers } from "@blockml/framework";
 import { loadConfigPrelude, type ConfigPrelude } from "./config-set.js";
 import { compositionChildren } from "./composition.js";
+import { renderProperties } from "./effective.js";
 import {
   formatCustomizer,
   formatHidden,
@@ -56,11 +57,11 @@ export function buildLeafFile(
   configSet: string | undefined,
 ): { output: RenderOutput; section?: LeafSection } {
   const source = block.source ?? { file: "", line: 1, column: 1 };
-  const child = singleNativeBlock(block);
+  const child = singleNativeBlock(block, registry);
   if (!child) {
     return failed(errorOutput(LEAF_VALUE_UNSUPPORTED, "A leaf block needs exactly one NativeBlock child.", source));
   }
-  const properties = block.members.filter((member): member is PropertyDefinition => member.kind === "property");
+  const properties = renderProperties(block, registry);
   const nativeNames = nativeNamesOf(registry);
   const scope: LowerScope = { registry, properties: propertyTypesOf(properties), locals: new Set() };
   const slots = new Map<string, Slot>();
@@ -218,8 +219,8 @@ function lowerValue(
   return { ok: true, scad: encoded.scad, constant: true, codec: encoded.codec, value: encoded.value };
 }
 
-function singleNativeBlock(block: BlockDefinition): BlockInstance | undefined {
-  const children = compositionChildren(block, "parts");
+function singleNativeBlock(block: BlockDefinition, registry: Registry): BlockInstance | undefined {
+  const children = compositionChildren(block, "parts", registry);
   const only = children.length === 1 ? children[0] : undefined;
   if (!only || only.kind !== "blockInstance" || only.instance.typeFqn !== NATIVE_BLOCK_FQN) {
     return undefined;

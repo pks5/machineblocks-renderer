@@ -12,7 +12,7 @@ const COLOR_DROPDOWN = "[#58B99D:Turquoise, #4A9E86:Green Sea, #65C97A:Emerald, 
 export function renderSetFile(block, outputRelativePath, outputBasePath, mbLibPath, registry, configSet) {
     const source = block.source ?? { file: "", line: 1, column: 1 };
     const placements = [];
-    for (const child of compositionChildren(block, "parts")) {
+    for (const child of compositionChildren(block, "parts", registry)) {
         if (child.kind !== "blockInstance") {
             continue;
         }
@@ -22,7 +22,7 @@ export function renderSetFile(block, outputRelativePath, outputBasePath, mbLibPa
         }
         placements.push(placement);
     }
-    const ordered = orderBySteps(block, placements);
+    const ordered = orderBySteps(block, placements, registry);
     const moduleName = moduleNameForManifestation(block.type);
     const filename = outputRelativePath.split("/").pop() ?? `${block.name}.scad`;
     const outputDir = dirnamePosix(joinPosix(outputBasePath, outputRelativePath));
@@ -37,8 +37,8 @@ export function renderSetFile(block, outputRelativePath, outputBasePath, mbLibPa
     ];
     const instances = distinctById(ordered);
     const firstId = escapeScad(ordered[0]?.id ?? "00001");
-    const baseColorValue = escapeScad(literalColor(block, "baseColor", "#EAC645"));
-    const highlightColorValue = escapeScad(literalColor(block, "highlightColor", "#55AB68"));
+    const baseColorValue = escapeScad(literalColor(block, "baseColor", "#EAC645", registry));
+    const highlightColorValue = escapeScad(literalColor(block, "highlightColor", "#55AB68", registry));
     const stepMax = Math.max(ordered.length - 1, 0);
     const steps = ordered
         .map((placement) => `    ["${escapeScad(placement.id)}", ${placement.size}, ${placement.direction}, ${placement.offset}]`)
@@ -288,8 +288,8 @@ function distinctById(placements) {
     }
     return instances;
 }
-function literalColor(block, name, fallback) {
-    const property = block.members.find((member) => member.kind === "property" && member.name === name);
+function literalColor(block, name, fallback, registry) {
+    const property = resolveEffectiveMembers(block, registry).find((member) => member.kind === "property" && member.name === name);
     if (property &&
         property.kind === "property" &&
         property.value?.kind === "literal" &&
@@ -399,8 +399,8 @@ function propertyOn(typeFqn, name, registry) {
     const property = resolveEffectiveMembers(definition, registry).find((member) => member.kind === "property" && member.name === name);
     return property?.kind === "property" ? property : undefined;
 }
-function orderBySteps(block, placements) {
-    const steps = compositionChildren(block, "steps").flatMap((child) => {
+function orderBySteps(block, placements, registry) {
+    const steps = compositionChildren(block, "steps", registry).flatMap((child) => {
         if (child.kind !== "blockInstance") {
             return [];
         }

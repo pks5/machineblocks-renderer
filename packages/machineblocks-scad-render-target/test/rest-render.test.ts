@@ -100,6 +100,46 @@ describe("composite, set, presets, source map", () => {
     expect(result.diagnostics?.map((diagnostic) => diagnostic.code)).toEqual(["MB_EMPTY_BLOCK"]);
   });
 
+  it("renders inherited children of a block that authors none", () => {
+    const sheet = document(
+      `<examples:Sheet xmlns="http://blockml.org/bml"
+  xmlns:bml="org.blockml.bml.annotation.BmlAnnotation"
+  xmlns:examples="com.machineblocks.bml.examples"
+  xmlns:mbcore="com.machineblocks.bml.core"
+  xmlns:type="org.blockml.bml.type">
+  <baseType>mbcore:Block</baseType>
+  <is>A sheet with two parts</is>
+  <properties>
+    <label type="type:Text"><value>cal</value></label>
+  </properties>
+  <aggregations>
+    <_parts override="true">
+      <composition>
+        <mbcore:NativeBlock bml:id="left" text="\${ label }" />
+        <mbcore:NativeBlock bml:id="right" text="\${ label }" />
+      </composition>
+    </_parts>
+  </aggregations>
+</examples:Sheet>`,
+      "sheet.bml",
+    );
+    const result = render(
+      `<examples:ProjectSheet xmlns="http://blockml.org/bml"
+  xmlns:examples="com.machineblocks.bml.examples">
+  <baseType>examples:Sheet</baseType>
+  <is>Project sheet</is>
+</examples:ProjectSheet>`,
+      "project-sheet.bml",
+      [document(NATIVE, "native.bml"), sheet],
+    );
+    expect(result.diagnostics ?? []).toEqual([]);
+    const content = result.files[0]?.content ?? "";
+    expect(content).toContain("module mb__com__machineblocks__bml__examples__ProjectSheet(config = undef, settings = undef)");
+    expect(content).toContain('label = mb_param(config, settings, "label", "cal");');
+    expect(content).toContain('gen_part_left = "left";');
+    expect(content).toContain('gen_part_right = "right";');
+  });
+
   it("emits STEPS and instance modules for a set", () => {
     const result = render(
       `<?xml version="1.0"?>

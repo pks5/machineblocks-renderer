@@ -61,9 +61,10 @@
     - derived — the value is a non-constant expression. The module computes
       it, so -D cannot change it. The entry carries the BML expression for
       display.
-    - notEmitted — the property has no variable in the main file. It is
-      inherited and not declared by the block, or it is declared without a
-      value, or, on the leaf path, no NativeBlock setting reads it.
+    - notEmitted — the property has no variable in the main file. The writer
+      did not emit it: it is declared without a value, it is declared only
+      on Block or CompositeBlock and this block does not declare it, or, on
+      the leaf path, no NativeBlock setting reads it.
     - unsupported — the type or the value cannot be translated. The entry
       carries the reason.
 

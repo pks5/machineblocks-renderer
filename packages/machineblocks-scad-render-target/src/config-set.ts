@@ -138,7 +138,7 @@ function readProfiles(
   const source = block.source ?? { file: "", line: 1, column: 1 };
   const profiles: Profile[] = [];
   const seen = new Set<string>();
-  for (const child of compositionChildren(block, "profiles")) {
+  for (const child of compositionChildren(block, "profiles", registry)) {
     if (child.kind !== "blockInstance") {
       continue;
     }

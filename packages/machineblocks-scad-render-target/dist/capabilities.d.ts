@@ -16,9 +16,9 @@ export interface ImplementationError {
 }
 /**
  * Beans visible in `block`: context beans of the enclosing definitions, then
- * every bean bound in the block's own compositions.
+ * every bean bound in the block's effective compositions.
  */
-export declare function beansIn(block: BlockDefinition, enclosing?: BeanScope): Map<string, BeanBinding>;
+export declare function beansIn(block: BlockDefinition, enclosing?: BeanScope, registry?: Registry): Map<string, BeanBinding>;
 /**
  * OpenSCAD capability implementations used by one generated file.
  * Every function and module an implementation declares is prefixed with the

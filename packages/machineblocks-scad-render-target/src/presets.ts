@@ -13,7 +13,7 @@ export function renderPresetFile(
   outputRelativePaths: readonly string[],
   targetFqn: string,
 ): RenderOutput {
-  const instances = compositionChildren(block, "presets").flatMap((child) =>
+  const instances = compositionChildren(block, "presets", registry).flatMap((child) =>
     child.kind === "blockInstance" ? [child.instance] : [],
   );
   // The merge is the framework's, so the JSON and an editor resolve presets alike.

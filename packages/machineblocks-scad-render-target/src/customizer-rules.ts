@@ -105,7 +105,7 @@ export function readCustomizerRules(
     return { ok: true, rules: { splits: [], axes: [], components: [], sentinels: [] } };
   }
   const splits: SplitRule[] = [];
-  for (const child of compositionChildren(document.block, "splits")) {
+  for (const child of compositionChildren(document.block, "splits", registry)) {
     if (child.kind !== "blockInstance" || child.instance.typeFqn !== TYPE_SPLIT_FQN) {
       return { ok: false, message: "CustomizerRules.splits contains a value that is not a TypeSplit." };
     }
@@ -116,7 +116,7 @@ export function readCustomizerRules(
     splits.push(rule.rule);
   }
   const axes: AxisRule[] = [];
-  for (const child of compositionChildren(document.block, "axes")) {
+  for (const child of compositionChildren(document.block, "axes", registry)) {
     if (child.kind !== "blockInstance" || child.instance.typeFqn !== AXIS_VECTOR_FQN) {
       return { ok: false, message: "CustomizerRules.axes contains a value that is not an AxisVector." };
     }
@@ -127,7 +127,7 @@ export function readCustomizerRules(
     axes.push(rule.rule);
   }
   const components: AxisRule[] = [];
-  for (const child of compositionChildren(document.block, "components")) {
+  for (const child of compositionChildren(document.block, "components", registry)) {
     if (child.kind !== "blockInstance" || child.instance.typeFqn !== AXIS_COMPONENTS_FQN) {
       return { ok: false, message: "CustomizerRules.components contains a value that is not an AxisComponents." };
     }
@@ -138,7 +138,7 @@ export function readCustomizerRules(
     components.push(rule.rule);
   }
   const sentinels: SentinelRule[] = [];
-  for (const child of compositionChildren(document.block, "rules")) {
+  for (const child of compositionChildren(document.block, "rules", registry)) {
     if (child.kind !== "blockInstance" || child.instance.typeFqn !== SENTINEL_TOGGLE_FQN) {
       return { ok: false, message: "CustomizerRules.rules contains a value that is not a SentinelToggle." };
     }

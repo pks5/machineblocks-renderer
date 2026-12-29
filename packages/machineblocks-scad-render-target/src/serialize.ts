@@ -511,7 +511,7 @@ export function enumOptions(fqn: string, registry: TypeRegistry | undefined): En
     return undefined;
   }
   const options: EnumOption[] = [];
-  for (const child of compositionChildren(block, "values")) {
+  for (const child of compositionChildren(block, "values", registry)) {
     if (child.kind !== "blockInstance") {
       continue;
     }

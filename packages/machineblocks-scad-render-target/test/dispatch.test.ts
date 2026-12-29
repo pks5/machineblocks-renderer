@@ -20,6 +20,34 @@ describe("composition and dispatch", () => {
     expect(hasDirectives(block)).toBe(false);
   });
 
+  it("inherits parts from the nearest ancestor that declares them", () => {
+    const child = { kind: "blockInstance" as const, instance: { typeFqn: "com.example.Part", memberValues: {} } };
+    const registry = new TypeRegistry();
+    registry.register({
+      block: {
+        type: "com.example.Sheet",
+        name: "Sheet",
+        members: [{ kind: "aggregation", name: "parts", composition: { aggregationName: "parts", children: [child] } }],
+        compositions: [{ aggregationName: "parts", children: [child] }],
+        subBlocks: [],
+        embeddedBlocks: [],
+      },
+      source: { filePath: "sheet.bml" },
+    } as never);
+    const project = {
+      type: "com.example.ProjectSheet",
+      name: "ProjectSheet",
+      baseType: "com.example.Sheet",
+      members: [],
+      compositions: [],
+      subBlocks: [],
+      embeddedBlocks: [],
+    } as unknown as BlockDefinition;
+    registry.register({ block: project, source: { filePath: "project.bml" } } as never);
+    expect(compositionChildren(project, "parts", registry)).toEqual([child]);
+    expect(compositionChildren(project, "parts")).toEqual([]);
+  });
+
   it("selects a processor from a delegate when the host has none", () => {
     const processor: BlockProcessor = {
       baseType: "com.example.Host",

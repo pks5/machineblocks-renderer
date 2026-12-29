@@ -125,20 +125,20 @@ function planOf(block: BlockDefinition, registry: Registry, section: LeafSection
     const declared = own.get(member.name);
     if (declared?.value?.kind === "literal") {
       entry.value = declared.value.value;
+    } else if (!declared && member.value?.kind === "literal") {
+      entry.value = member.value.value;
     }
     properties.push(entry);
-    if (!declared) {
-      entry.reason = `Inherited from ${entry.declaredBy}; ${block.type} does not declare it, so the file has no variable.`;
-      continue;
-    }
     const value = values.get(member.name);
     if (!value) {
-      entry.reason = "Declared without a value; the file has no variable.";
+      entry.reason = declared
+        ? "Declared without a value; the file has no variable."
+        : `Inherited from ${entry.declaredBy}; ${block.type} does not declare it, so the file has no variable.`;
       continue;
     }
     if (!value.constant) {
       entry.status = "derived";
-      entry.expression = expressionOf(declared) ?? value.scad;
+      entry.expression = expressionOf(declared ?? member) ?? value.scad;
       entry.reason = "The module computes the value; -D cannot change it.";
       continue;
     }
@@ -155,8 +155,9 @@ function planOf(block: BlockDefinition, registry: Registry, section: LeafSection
     bind(entry, value, projection);
   }
   if (section.path === "leaf") {
+    const propertyNames = new Set(properties.map((property) => property.name));
     for (const slot of section.slots) {
-      if (slot.constant && !own.has(slot.name)) {
+      if (slot.constant && !propertyNames.has(slot.name)) {
         variables.push(...ownedVariables(slot.name, slot, undefined, "native"));
       }
     }

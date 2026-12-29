@@ -34,7 +34,7 @@ export function renderSetFile(
 ): RenderOutput {
   const source = block.source ?? { file: "", line: 1, column: 1 };
   const placements: Placement[] = [];
-  for (const child of compositionChildren(block, "parts")) {
+  for (const child of compositionChildren(block, "parts", registry)) {
     if (child.kind !== "blockInstance") {
       continue;
     }
@@ -44,7 +44,7 @@ export function renderSetFile(
     }
     placements.push(placement);
   }
-  const ordered = orderBySteps(block, placements);
+  const ordered = orderBySteps(block, placements, registry);
   const moduleName = moduleNameForManifestation(block.type);
   const filename = outputRelativePath.split("/").pop() ?? `${block.name}.scad`;
   const outputDir = dirnamePosix(joinPosix(outputBasePath, outputRelativePath));
@@ -59,8 +59,8 @@ export function renderSetFile(
   ];
   const instances = distinctById(ordered);
   const firstId = escapeScad(ordered[0]?.id ?? "00001");
-  const baseColorValue = escapeScad(literalColor(block, "baseColor", "#EAC645"));
-  const highlightColorValue = escapeScad(literalColor(block, "highlightColor", "#55AB68"));
+  const baseColorValue = escapeScad(literalColor(block, "baseColor", "#EAC645", registry));
+  const highlightColorValue = escapeScad(literalColor(block, "highlightColor", "#55AB68", registry));
   const stepMax = Math.max(ordered.length - 1, 0);
   const steps = ordered
     .map(
@@ -318,8 +318,8 @@ function distinctById(placements: readonly Placement[]): Placement[] {
   return instances;
 }
 
-function literalColor(block: BlockDefinition, name: string, fallback: string): string {
-  const property = block.members.find((member) => member.kind === "property" && member.name === name);
+function literalColor(block: BlockDefinition, name: string, fallback: string, registry: Registry): string {
+  const property = resolveEffectiveMembers(block, registry).find((member) => member.kind === "property" && member.name === name);
   if (
     property &&
     property.kind === "property" &&
@@ -442,8 +442,8 @@ function propertyOn(typeFqn: string, name: string, registry: Registry): Property
   return property?.kind === "property" ? property : undefined;
 }
 
-function orderBySteps(block: BlockDefinition, placements: readonly Placement[]): Placement[] {
-  const steps = compositionChildren(block, "steps").flatMap((child) => {
+function orderBySteps(block: BlockDefinition, placements: readonly Placement[], registry: Registry): Placement[] {
+  const steps = compositionChildren(block, "steps", registry).flatMap((child) => {
     if (child.kind !== "blockInstance") {
       return [];
     }

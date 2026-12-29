@@ -1,26 +1,25 @@
+import { effectiveCompositions } from "@machineblocks/render";
 import { FUNCTION_NO_RUNTIME, IMPLEMENTATION_UNSUPPORTED } from "./diagnostics.js";
 import { scadMathCall } from "./lower.js";
 import { moduleNameForManifestation } from "./naming.js";
 export const OPENSCAD_LANGUAGE = "org.blockml.bml.language.OpenSCAD";
 /**
  * Beans visible in `block`: context beans of the enclosing definitions, then
- * every bean bound in the block's own compositions.
+ * every bean bound in the block's effective compositions.
  */
-export function beansIn(block, enclosing = new Map()) {
+export function beansIn(block, enclosing = new Map(), registry) {
     const visible = new Map();
     for (const [name, binding] of enclosing) {
         if (binding.scope === "context") {
             visible.set(name, binding);
         }
     }
-    const nodes = block.compositions.flatMap((composition) => composition.children);
-    if (block.compositions.length === 0) {
-        for (const member of block.members) {
-            if (member.kind === "aggregation" && member.composition) {
-                nodes.push(...member.composition.children);
-            }
-        }
-    }
+    const compositions = registry
+        ? effectiveCompositions(block, registry)
+        : block.compositions.length > 0
+            ? block.compositions
+            : block.members.flatMap((member) => member.kind === "aggregation" && member.composition ? [member.composition] : []);
+    const nodes = compositions.flatMap((composition) => composition.children);
     collectBeans(nodes, visible);
     return visible;
 }

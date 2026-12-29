@@ -30,7 +30,7 @@ export {
   type ProcessorRef,
 } from "./dispatch.js";
 export { presetTarget, type PresetTarget } from "./preset-target.js";
-export { compositionChildren, hasDirectives } from "./composition.js";
+export { compositionChildren, compositionTemplate, effectiveCompositions, hasDirectives } from "./composition.js";
 export {
   blocksRootFromFile,
   generatedFilePath,

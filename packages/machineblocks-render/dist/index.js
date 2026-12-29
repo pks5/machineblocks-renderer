@@ -4,7 +4,7 @@ export { dirnamePosix, joinPosix, relativePosix } from "./paths.js";
 export { jsonOutputPath, pathForManifestation } from "./naming.js";
 export { baseTypeChain, isConfigSet, isRenderBlock, selectProcessor, } from "./dispatch.js";
 export { presetTarget } from "./preset-target.js";
-export { compositionChildren, hasDirectives } from "./composition.js";
+export { compositionChildren, compositionTemplate, effectiveCompositions, hasDirectives } from "./composition.js";
 export { blocksRootFromFile, generatedFilePath, isInside, normalize, packageRootOf, sourceRootFor, } from "./project.js";
 export { checkOutputPath } from "./output-checks.js";
 export { orderByDependencies, referencedNames } from "./property-order.js";

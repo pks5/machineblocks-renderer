@@ -44,12 +44,14 @@
     the wrapper module in CompositeRendering.
 
     Exactly one NativeBlock child, no Sub-Blocks, and no bml:each, bml:if,
-    or bml:with, uses this module. A block with Sub-Blocks uses the
+    or bml:with, uses this module. The child and the directives are the
+    effective composition (CompositeRendering). A block with Sub-Blocks uses the
     composite path so the Sub-Block modules are written into its file.
     A derived property (non-constant expression) is computed in the module
     and is not a customizer variable, the same as in CompositeRendering. A composition that carries those directives uses the composite
-    path so the directives can expand. Zero children returns files: [] and
+    path so the directives can expand. Zero effective children returns files: [] and
     diagnostic MB_EMPTY_BLOCK. Two or more children use the composite module.
+    The leaf module emits the same effective properties as CompositeRendering.
     A parameter this target cannot lower returns files: [] and diagnostic
     BML_LEAF_VALUE_UNSUPPORTED. The file is not written with an undefined
     variable in its place.

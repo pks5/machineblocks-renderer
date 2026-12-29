@@ -3,7 +3,7 @@ import { compositionChildren } from "./composition.js";
 import { PRESET_CYCLE, errorOutput } from "./diagnostics.js";
 import { presetParameterValue } from "./serialize.js";
 export function renderPresetFile(block, registry, outputRelativePaths, targetFqn) {
-    const instances = compositionChildren(block, "presets").flatMap((child) => child.kind === "blockInstance" ? [child.instance] : []);
+    const instances = compositionChildren(block, "presets", registry).flatMap((child) => child.kind === "blockInstance" ? [child.instance] : []);
     // The merge is the framework's, so the JSON and an editor resolve presets alike.
     const merged = resolvePresets(instances, { file: block.source?.file ?? "" });
     const cycle = merged.diagnostics.find((diagnostic) => diagnostic.code === PRESET_CYCLE);

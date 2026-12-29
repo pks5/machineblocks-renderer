@@ -1,6 +1,7 @@
 import { resolveEffectiveMembers } from "@blockml/framework";
 import { loadConfigPrelude } from "./config-set.js";
 import { compositionChildren } from "./composition.js";
+import { renderProperties } from "./effective.js";
 import { formatCustomizer, formatHidden, projectionsOf, readCustomizerRules, } from "./customizer-rules.js";
 import { CUSTOMIZER_RULE_INVALID, LEAF_VALUE_UNSUPPORTED, PROPERTY_CYCLE, errorOutput } from "./diagnostics.js";
 import { lowerExpression, propertyTypesOf } from "./lower.js";
@@ -13,11 +14,11 @@ const FIXED = ["size", "align", "offset", "direction"];
 /** The leaf file and, on success, the section data it was written from. */
 export function buildLeafFile(block, outputRelativePath, outputBasePath, mbLibPath, registry, configSet) {
     const source = block.source ?? { file: "", line: 1, column: 1 };
-    const child = singleNativeBlock(block);
+    const child = singleNativeBlock(block, registry);
     if (!child) {
         return failed(errorOutput(LEAF_VALUE_UNSUPPORTED, "A leaf block needs exactly one NativeBlock child.", source));
     }
-    const properties = block.members.filter((member) => member.kind === "property");
+    const properties = renderProperties(block, registry);
     const nativeNames = nativeNamesOf(registry);
     const scope = { registry, properties: propertyTypesOf(properties), locals: new Set() };
     const slots = new Map();
@@ -158,8 +159,8 @@ function lowerValue(member, parameterType, scope) {
     }
     return { ok: true, scad: encoded.scad, constant: true, codec: encoded.codec, value: encoded.value };
 }
-function singleNativeBlock(block) {
-    const children = compositionChildren(block, "parts");
+function singleNativeBlock(block, registry) {
+    const children = compositionChildren(block, "parts", registry);
     const only = children.length === 1 ? children[0] : undefined;
     if (!only || only.kind !== "blockInstance" || only.instance.typeFqn !== NATIVE_BLOCK_FQN) {
         return undefined;

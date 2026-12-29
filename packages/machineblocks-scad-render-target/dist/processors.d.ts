@@ -46,5 +46,5 @@ export declare function buildBlockFile(block: BlockDefinition, outputRelativePat
     section?: LeafSection | CompositeSection;
 };
 /** Leaf path: no directives, no Sub-Blocks, and one NativeBlock child. */
-export declare function isLeafBlock(block: BlockDefinition): boolean;
+export declare function isLeafBlock(block: BlockDefinition, registry: RenderContext["session"]["typeRegistry"]): boolean;
 //# sourceMappingURL=processors.d.ts.map

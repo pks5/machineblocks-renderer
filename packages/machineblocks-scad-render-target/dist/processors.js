@@ -25,7 +25,7 @@ export class ScadSetProcessor {
         if (!mbLibPath) {
             return errorOutput(MB_LIB_PATH_MISSING, MB_LIB_PATH_MESSAGE, blockSource(block));
         }
-        if (hasDirectives(block)) {
+        if (hasDirectives(block, context.session.typeRegistry)) {
             return errorOutput(DIRECTIVE_DEFERRED, "bml:each, bml:if, and bml:with are not expanded for a Set.", blockSource(block));
         }
         return renderSetFile(block, context.outputRelativePath, context.session.outputBasePath, mbLibPath, context.session.typeRegistry, this.options.current.configSet);
@@ -94,17 +94,17 @@ export class ScadBlockProcessor {
 }
 /** The main file of a block on the block path, leaf or composite, with its customizer section data. */
 export function buildBlockFile(block, outputRelativePath, outputBasePath, mbLibPath, registry, configSet) {
-    if (compositionChildren(block, "parts").length === 0) {
+    if (compositionChildren(block, "parts", registry).length === 0) {
         return { output: errorOutput(EMPTY_BLOCK, "A block with no children has nothing to render.", blockSource(block)) };
     }
-    const build = isLeafBlock(block) ? buildLeafFile : buildCompositeFile;
+    const build = isLeafBlock(block, registry) ? buildLeafFile : buildCompositeFile;
     return build(block, outputRelativePath, outputBasePath, mbLibPath, registry, configSet);
 }
 /** Leaf path: no directives, no Sub-Blocks, and one NativeBlock child. */
-export function isLeafBlock(block) {
-    const parts = compositionChildren(block, "parts");
+export function isLeafBlock(block, registry) {
+    const parts = compositionChildren(block, "parts", registry);
     const only = parts.length === 1 ? parts[0] : undefined;
-    return (!hasDirectives(block) &&
+    return (!hasDirectives(block, registry) &&
         block.subBlocks.length === 0 &&
         only?.kind === "blockInstance" &&
         only.instance.typeFqn === NATIVE_BLOCK_FQN);

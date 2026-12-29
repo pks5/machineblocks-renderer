@@ -1,7 +1,8 @@
 import { parseExpression, resolveEffectiveMembers } from "@blockml/framework";
 import { beansIn, ScadFunctions } from "./capabilities.js";
 import { loadConfigPrelude } from "./config-set.js";
-import { compositionChildren } from "./composition.js";
+import { compositionChildren, compositionTemplate } from "./composition.js";
+import { renderProperties } from "./effective.js";
 import { formatCustomizer, formatHidden, projectionsOf, readCustomizerRules, } from "./customizer-rules.js";
 import { CHILD_TYPE_UNSUPPORTED, CUSTOMIZER_RULE_INVALID, DIRECTIVE_DEFERRED, EMPTY_BLOCK, FUNCTION_NO_RUNTIME, LEAF_VALUE_UNSUPPORTED, PROPERTY_CYCLE, errorOutput, } from "./diagnostics.js";
 import { baseTypeChain, dirnamePosix, joinPosix, orderByDependencies, referencedNames, relativePosix, withSourceMap } from "@machineblocks/render";
@@ -37,7 +38,7 @@ export function buildCompositeFile(block, outputRelativePath, outputBasePath, mb
         imports: [],
         functions: new ScadFunctions(registry),
     };
-    const beans = beansIn(block);
+    const beans = beansIn(block, new Map(), registry);
     const main = renderModule(block, file, beans);
     if (isOutput(main)) {
         return { output: main };
@@ -85,7 +86,7 @@ ${functions.text.length > 0 ? `${functions.text}\n` : ""}`;
 function renderSubModules(block, file, beans) {
     const modules = [];
     for (const sub of block.subBlocks) {
-        const subBeans = beansIn(sub, beans);
+        const subBeans = beansIn(sub, beans, file.registry);
         if (!sub.abstract && isGeometryBlock(sub, file.registry)) {
             const rendered = renderModule(sub, file, subBeans);
             if (isOutput(rendered)) {
@@ -103,13 +104,13 @@ function renderSubModules(block, file, beans) {
 }
 function renderModule(block, file, beans) {
     const source = block.source ?? { file: file.hostFile, line: 1, column: 1 };
-    const template = partsTemplate(block);
-    const nodes = compositionChildren(block, "parts");
+    const template = partsTemplate(block, file.registry);
+    const nodes = compositionChildren(block, "parts", file.registry);
     if (!template || nodes.length === 0) {
         return errorOutput(EMPTY_BLOCK, `${block.type} has no children to render.`, source);
     }
     const children = nodes.flatMap((child) => (child.kind === "blockInstance" ? [child.instance] : []));
-    const properties = block.members.filter((member) => member.kind === "property");
+    const properties = renderProperties(block, file.registry);
     const scope = {
         file,
         block,
@@ -375,10 +376,10 @@ function childExpression(scope, instance, partId, parameter, member) {
     if (parameter === "baseAdjustment" && isIdentifier(lowered.scad)) {
         return `mb_params_filter(${lowered.scad}, ${namespace})`;
     }
-    if (parameter === "baseCutoutType" && cutoutToken(lowered.scad, scope.block, member) === "groove") {
+    if (parameter === "baseCutoutType" && cutoutToken(lowered.scad, scope, member) === "groove") {
         return `mb_assembly_groove(${generatedLocal("assembly")}, ${generatedLocal("renderGroups")}, ${group})`;
     }
-    if (parameter === "tongue" && tongueEnabled(lowered.scad, scope.block, member)) {
+    if (parameter === "tongue" && tongueEnabled(lowered.scad, scope, member)) {
         return `mb_assembly_tongue(${generatedLocal("assembly")}, ${generatedLocal("renderGroups")}, ${group})`;
     }
     return lowered.scad;
@@ -400,24 +401,24 @@ function withCodec(lowered, propertyType, registry) {
         value: lowered.constant ? parseScadLiteral(lowered.scad) : undefined,
     };
 }
-function cutoutToken(scad, block, member) {
+function cutoutToken(scad, scope, member) {
     const direct = unquote(scad);
     if (direct) {
         return direct;
     }
     if (member.kind === "expression" && isIdentifier(member.raw)) {
-        return unquote(propertyScad(block, member.raw.trim()));
+        return unquote(propertyScad(scope, member.raw.trim()));
     }
     return undefined;
 }
-function tongueEnabled(scad, block, member) {
+function tongueEnabled(scad, scope, member) {
     if (scad === "true") {
         return true;
     }
-    return member.kind === "expression" && isIdentifier(member.raw) && propertyScad(block, member.raw.trim()) === "true";
+    return member.kind === "expression" && isIdentifier(member.raw) && propertyScad(scope, member.raw.trim()) === "true";
 }
-function propertyScad(block, name) {
-    const property = block.members.find((member) => member.kind === "property" && member.name === name);
+function propertyScad(scope, name) {
+    const property = renderProperties(scope.block, scope.file.registry).find((member) => member.name === name);
     if (!property?.value || property.value.kind !== "literal") {
         return undefined;
     }
@@ -475,18 +476,8 @@ function settingsBody(lines) {
     }
     return `\n${lines.join(",\n")}\n    `;
 }
-function partsTemplate(block) {
-    for (const composition of block.compositions) {
-        if (composition.aggregationName === "parts") {
-            return composition;
-        }
-    }
-    for (const member of block.members) {
-        if (member.kind === "aggregation" && member.name === "parts" && member.composition) {
-            return member.composition;
-        }
-    }
-    return undefined;
+function partsTemplate(block, registry) {
+    return compositionTemplate(block, "parts", registry);
 }
 function propertyOn(typeFqn, name, registry) {
     const definition = registry.get(typeFqn)?.block;

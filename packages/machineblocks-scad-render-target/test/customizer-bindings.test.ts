@@ -334,7 +334,7 @@ describe("customizerBindings on the composite path", () => {
     expect(plan.path).toBe("composite");
     expect(plan.properties.map((property) => [property.name, property.status])).toEqual([
       ["name", "notEmitted"],
-      ["offset", "notEmitted"],
+      ["offset", "bound"],
       ["size", "bound"],
       ["baseColor", "bound"],
       ["holeType", "bound"],
@@ -520,7 +520,7 @@ describe("customizerBindings on the leaf path", () => {
     expect(plan.path).toBe("leaf");
     expect(plan.properties.map((property) => [property.name, property.status, property.feeds])).toEqual([
       ["name", "notEmitted", undefined],
-      ["offset", "notEmitted", undefined],
+      ["offset", "bound", ["offset"]],
       ["size", "bound", ["size"]],
       ["baseReliefCut", "bound", ["reliefCut"]],
       ["grilleDepth", "bound", ["grilleDepth"]],
