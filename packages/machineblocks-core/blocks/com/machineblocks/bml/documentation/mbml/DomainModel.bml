@@ -23,11 +23,12 @@
     name is the manifestation of T with extension .json, beside T's .scad file.
     ConfigurableBlock — parameter surface (baseType Block). Defines the native properties
     whose conventional home is the config profile: calibration, printer profile, and
-    clearances that follow the printer. ConfigProfile and NativeBlock extend it. Not a
-    resolver constraint — settings may still override any parameter. Content blocks do
-    not extend ConfigurableBlock.
+    clearances that follow the printer, with examples and without default values.
+    ConfigProfile and NativeBlock extend it. Not a resolver constraint — settings may
+    still override any parameter. Content blocks do not extend ConfigurableBlock.
     ConfigProfile — instance type of ConfigSet profiles (baseType ConfigurableBlock).
-    Inherits the config-conventional properties. Content blocks do not extend ConfigProfile.
+    Inherits the config-conventional properties and leaves their defaults empty.
+    Content blocks do not extend ConfigProfile.
     ConfigSet — abstract collection of ConfigProfile values (baseType Block). A concrete set
     extends ConfigSet and fills profiles. The SCAD target emits that set as
     mb__…__func__config. A Block File uses that file, offers configProfile in the
@@ -39,8 +40,9 @@
     CompositeBlock — Block with default _parts aggregation for child block instances.
     NativeBlock — final leaf geometry Block. Maps 1:1 to the native geometry primitive at render
       time. baseType is ConfigurableBlock. Together with ConfigurableBlock, the SSOT for all native MachineBlocks
-      parameters: config-conventional properties are defined on ConfigurableBlock, brick and feature
-      properties on NativeBlock. Uses children for nested native geometry
+      parameters: config-conventional properties are defined on ConfigurableBlock; NativeBlock
+      overrides them to set the defaults; brick and feature properties live on NativeBlock.
+      Uses children for nested native geometry
       instead of _parts. Must not be used as baseType for custom Block definitions.
     Set — CompositeBlock for LEGO-style builds: placed instances in _parts, assembly order
       in _steps. Preset catalogs are BlockPresets(T), not part of the Set.

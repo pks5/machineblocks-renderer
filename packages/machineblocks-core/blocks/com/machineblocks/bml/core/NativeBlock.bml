@@ -5,8 +5,9 @@
   Extends ConfigurableBlock
 
   Parameter SSOT together with ConfigurableBlock: property set, types, docs, defaults,
-  and scad:value literals. ConfigurableBlock defines the config-conventional properties;
-  NativeBlock defines brick and feature properties and inherits ConfigurableBlock.
+  and scad:value literals. ConfigurableBlock defines the config-conventional properties
+  and examples; NativeBlock overrides those properties to set the defaults, and defines
+  brick and feature properties.
   Type shapes SSOT: com.machineblocks.bml.type.* (Library.bml membership).
   Markdown / YAML / scad-lib docs must follow ConfigurableBlock.bml and this BML —
   they must not redefine the parameter inventory.-->
@@ -29,12 +30,13 @@
     Final leaf Block mapped directly to SCAD mb_block() — the native geometry primitive
     at render time. Uses children aggregation for mb_block() sub-geometry instead of _parts.
     Extends ConfigurableBlock, so the config-conventional properties are part of this leaf.
+    This Block overrides those properties and sets their default values and scad:value.
     
     Together with ConfigurableBlock, the SSOT for MachineBlocks (MB) native parameters: names, types,
     documentation, defaults, and scad:value. ConfigurableBlock defines the config-conventional properties
-    (calibration, printer profile, printer-following clearances). This Block defines brick and
-    feature properties. Inheritance does not change resolution: settings override config, and
-    any parameter may appear in either map.
+    (calibration, printer profile, printer-following clearances) and their examples. This Block
+    sets the defaults and defines brick and feature properties. Inheritance does not change
+    resolution: settings override config, and any parameter may appear in either map.
     
     Markdown, YAML (09_mbom_properties.yml, 09_api_parameters.yml), and scad-lib docs must
     follow ConfigurableBlock and this file — align to them or link only; never redefine the inventory.
@@ -60,6 +62,102 @@
     </see>
   </references>
   <properties>
+    <baseAdjustment override="true">
+      <value>{xNeg:0,xPos:0,yNeg:0,yPos:0,zNeg:0,zPos:0}</value>
+      <scad:value>[0,0,0,0,0,0]</scad:value>
+    </baseAdjustment>
+    <baseWallThicknessAdjustment override="true">
+      <value>-0.1</value>
+      <scad:value>-0.1</scad:value>
+    </baseWallThicknessAdjustment>
+    <holeXYGridOffsetZAdjustment override="true">
+      <value>0</value>
+      <scad:value>0</scad:value>
+    </holeXYGridOffsetZAdjustment>
+    <holeXYGridSizeZAdjustment override="true">
+      <value>0</value>
+      <scad:value>0</scad:value>
+    </holeXYGridSizeZAdjustment>
+    <holeXYZAxleThicknessAdjustment override="true">
+      <value>0</value>
+      <scad:value>0</scad:value>
+    </holeXYZAxleThicknessAdjustment>
+    <holeXYZDiameterAdjustment override="true">
+      <value>0.3</value>
+      <scad:value>0.3</scad:value>
+    </holeXYZDiameterAdjustment>
+    <holeXYZInsetDepthAdjustment override="true">
+      <value>0</value>
+      <scad:value>0</scad:value>
+    </holeXYZInsetDepthAdjustment>
+    <holeXYZInsetThicknessAdjustment override="true">
+      <value>0</value>
+      <scad:value>0</scad:value>
+    </holeXYZInsetThicknessAdjustment>
+    <pinDiameterAdjustment override="true">
+      <value>0</value>
+      <scad:value>0</scad:value>
+    </pinDiameterAdjustment>
+    <printerLayerHeight override="true">
+      <value>0.2</value>
+      <scad:value>0.2</scad:value>
+    </printerLayerHeight>
+    <printerNozzleDiameter override="true">
+      <value>0.4</value>
+      <scad:value>0.4</scad:value>
+    </printerNozzleDiameter>
+    <recessAdjustment override="true">
+      <value>Auto</value>
+      <scad:value>auto</scad:value>
+    </recessAdjustment>
+    <sizeAdjustment override="true">
+      <value>{xNeg:-0.1,xPos:-0.1,yNeg:-0.1,yPos:-0.1,zPos:0}</value>
+      <scad:value>[-0.1,0]</scad:value>
+    </sizeAdjustment>
+    <studCutoutDiameterAdjustment override="true">
+      <value>0.2</value>
+      <scad:value>0.2</scad:value>
+    </studCutoutDiameterAdjustment>
+    <studCutoutHeightAdjustment override="true">
+      <value>0.4</value>
+      <scad:value>0.4</scad:value>
+    </studCutoutHeightAdjustment>
+    <studDiameterAdjustment override="true">
+      <value>0.2</value>
+      <scad:value>0.2</scad:value>
+    </studDiameterAdjustment>
+    <studHeightAdjustment override="true">
+      <value>0</value>
+      <scad:value>0</scad:value>
+    </studHeightAdjustment>
+    <studHoleDiameterAdjustment override="true">
+      <value>0.3</value>
+      <scad:value>0.3</scad:value>
+    </studHoleDiameterAdjustment>
+    <tongueGrooveClampOffsetClearance override="true">
+      <value>0</value>
+      <scad:value>0</scad:value>
+    </tongueGrooveClampOffsetClearance>
+    <tongueGrooveDepthClearance override="true">
+      <value>Auto</value>
+      <scad:value>auto</scad:value>
+    </tongueGrooveDepthClearance>
+    <tongueGrooveThicknessClearance override="true">
+      <value>0.1</value>
+      <scad:value>0.1</scad:value>
+    </tongueGrooveThicknessClearance>
+    <tongueThicknessAdjustment override="true">
+      <value>0</value>
+      <scad:value>0</scad:value>
+    </tongueThicknessAdjustment>
+    <topPlateHeightAdjustment override="true">
+      <value>-0.6</value>
+      <scad:value>-0.6</scad:value>
+    </topPlateHeightAdjustment>
+    <tubeDiameterAdjustment override="true">
+      <value>-0.1</value>
+      <scad:value>-0.1</scad:value>
+    </tubeDiameterAdjustment>
     <align type="mbt:Align | mbt:AxisXYZ(mbt:Align)">
       <documentation>
         Alignment relative to the origin, per brick axis.

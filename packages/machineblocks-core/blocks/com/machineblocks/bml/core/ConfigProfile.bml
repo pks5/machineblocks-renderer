@@ -18,6 +18,7 @@
     Instance type of ConfigSet profiles. Extends ConfigurableBlock, so each
     profile carries the config-conventional native properties: calibration
     adjustments, the printer profile, and fit clearances that follow the printer.
+    ConfigProfile does not override those properties, so their defaults stay empty.
 
     NativeBlock extends ConfigurableBlock, not ConfigProfile. Inheritance does not
     change resolution. settings override config, and any parameter may appear in
