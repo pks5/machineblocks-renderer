@@ -40,9 +40,10 @@
     
     The function body is an if/else on that argument. Each profile has its own
     function, named with the profile bml:id. The main function returns the
-    matching profile function. config:DefaultConfigSet is the example:
-    fine and standard, each with printerLayerHeight, printerNozzleDiameter,
-    and studDiameterAdjustment.
+    matching profile function. A profile function writes a property when that
+    property has a value after complete resolve of the ConfigProfile, except
+    name. config:DefaultConfigSet is the example: fine and standard, each with
+    printerLayerHeight, printerNozzleDiameter, and studDiameterAdjustment.
   </documentation>
   <abstract>
     true

@@ -47,8 +47,9 @@
     ScadSetProcessor emits a SCAD file with a STEPS array and four view
     submodules. ScadConfigSetProcessor emits mb__…__func__config and one
     function per profile. The body is a ternary chain. The final branch returns
-    the first profile. Each profile function returns the properties set on that
-    profile, except name, as a pseudo-map. The file imports nothing.
+    the first profile. Each profile function returns the properties that have a
+    value after complete resolve of that ConfigProfile, except name, as a
+    pseudo-map. The file imports nothing.
     Before a composite emit, on a working copy, bml:with becomes SCAD
     assignments, bml:each over a count becomes a for-range, bml:each over a
     list becomes list iteration, and bml:if / bml:unless become a SCAD if.

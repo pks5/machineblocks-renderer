@@ -151,6 +151,48 @@ describe("ConfigSet", () => {
     expect(result.files[0]?.content ?? "").toContain("function mb__com__example__bml__config__Bare__func__only() = [];");
   });
 
+  it("omits a property that has no value after complete resolve", () => {
+    const result = render(
+      configSet("Bare", "com.example.bml.config", '<mbcore:ConfigProfile bml:id="only" name="Only" />'),
+      "/project/blocks/com/example/bml/config/Bare.bml",
+      [document(configProfileType(), "/project/blocks/com/machineblocks/bml/core/ConfigProfile.bml")],
+      { mbLibPath: "/mb" },
+    );
+    expect(result.diagnostics ?? []).toEqual([]);
+    expect(result.files[0]?.content ?? "").toContain("function mb__com__example__bml__config__Bare__func__only() = [];");
+    expect(result.files[0]?.content ?? "").not.toContain("printerLayerHeight");
+  });
+
+  it("emits a property that has a value only after complete resolve", () => {
+    const result = render(
+      configSet("Bare", "com.example.bml.config", '<mbcore:ConfigProfile bml:id="only" name="Only" />'),
+      "/project/blocks/com/example/bml/config/Bare.bml",
+      [document(configProfileType("0.2"), "/project/blocks/com/machineblocks/bml/core/ConfigProfile.bml")],
+      { mbLibPath: "/mb" },
+    );
+    expect(result.diagnostics ?? []).toEqual([]);
+    expect(result.files[0]?.content ?? "").toContain(
+      'function mb__com__example__bml__config__Bare__func__only() = [\n    ["printerLayerHeight", 0.2]\n];',
+    );
+  });
+
+  it("lets an authored profile value win over a resolved type default", () => {
+    const result = render(
+      configSet(
+        "Bare",
+        "com.example.bml.config",
+        '<mbcore:ConfigProfile bml:id="only" name="Only" printerLayerHeight="0.3" />',
+      ),
+      "/project/blocks/com/example/bml/config/Bare.bml",
+      [document(configProfileType("0.2"), "/project/blocks/com/machineblocks/bml/core/ConfigProfile.bml")],
+      { mbLibPath: "/mb" },
+    );
+    expect(result.diagnostics ?? []).toEqual([]);
+    expect(result.files[0]?.content ?? "").toContain(
+      'function mb__com__example__bml__config__Bare__func__only() = [\n    ["printerLayerHeight", 0.3]\n];',
+    );
+  });
+
   it("reports a missing id, a duplicate id, and an empty set", () => {
     const missing = render(
       configSet("Bare", "com.example.bml.config", '<mbcore:ConfigProfile name="Only" printerLayerHeight="0.1" />'),
@@ -203,4 +245,19 @@ function abstractConfigSet(): string {
   <is>A collection of config profiles</is>
   <abstract>true</abstract>
 </mbcore:ConfigSet>`;
+}
+
+function configProfileType(printerLayerHeight?: string): string {
+  const value = printerLayerHeight === undefined ? "" : `<value>${printerLayerHeight}</value>`;
+  return `<?xml version="1.0"?>
+<mbcore:ConfigProfile xmlns="http://blockml.org/bml"
+  xmlns:mbcore="com.machineblocks.bml.core"
+  xmlns:type="org.blockml.bml.type"
+  xmlns:unit="org.blockml.bml.unit">
+  <baseType>mbcore:Block</baseType>
+  <is>A config profile</is>
+  <properties>
+    <printerLayerHeight type="type:Decimal(unit:Millimeter)">${value}</printerLayerHeight>
+  </properties>
+</mbcore:ConfigProfile>`;
 }

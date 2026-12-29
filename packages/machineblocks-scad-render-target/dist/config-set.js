@@ -1,3 +1,4 @@
+import { resolveEffectiveMembers } from "@blockml/framework";
 import { dirnamePosix, joinPosix, relativePosix, requireConfigSet, withSourceMap, CONFIG_SET_MISSING, CONFIG_SET_UNKNOWN, errorOutput, } from "@machineblocks/render";
 import { compositionChildren } from "./composition.js";
 import { CONFIG_PROFILE_INCOMPLETE } from "./diagnostics.js";
@@ -120,31 +121,74 @@ function profileOf(instance, registry, fallback) {
             source,
         };
     }
+    const entries = profileEntries(instance, registry, id, source);
+    if (!entries.ok) {
+        return entries;
+    }
+    return { ok: true, profile: { id, name, entries: entries.entries, source } };
+}
+function profileEntries(instance, registry, id, source) {
+    const definition = registry.get(instance.typeFqn)?.block;
+    if (!definition) {
+        return authoredProfileEntries(instance, registry, id, source);
+    }
     const entries = [];
-    for (const [key, value] of Object.entries(instance.memberValues)) {
-        if (key === "name") {
+    for (const member of resolveEffectiveMembers(definition, registry)) {
+        if (member.kind !== "property" || member.name === "name") {
             continue;
         }
-        if (!value || value.kind !== "literal") {
-            return {
-                ok: false,
-                code: CONFIG_PROFILE_INCOMPLETE,
-                message: `Profile ${id} property ${key} cannot be serialized.`,
-                source,
-            };
+        const value = resolvedProfileValue(instance, member);
+        if (!value) {
+            continue;
         }
-        const scad = serializeLiteral(value, { registry });
-        if (scad === undefined) {
-            return {
-                ok: false,
-                code: CONFIG_PROFILE_INCOMPLETE,
-                message: `Profile ${id} property ${key} cannot be serialized.`,
-                source,
-            };
+        const entry = serializeProfileEntry(member.name, value, member, registry, id, source);
+        if (!entry.ok) {
+            return entry;
         }
-        entries.push({ key, scad });
+        entries.push(entry.entry);
     }
-    return { ok: true, profile: { id, name, entries, source } };
+    return { ok: true, entries };
+}
+function authoredProfileEntries(instance, registry, id, source) {
+    const entries = [];
+    for (const [key, value] of Object.entries(instance.memberValues)) {
+        if (key === "name" || !value) {
+            continue;
+        }
+        const entry = serializeProfileEntry(key, value, undefined, registry, id, source);
+        if (!entry.ok) {
+            return entry;
+        }
+        entries.push(entry.entry);
+    }
+    return { ok: true, entries };
+}
+function resolvedProfileValue(instance, property) {
+    return instance.memberValues[property.name] ?? property.value;
+}
+function serializeProfileEntry(key, value, property, registry, id, source) {
+    if (value.kind !== "literal") {
+        return {
+            ok: false,
+            code: CONFIG_PROFILE_INCOMPLETE,
+            message: `Profile ${id} property ${key} cannot be serialized.`,
+            source,
+        };
+    }
+    const scad = serializeLiteral(value, {
+        registry,
+        typeFqn: property?.typeFqn || value.typeFqn,
+        type: property?.type,
+    });
+    if (scad === undefined) {
+        return {
+            ok: false,
+            code: CONFIG_PROFILE_INCOMPLETE,
+            message: `Profile ${id} property ${key} cannot be serialized.`,
+            source,
+        };
+    }
+    return { ok: true, entry: { key, scad } };
 }
 function literalString(value) {
     if (!value || value.kind !== "literal" || typeof value.value !== "string") {
