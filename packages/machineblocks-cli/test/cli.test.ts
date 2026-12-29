@@ -195,7 +195,7 @@ describe("machineblocks compile", () => {
 
     expect(result.code).toBe(0);
     const text = readFileSync(scad(root, "com/example/bml/bricks/Brick.scad"), "utf8");
-    expect(text).toContain('configProfile = "fine"; // [fine:Fine, standard:Standard]');
+    expect(text).toContain('configProfile = "default"; // [default:Default, calibration_test:Calibration Test]');
     expect(text).toContain("mb__com__machineblocks__bml__template__config__DefaultConfigSet__func__config(configProfile);");
     expect(text).toContain("use <../../../machineblocks/bml/template/config/DefaultConfigSet.scad>;");
   });
@@ -617,7 +617,7 @@ describe("compile customizer plans", () => {
       ["baseColor", "bound"],
     ]);
     expect(plan?.variables).toEqual([
-      { name: "configProfile", value: "fine", source: "config" },
+      { name: "configProfile", value: "default", source: "config" },
       { name: "baseCutoutType", value: "standard", source: "native" },
       { name: "studs", value: true, source: "native" },
     ]);
@@ -639,24 +639,29 @@ describe("compile customizer plans", () => {
     expect(plan?.config).toEqual({
       configSet: "com.machineblocks.bml.template.config.DefaultConfigSet",
       profiles: [
-        { id: "fine", name: "Fine" },
-        { id: "standard", name: "Standard" },
+        { id: "default", name: "Default" },
+        { id: "calibration_test", name: "Calibration Test" },
       ],
-      defaultProfile: "fine",
+      defaultProfile: "default",
       variable: "configProfile",
     });
-    expect(report.files[0]?.content).toContain('configProfile = "fine"; // [fine:Fine, standard:Standard]');
+    expect(report.files[0]?.content).toContain(
+      'configProfile = "default"; // [default:Default, calibration_test:Calibration Test]',
+    );
     if (!plan) {
       return;
     }
-    expect(encodeDefines(plan, {}, { configProfile: "standard" }).defines).toEqual({ configProfile: "standard" });
+    expect(encodeDefines(plan, {}, { configProfile: "calibration_test" }).defines).toEqual({
+      configProfile: "calibration_test",
+    });
     const unknown = encodeDefines(plan, {}, { configProfile: "coarse" });
     expect(unknown.defines).toEqual({});
     expect(unknown.errors).toEqual([
       {
         source: "config",
         property: "configProfile",
-        message: "configProfile: com.machineblocks.bml.template.config.DefaultConfigSet has no profile coarse. Expected one of: fine, standard.",
+        message:
+          "configProfile: com.machineblocks.bml.template.config.DefaultConfigSet has no profile coarse. Expected one of: default, calibration_test.",
       },
     ]);
   }, 30_000);
