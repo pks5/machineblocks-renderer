@@ -27,7 +27,8 @@
     machineblocks-v3-scad with the official OpenSCAD WebAssembly build.
 
     Internally the engine is OpenSCAD-specific: it collects .scad files, supplies
-    the assets of the MachineBlocks SCAD library, renders with
+    the assets of the MachineBlocks SCAD library, ships Liberation Sans and looks
+    up requested system fonts for text(), renders with
     @machineblocks/scad-renderer-wasm, and translates customizer values with the
     binding plan of @machineblocks/scad-render-target. Hosts see only the contract.
 

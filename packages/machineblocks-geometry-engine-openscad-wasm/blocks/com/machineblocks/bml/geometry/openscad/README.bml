@@ -20,12 +20,14 @@
 
     - `OpenScadWasmEngine`: what the host part prepares and how the webview part renders.
     - `LibraryAssets`: the asset files of the MachineBlocks SCAD library the engine supplies.
+    - `Fonts`: shipped Liberation Sans, runtime system-font lookup, and `/fonts/` layout.
     - `OpenScadRuntime`: the shipped OpenSCAD WebAssembly build and its GPL obligations.
     - `TODOS`: open work of the engine.
 
     Companions: `package.json` (manifest under `machineblocks.geometryEngine`), `src/host`
     (Node.js part, bundled to `dist/host.cjs`), `src/webview` (browser part, bundled to
-    `dist/webview.js`), `runtime/` (OpenSCAD files and license texts), `test/`.
+    `dist/webview.js`), `runtime/` (OpenSCAD files and license texts), `fonts/` (Liberation
+    Sans, `fonts.conf` and OFL texts), `test/`.
     ]]>
   </documentation>
   <references>

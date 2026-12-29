@@ -1,0 +1,115 @@
+<!--MachineBlocks OpenSCAD WASM Geometry Engine — Fonts
+  FQN: com.machineblocks.bml.geometry.openscad.Fonts-->
+<openscad:Fonts xmlns="http://blockml.org/bml"
+  xmlns:openscad="com.machineblocks.bml.geometry.openscad"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:type="org.blockml.bml.type">
+
+  <baseType>
+    core:Block
+  </baseType>
+  <is>
+    Fonts the OpenSCAD WASM engine supplies for text()
+  </is>
+  <isnot>
+    A scan of every installed font; only names the current prepare can request are resolved
+  </isnot>
+  <documentation>
+    <![CDATA[
+    OpenSCAD `text()` needs Fontconfig and font files in the WASM virtual filesystem. The
+    official runtime is unmodified and cannot see host fonts. The engine therefore uses a
+    hybrid design:
+
+    - The package ships Liberation Sans (Regular, Bold, Italic, Bold Italic) under
+      `fontsDirectory`, with the SIL Open Font License 1.1 text. These faces are the fallback.
+      `NativeBlock.textFont` defaults to `Liberation Sans`; Bold and Italic cover `textStyle`.
+    - At `prepareModel` and `preparePresets` the host part collects font names the current
+      compile, collected SCAD, binding plan and preset parameter sets can request, then tries
+      to resolve each name against fonts installed on the machine where the host part runs.
+    - The webview part loads the shipped files from the package `baseUrl` and writes them,
+      together with any collected system fonts from the payload, as renderer `baseFiles`
+      under `virtualDirectory`, including `fonts.conf`.
+
+    Fontconfig, not custom OpenSCAD fallback code, chooses the face. A requested system font
+    that was collected is used. A missing or uncollected name falls back to Liberation Sans,
+    so `text()` still renders. Prepare does not fail because a system font is missing.
+
+    ## Shipped files
+
+    Virtual paths under `virtualDirectory`:
+
+    - `fonts.conf` — Fontconfig configuration that loads `/fonts`. The WASM Fontconfig build
+      uses sysconfdir `/` and default fonts `/fonts`, so this is the default config file.
+    - `LiberationSans-Regular.ttf`, `LiberationSans-Bold.ttf`, `LiberationSans-Italic.ttf`,
+      `LiberationSans-BoldItalic.ttf`
+
+    License texts stay in `fontsDirectory` and are not passed to the renderer.
+
+    ## Requested names
+
+    Names considered include `textFont` values in collected SCAD, combined
+    `textFont:style=textStyle` when `textStyle` is non-empty, other `font = "..."` values
+    that `text()` sees, customizer option lists of `textFont`, binding-plan defaults, and
+    font names that preset parameter sets can select.
+
+    Matching uses the names OpenSCAD and Fontconfig use: family, style, full name, and
+    `family:style=style`. On macOS, `RBNo3.1 Black` is the full name of `RBNo3.1-Black.otf`
+    (family `RBNo3.1`, style `Black`) and must resolve when that file is installed.
+
+    ## System font lookup
+
+    The host part searches:
+
+    - macOS: `/System/Library/Fonts`, `/Library/Fonts`, `~/Library/Fonts`
+    - Windows: `%WINDIR%\Fonts` and `%LOCALAPPDATA%\Microsoft\Windows\Fonts`
+    - Linux: `/usr/share/fonts`, `/usr/local/share/fonts`, `~/.fonts`, `~/.local/share/fonts`
+
+    It reads `.ttf`, `.otf` and `.ttc` name tables and copies only files needed for the
+    requested names. Found files join the payload as `Uint8Array` under `virtualDirectory`.
+    The entire system font set is not copied.
+
+    Lookup sees the fonts of the machine where the engine host part runs. A remote extension
+    host therefore sees remote fonts, not the fonts of the local UI machine.
+
+    ## Customizer changes after prepare
+
+    `textFont` can change through `-D` defines without a new compile. Prepare collects every
+    font name the prepared model or preset catalog can actually request, including customizer
+    lists and preset sets. A later customizer value that names a font that was not collected
+    still renders with Liberation Sans. Reloading an arbitrary new system font after prepare
+    would need a host/webview round trip that the current contract does not provide.
+    ]]>
+  </documentation>
+  <properties>
+    <fontsDirectory type="type:FilePath">
+      <value>./fonts</value>
+      <documentation>
+        Directory in the engine package that ships Liberation Sans, fonts.conf and license texts.
+      </documentation>
+    </fontsDirectory>
+    <fontsConfigPath type="type:FilePath">
+      <value>./fonts/fonts.conf</value>
+      <documentation>
+        Fontconfig configuration shipped with the engine.
+      </documentation>
+    </fontsConfigPath>
+    <virtualDirectory type="type:Text">
+      <value>/fonts</value>
+      <documentation>
+        Virtual filesystem directory where the webview part places fonts.conf and font files.
+      </documentation>
+    </virtualDirectory>
+    <fallbackFamily type="type:Text">
+      <value>Liberation Sans</value>
+      <documentation>
+        Family Fontconfig uses when a requested face is not among the supplied files.
+      </documentation>
+    </fallbackFamily>
+    <licenseFile type="type:FilePath">
+      <value>./fonts/LICENSE</value>
+      <documentation>
+        SIL Open Font License 1.1 text and copyright notices of the shipped Liberation fonts.
+      </documentation>
+    </licenseFile>
+  </properties>
+</openscad:Fonts>

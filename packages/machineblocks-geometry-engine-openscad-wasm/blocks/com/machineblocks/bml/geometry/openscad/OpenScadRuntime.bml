@@ -41,12 +41,19 @@
 
     ## Fonts
 
-    No fonts are shipped. `text()` needs fonts through `baseFiles` and therefore does not render.
+    The runtime stays unmodified and cannot see host fonts. The engine ships Liberation Sans
+    and a `fonts.conf`, looks up requested system fonts at prepare time, and passes both to
+    the renderer as `baseFiles` under `/fonts/` (openscad:Fonts). Fontconfig loads `/fonts`.
+    When a requested system font is missing, Fontconfig falls back to Liberation Sans, so
+    `text()` still renders.
     ]]>
   </documentation>
   <references>
     <see type="wasm:LicensingBoundary" relation="SeeAlso">
       Component licenses and host obligations of the runtime.
+    </see>
+    <see type="openscad:Fonts" relation="SeeAlso">
+      Shipped fallback fonts, system-font lookup, and Fontconfig layout.
     </see>
   </references>
   <properties>

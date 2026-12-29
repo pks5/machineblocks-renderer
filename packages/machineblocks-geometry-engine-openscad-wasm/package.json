@@ -29,6 +29,7 @@
   "files": [
     "dist",
     "runtime",
+    "fonts",
     "blocks",
     "LICENSE"
   ],

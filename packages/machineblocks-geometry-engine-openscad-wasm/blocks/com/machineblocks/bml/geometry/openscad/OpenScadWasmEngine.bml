@@ -37,13 +37,18 @@
       Each FQN is compiled at most once per prepare. Missing references outside `outDir`
       belong to other packages, which must ship their output.
     - The engine adds the MachineBlocks library assets (openscad:LibraryAssets).
+    - The engine collects font names the current compile can request and attaches matching
+      system fonts found on the host machine (openscad:Fonts). A missing system font is
+      omitted; prepare does not fail.
     - `prepare` fails when references stay `missing` or when the collector stops at a limit;
       the message names at most three references.
     - `unresolved` references become warnings `Not followed: <reference>` at their file and
       line.
     - The payload is the `CollectedScad` (rtype:CollectedScad) plus the binding plan of the
       entry file (rapi:BindingPlan), the compile's `customizer` entry under the entry's report
-      path. File contents are text or plain `Uint8Array`.
+      path, and any collected system fonts. File contents are text or plain `Uint8Array`.
+      Shipped Liberation Sans files are not placed in the payload; the webview loads them
+      from `baseUrl`.
     - The customization plan (gtype:CustomizationPlan) comes from the binding plan: a property
       with status `bound` is effective; any other status is not, with the plan's reason, or
       `Derived from <expression>.`, or the status as reason. The plan's config becomes the
@@ -56,17 +61,23 @@
     compile writes at the path of T, next to T's `.scad`; when there is none, the catalog's
     first non-root `.json`. Its text, read through `context.readFile`, joins the payload. It
     must be JSON with a non-empty object `parameterSets`; the keys in file order are the
-    `parameterSets` of the result. Preset previews have no customization plan.
+    `parameterSets` of the result. Font names that those parameter sets can select are
+    included in the system-font lookup (openscad:Fonts). Preset previews have no
+    customization plan.
 
     ## Webview part
 
     - The factory creates one `@machineblocks/scad-renderer-wasm` renderer per view, lazily on
       the first render, with the runtime files `runtime/openscad.js` and `runtime/openscad.wasm`
-      relative to `baseUrl` (openscad:OpenScadRuntime).
+      relative to `baseUrl` (openscad:OpenScadRuntime), and with `baseFiles` for
+      `/fonts/fonts.conf`, the shipped Liberation Sans files loaded from `baseUrl`, and any
+      system fonts of the payload (openscad:Fonts).
     - `render` restores file contents that arrive as another buffer type into `Uint8Array`,
-      renders the payload with `presetFile`, `presetName` and the parameters as `-D` defines,
-      and maps diagnostic paths from virtual to real paths (`mapDiagnosticPaths`). A failed
-      render rejects with `GeometryEngineError` carrying the mapped diagnostics.
+      including collected system fonts, renders the payload with `presetFile`, `presetName`
+      and the parameters as `-D` defines, and maps diagnostic paths from virtual to real
+      paths (`mapDiagnosticPaths`). A failed render rejects with `GeometryEngineError`
+      carrying the mapped diagnostics. A customizer `textFont` that was not collected at
+      prepare still renders with Liberation Sans.
     - `encodeParameters` calls `encodeDefines` of `@machineblocks/scad-render-target/customizer`
       with the payload's binding plan. `parameters` are the defines, or `undefined` when there
       are none; the errors are the plan's value errors. Without binding plan nothing is encoded.
@@ -81,14 +92,15 @@
       computed `import()` paths (openscad:LibraryAssets).
     - `@machineblocks/scad-render-target`: the compile report has a binding plan only for block
       files; `encodeDefines` passes a scalar of the wrong kind through unchanged.
-    - OpenSCAD runtime: no fonts are shipped, and the source of the statically linked libraries
-      is not pinned (openscad:OpenScadRuntime).
+    - OpenSCAD runtime: the source of the statically linked libraries is not pinned
+      (openscad:OpenScadRuntime). Fonts are supplied by the engine (openscad:Fonts).
     ]]>
   </documentation>
   <references>
     <see type="gdoc:EngineContract" relation="Requires" />
     <see type="openscad:LibraryAssets" relation="Requires" />
     <see type="openscad:OpenScadRuntime" relation="Requires" />
+    <see type="openscad:Fonts" relation="Requires" />
     <see type="rapi:BindingPlan" relation="Requires" />
     <see type="rtype:CollectedScad" relation="Requires" />
     <see type="gtype:CustomizationPlan" relation="SeeAlso" />

@@ -1,9 +1,13 @@
-import { describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { GeometryEngineError } from "@machineblocks/geometry-engine";
 import type { BindingPlan } from "@machineblocks/scad-render-target/customizer";
 import { ScadRenderError, type CollectedScad, type RenderRequest, type ScadRenderer } from "@machineblocks/scad-renderer";
-import type { OpenScadPayload } from "../src/engine.js";
+import { FONTS_CONFIG, SHIPPED_FONT_FILES, type OpenScadPayload } from "../src/engine.js";
 import { createOpenScadView, receivedFiles } from "../src/webview/view.js";
+
+const PACKAGE = resolve(__dirname, "..");
 
 const collected: CollectedScad = {
   mainPath: "/project/scad/Brick.scad",
@@ -66,8 +70,28 @@ const brickPlan = {
   variables: [],
 } as BindingPlan;
 
+function stubFontFetch(): void {
+  vi.stubGlobal("fetch", async (input: string | URL) => {
+    const url = String(input);
+    const name = url.slice(url.lastIndexOf("/") + 1);
+    if (name === "fonts.conf") {
+      return new Response(readFileSync(resolve(PACKAGE, FONTS_CONFIG), "utf8"));
+    }
+    const shipped = SHIPPED_FONT_FILES.find((file) => file.endsWith(`/${name}`));
+    if (shipped) {
+      return new Response(readFileSync(resolve(PACKAGE, shipped)));
+    }
+    return new Response("missing", { status: 404 });
+  });
+}
+
 describe("OpenSCAD WASM view", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("creates the renderer once, from the runtime under the base URL", async () => {
+    stubFontFetch();
     const { renderer, create } = fakeRenderer(async () => ({ model, diagnostics: [], log: [], elapsedMs: 5 }));
     const view = createOpenScadView("vscode-resource://engine/", create);
     const payload: OpenScadPayload = { collected, presetFile: "{}" };
@@ -77,7 +101,18 @@ describe("OpenSCAD WASM view", () => {
     expect(create).toHaveBeenCalledWith({
       scriptUrl: "vscode-resource://engine/runtime/openscad.js",
       wasmUrl: "vscode-resource://engine/runtime/openscad.wasm",
+      baseFiles: expect.any(Array),
     });
+    const baseFiles = vi.mocked(create).mock.calls[0]![0].baseFiles ?? [];
+    expect(baseFiles.map((file) => file.path)).toEqual([
+      "/fonts/fonts.conf",
+      "/fonts/LiberationSans-Regular.ttf",
+      "/fonts/LiberationSans-Bold.ttf",
+      "/fonts/LiberationSans-Italic.ttf",
+      "/fonts/LiberationSans-BoldItalic.ttf",
+    ]);
+    expect(typeof baseFiles[0]!.content).toBe("string");
+    expect(baseFiles[1]!.content).toBeInstanceOf(Uint8Array);
     const request = vi.mocked(renderer.render).mock.calls[0]![0] as RenderRequest;
     expect(request).toMatchObject({
       mainPath: collected.mainPath,
@@ -91,7 +126,21 @@ describe("OpenSCAD WASM view", () => {
     expect(renderer.dispose).toHaveBeenCalledOnce();
   });
 
+  it("forwards system fonts from the payload as baseFiles", async () => {
+    stubFontFetch();
+    const bytes = new Uint8Array([1, 2, 3]);
+    const { create } = fakeRenderer(async () => ({ model, diagnostics: [], log: [], elapsedMs: 1 }));
+    const view = createOpenScadView("vscode-resource://engine/", create);
+    await view.render({
+      payload: { collected, fonts: [{ path: "/fonts/RBNo3.1-Black.otf", content: bytes.buffer as unknown as Uint8Array }] },
+    });
+    const baseFiles = vi.mocked(create).mock.calls[0]![0].baseFiles ?? [];
+    expect(baseFiles.map((file) => file.path)).toContain("/fonts/RBNo3.1-Black.otf");
+    expect(baseFiles.at(-1)).toEqual({ path: "/fonts/RBNo3.1-Black.otf", content: bytes });
+  });
+
   it("maps diagnostic paths to real files", async () => {
+    stubFontFetch();
     const warning = { severity: "warning" as const, message: "w", file: "/project/lib/block.scad", line: 2 };
     const { create } = fakeRenderer(async () => ({ model, diagnostics: [warning], log: [], elapsedMs: 1 }));
     const result = await createOpenScadView("x:/", create).render({ payload: { collected } });
@@ -99,6 +148,7 @@ describe("OpenSCAD WASM view", () => {
   });
 
   it("rejects a failed render with mapped diagnostics and passes aborts through", async () => {
+    stubFontFetch();
     const failure = new ScadRenderError("failed", [{ severity: "error", message: "e", file: "/project/scad/Brick.scad", line: 1 }]);
     const failing = createOpenScadView("x:/", fakeRenderer(async () => Promise.reject(failure)).create);
     const error = await failing.render({ payload: { collected } }).catch((e: unknown) => e);

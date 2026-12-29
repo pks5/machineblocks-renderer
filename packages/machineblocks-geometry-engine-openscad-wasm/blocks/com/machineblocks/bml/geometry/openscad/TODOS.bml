@@ -24,8 +24,8 @@
           <description><![CDATA[Before publishing the package: decide how the publisher provides the corresponding source of the GPL-3.0 runtime (own copy of OpenSCAD at revision ce5039f8a plus the `wasm-base` sources, or a written offer with contact address). The libraries come from the unpinned `openscad/wasm-base:latest` image, so their exact versions are not recorded. Needs a legal review; update `runtime/SOURCE.md` and openscad:OpenScadRuntime. Also confirm the package license expression for Apache-2.0 code plus the GPL runtime.]]></description>
         </core:Todos.Todo>
         <core:Todos.Todo bml:id="fonts">
-          <summary><![CDATA[Ship fonts so that text() renders]]></summary>
-          <description><![CDATA[No fonts are shipped, so OpenSCAD `text()` does not render. Choose fonts with a license compatible with distribution, pass them with a `fonts.conf` as `baseFiles` of the renderer, and document them in openscad:OpenScadRuntime.]]></description>
+          <summary><![CDATA[Reload system fonts after prepare when the customizer names a new face]]></summary>
+          <description><![CDATA[Hybrid fonts are implemented (openscad:Fonts): Liberation Sans ships as fallback, prepare collects matching installed fonts, and the webview passes `/fonts/` plus `fonts.conf` as `baseFiles`. Remaining limits: lookup uses fonts of the machine where the host part runs, so a remote extension host sees remote fonts; a customizer `textFont` changed after prepare to a name that was not collected falls back to Liberation Sans. Reloading that new system font would need a host/webview round trip the current contract does not provide.]]></description>
         </core:Todos.Todo>
         <core:Todos.Todo bml:id="payloadSize">
           <summary><![CDATA[Reduce the payload of every prepare]]></summary>
