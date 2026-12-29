@@ -19,7 +19,7 @@
     "@machineblocks/core": "workspace:*"
   },
   "devDependencies": {
-    "@blockml/cli": "^0.9.27",
+    "@blockml/cli": "^0.9.28",
     "@machineblocks/cli": "workspace:*",
     "@machineblocks/render": "workspace:*",
     "@machineblocks/scad-render-target": "workspace:*",

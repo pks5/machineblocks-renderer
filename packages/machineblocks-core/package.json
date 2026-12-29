@@ -23,7 +23,7 @@
     "@blockml/core": "^1.4.7"
   },
   "devDependencies": {
-    "@blockml/cli": "^0.9.27",
+    "@blockml/cli": "^0.9.28",
     "@machineblocks/cli": "^3.0.6"
   },
   "engines": {
