@@ -1,8 +1,8 @@
 <!--MachineBlocks MBOM — ConfigurableBlock (conventional config parameter surface)
 
   FQN: com.machineblocks.bml.core.ConfigurableBlock
-  NativeBlock extends ConfigurableBlock. ConfigProfile takes ConfigurableBlock as a
-  contract. ConfigSet profiles are ConfigProfile instances and carry this surface.
+  NativeBlock and ConfigProfile take ConfigurableBlock as a contract. ConfigSet
+  profiles are ConfigProfile instances and carry this surface.
   Not a runtime restriction:
   settings may still override every parameter. Resolution stays settings → config → default.-->
 <mbcore:ConfigurableBlock xmlns="http://blockml.org/bml"
@@ -25,17 +25,17 @@
     native properties whose conventional home is the config profile: calibration
     adjustments, the printer profile, and fit clearances that follow the printer.
 
-    NativeBlock extends ConfigurableBlock, and ConfigProfile takes ConfigurableBlock
-    as a contract, so every config profile and every leaf still carries these
-    properties. Inheritance does not change resolution. settings override config,
-    and any parameter may appear in either map. This Block records the convention;
-    it does not forbid a settings override.
+    NativeBlock and ConfigProfile take ConfigurableBlock as a contract, so every
+    config profile and every leaf still carries these properties. Inheritance does
+    not change resolution. settings override config, and any parameter may appear
+    in either map. This Block records the convention; it does not forbid a settings
+    override.
     Namespaced composite use (for example baseAdjustment via mb_params_filter) stays valid.
 
     Together with NativeBlock, ConfigurableBlock is the SSOT for MachineBlocks native
     parameters. Config-conventional properties are defined here, with examples and without
     default values. NativeBlock overrides those properties and sets the default values.
-    ConfigProfile inherits the definitions and leaves the defaults empty. Brick and feature
+    ConfigProfile takes the definitions and leaves the defaults empty. Brick and feature
     properties are defined on NativeBlock. Type shapes SSOT: com.machineblocks.bml.type.*.
     Markdown and YAML must follow these two files — link only, never redefine the inventory.
   </documentation>

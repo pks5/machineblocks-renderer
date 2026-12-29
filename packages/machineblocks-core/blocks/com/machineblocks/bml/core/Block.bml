@@ -32,8 +32,8 @@
       Composable sub-type with default _parts aggregation for child block instances.
     </see>
     <see type="mbcore:ConfigurableBlock">
-      Config-conventional parameter surface. NativeBlock extends it; ConfigProfile
-      takes it as a contract.
+      Config-conventional parameter surface. NativeBlock and ConfigProfile take it
+      as a contract.
     </see>
     <see type="mbcore:ConfigProfile">
       ConfigSet profile type. Extends Block and takes ConfigurableBlock as a contract.
@@ -42,7 +42,7 @@
       Collection of ConfigProfile values. The SCAD customizer selects one profile.
     </see>
     <see type="mbcore:NativeBlock">
-      Final leaf sub-type rendered directly as mb_block() SCAD primitive. Inherits ConfigurableBlock.
+      Final leaf sub-type rendered directly as mb_block() SCAD primitive. Takes ConfigurableBlock as a contract.
     </see>
     <see type="mbcore:Set">
       LEGO-style build sub-type with placed parts and assembly steps.

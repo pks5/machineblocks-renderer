@@ -24,7 +24,7 @@
     ConfigurableBlock — parameter surface (baseType Block). Defines the native properties
     whose conventional home is the config profile: calibration, printer profile, and
     clearances that follow the printer, with examples and without default values.
-    NativeBlock extends it. ConfigProfile takes it as a contract. Not a resolver
+    NativeBlock and ConfigProfile take it as a contract. Not a resolver
     constraint — settings may still override any parameter. Content blocks do not
     extend ConfigurableBlock.
     ConfigProfile — instance type of ConfigSet profiles (baseType Block, contract
@@ -40,7 +40,7 @@
     function per profile (see config:DefaultConfigSet).
     CompositeBlock — Block with default _parts aggregation for child block instances.
     NativeBlock — final leaf geometry Block. Maps 1:1 to the native geometry primitive at render
-      time. baseType is ConfigurableBlock. Together with ConfigurableBlock, the SSOT for all native MachineBlocks
+      time. baseType is Block, contract ConfigurableBlock. Together with ConfigurableBlock, the SSOT for all native MachineBlocks
       parameters: config-conventional properties are defined on ConfigurableBlock; NativeBlock
       overrides them to set the defaults; brick and feature properties live on NativeBlock.
       Uses children for nested native geometry
@@ -52,9 +52,9 @@
       part association references a placed _parts instance by bml:id; document order in _steps is
       build order.
     
-    Hierarchy: Entity → mbcore:Block → ConfigurableBlock → NativeBlock, and
-    mbcore:Block → ConfigProfile with contract ConfigurableBlock. ConfigSet and
-    BlockPresets stay under mbcore:Block.
+    Hierarchy: Entity → mbcore:Block → NativeBlock and mbcore:Block → ConfigProfile,
+    both with contract ConfigurableBlock. ConfigurableBlock itself extends
+    mbcore:Block. ConfigSet and BlockPresets stay under mbcore:Block.
     CompositeBlock → Set stays under mbcore:Block. NativeBlock is final.
     Step sits on org.blockml.bml.core.Block → Step.
     
@@ -73,8 +73,8 @@
       Preset catalog. T is the target block; presets is T[].
     </see>
     <see type="mbcore:ConfigurableBlock" relation="Defines">
-      Config-conventional native parameters. NativeBlock extends it; ConfigProfile
-      takes it as a contract.
+      Config-conventional native parameters. NativeBlock and ConfigProfile take it
+      as a contract.
     </see>
     <see type="mbcore:ConfigProfile" relation="Defines">
       ConfigSet profile type. Extends Block and takes ConfigurableBlock as a contract.

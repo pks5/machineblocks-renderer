@@ -17,11 +17,11 @@
   <documentation>
     MBML authoring mirrors the shared pattern inventory (DecisionFramework / ModulePatterns):
     
-    1. Primitive Wrapper / Native leaf — lowers to NativeBlock parameters, including those inherited
+    1. Primitive Wrapper / Native leaf — lowers to NativeBlock parameters, including those taken
     from ConfigurableBlock. One body, one spatial contract. Custom brick types typically extend CompositeBlock
     or Block and lower to NativeBlock instances — NativeBlock itself is final and cannot be a
     baseType. Do not extend ConfigurableBlock or ConfigProfile; ConfigurableBlock is the parameter
-    surface NativeBlock inherits and overrides to set defaults, and ConfigProfile is the
+    surface NativeBlock takes as a contract and overrides to set defaults, and ConfigProfile is the
     ConfigSet profile type.
     A selectable collection of those profiles extends ConfigSet. Geometry blocks do not.
     

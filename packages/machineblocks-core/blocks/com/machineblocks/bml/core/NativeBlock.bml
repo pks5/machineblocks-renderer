@@ -2,7 +2,7 @@
 
   FQN: com.machineblocks.bml.core.NativeBlock
   Final — cannot be used as baseType on Block definitions
-  Extends ConfigurableBlock
+  Extends mbcore:Block and takes ConfigurableBlock as a contract
 
   Parameter SSOT together with ConfigurableBlock: property set, types, docs, defaults,
   and scad:value literals. ConfigurableBlock defines the config-conventional properties
@@ -21,15 +21,19 @@
   xmlns:mbgroup="com.machineblocks.bml.group">
 
   <baseType>
-    mbcore:ConfigurableBlock
+    mbcore:Block
   </baseType>
+  <contracts>
+    <mbcore:ConfigurableBlock />
+  </contracts>
   <is>
     A leaf geometry Block
   </is>
   <documentation>
     Final leaf Block mapped directly to SCAD mb_block() — the native geometry primitive
     at render time. Uses children aggregation for mb_block() sub-geometry instead of _parts.
-    Extends ConfigurableBlock, so the config-conventional properties are part of this leaf.
+    Extends Block and takes ConfigurableBlock as a contract, so the config-conventional
+    properties are part of this leaf.
     This Block overrides those properties and sets their default values and scad:value.
     
     Together with ConfigurableBlock, the SSOT for MachineBlocks (MB) native parameters: names, types,
@@ -49,13 +53,13 @@
   </final>
   <references>
     <see type="mbcore:ConfigurableBlock">
-      Extends ConfigurableBlock. Config-conventional parameters are defined there and inherited here.
+      Config-conventional parameter surface. This leaf takes it as a contract and overrides the defaults.
     </see>
     <see type="mbcore:ConfigProfile">
       ConfigSet profile type. Takes ConfigurableBlock as a contract; NativeBlock does not extend ConfigProfile.
     </see>
     <see type="mbcore:Block">
-      Domain base, via ConfigurableBlock — not CompositeBlock.
+      Domain base — not CompositeBlock.
     </see>
     <see type="mbcore:CompositeBlock">
       Contrasts with CompositeBlock which uses _parts for composition children.

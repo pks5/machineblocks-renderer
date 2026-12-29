@@ -3,7 +3,7 @@
   FQN: com.machineblocks.bml.core.ConfigProfile
   Extends mbcore:Block and takes ConfigurableBlock as a contract.
   ConfigSet profiles are ConfigProfile instances.
-  NativeBlock extends ConfigurableBlock, not ConfigProfile. Not a runtime
+  NativeBlock takes ConfigurableBlock as a contract, not ConfigProfile. Not a runtime
   restriction: settings may still override every parameter. Resolution stays
   settings → config → default.-->
 <mbcore:ConfigProfile xmlns="http://blockml.org/bml"
@@ -25,7 +25,7 @@
     that follow the printer. ConfigProfile does not override those properties, so
     their defaults stay empty.
 
-    NativeBlock extends ConfigurableBlock, not ConfigProfile. Inheritance does not
+    NativeBlock takes ConfigurableBlock as a contract, not ConfigProfile. Inheritance does not
     change resolution. settings override config, and any parameter may appear in
     either map. This Block records the convention; it does not forbid a settings
     override.
@@ -44,7 +44,7 @@
       Domain base. Content blocks still extend Block or CompositeBlock, not ConfigProfile.
     </see>
     <see type="mbcore:NativeBlock">
-      Final leaf. Extends ConfigurableBlock and defines the remaining native parameters.
+      Final leaf. Takes ConfigurableBlock as a contract and defines the remaining native parameters.
     </see>
     <see type="mbcore:ConfigSet">
       A concrete set collects ConfigProfile values and the customizer selects one.
