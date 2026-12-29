@@ -33,7 +33,7 @@
     a Set) always point into this compile's output directory, at the FQN path
     of the referenced definition. That holds for definitions of the project and
     for definitions of any other package, including @machineblocks/core.
-    Example: scad/com/machineblocks/bml/config/DefaultConfigSet.scad.
+    Example: scad/com/machineblocks/bml/template/config/DefaultConfigSet.scad.
 
     A dependency therefore ships BML only, never generated SCAD. The target
     writes the file of the compiled definition alone. The machineblocks host

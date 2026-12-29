@@ -1,9 +1,9 @@
 <!--MachineBlocks — default ConfigSet example
 
-  FQN: com.machineblocks.bml.config.DefaultConfigSet-->
+  FQN: com.machineblocks.bml.template.config.DefaultConfigSet-->
 <config:DefaultConfigSet xmlns="http://blockml.org/bml"
   xmlns:bml="org.blockml.bml.annotation.BmlAnnotation"
-  xmlns:config="com.machineblocks.bml.config"
+  xmlns:config="com.machineblocks.bml.template.config"
   xmlns:mbcore="com.machineblocks.bml.core">
 
   <baseType>
@@ -17,8 +17,8 @@
     properties: printerLayerHeight, printerNozzleDiameter, and studDiameterAdjustment.
     The customizer selects a profile by its bml:id (fine or standard).
     
-    SCAD file com/machineblocks/scad/config/DefaultConfigSet.scad.
-    mb__com__machineblocks__scad__config__DefaultConfigSet__func__config
+    SCAD file com/machineblocks/scad/template/config/DefaultConfigSet.scad.
+    mb__com__machineblocks__scad__template__config__DefaultConfigSet__func__config
     chooses one profile function and returns it:
     fine → __func__fine, standard → __func__standard, anything else → __func__fine.
   </documentation>

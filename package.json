@@ -34,7 +34,7 @@
     "test:coverage": "vitest run --coverage",
     "validate": "blockml validate",
     "search:index": "blockml search index",
-    "scad:examples": "cd packages/machineblocks-core && for p in config bricks calibration examples; do machineblocks compile \"com.machineblocks.bml.$p.*\" --out \"${SCAD_OUT:-../../../machineblocks/scad}\" || exit 1; done",
+    "scad:examples": "cd packages/machineblocks-core && for p in template.config template.bricks calibration examples; do machineblocks compile \"com.machineblocks.bml.$p.*\" --out \"${SCAD_OUT:-../../../machineblocks/scad}\" || exit 1; done",
     "vbump:major": "node scripts/vbump.mjs major",
     "vbump:minor": "node scripts/vbump.mjs minor",
     "vbump:patch": "node scripts/vbump.mjs patch",

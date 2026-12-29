@@ -34,7 +34,7 @@
       compile     Render selected Block and Set types to SCAD under the output directory (default scad).
                   machineblocks compile <source-selector | file.bml> [--engine <id>] [--config-set <FQN>] [--out <dir>] [--json]
       init        Scaffold a BlockML project, record the MachineBlocks profile,
-                  add a default ConfigSet, and copy the core demo bricks.
+                  copy the core DefaultConfigSet as ConfigSet, and copy the core demo bricks.
                   machineblocks init <package-fqn> [--src dir] [--no-install]
       update      Point @machineblocks/cli, @machineblocks/scad-render-target, @machineblocks/core,
                   @machineblocks/scad-library, @blockml/cli, and @blockml/core at this CLI's versions.

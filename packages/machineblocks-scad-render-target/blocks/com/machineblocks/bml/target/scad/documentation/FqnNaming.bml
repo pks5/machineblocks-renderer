@@ -46,8 +46,8 @@
 
     Examples:
 
-        com.machineblocks.bml.bricks.Standard
-          -> mb__com__machineblocks__bml__bricks__Standard
+        com.machineblocks.bml.template.bricks.Standard
+          -> mb__com__machineblocks__bml__template__bricks__Standard
 
         subclass Bottom of com.example.bml.Wall
           -> mb__com__example__bml__Wall__Bottom

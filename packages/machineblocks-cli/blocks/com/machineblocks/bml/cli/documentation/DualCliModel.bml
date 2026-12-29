@@ -42,9 +42,10 @@
       @machineblocks/scad-library beside @blockml/core,
       devDependencies @machineblocks/cli and @machineblocks/scad-render-target, and
       library dependency
-      com.machineblocks.bml.Library. It writes DefaultConfigSet.bml in the
-      package when that file is absent: one ConfigProfile named default, with
-      no other properties. Unless --no-install, it then
+      com.machineblocks.bml.Library. It copies DefaultConfigSet.bml from
+      @machineblocks/core into the project config package as ConfigSet.bml
+      when that file is absent, rewriting the core template config package identifier
+      and renaming the block to ConfigSet. Unless --no-install, it then
       runs npm install and GenerateAgentsMd, which overwrites AGENTS.md.
       Profile first, then the same install and AGENTS.md step as initProject.
       --no-install does not skip preflight. The universal init stays

@@ -35,7 +35,7 @@ Commands:
   compile     Render selected Block and Set types to SCAD under the output directory (default scad).
               machineblocks compile <source-selector | file.bml> [--engine <id>] [--config-set <FQN>] [--out <dir>] [--json]
   init        Scaffold a BlockML project, record the MachineBlocks profile,
-              add a default ConfigSet, and copy the core demo bricks.
+              copy the core DefaultConfigSet as ConfigSet, and copy the core demo bricks.
               machineblocks init <package-fqn> [--src dir] [--no-install]
   update      Point @machineblocks/cli, @machineblocks/scad-render-target, @machineblocks/core,
               @machineblocks/scad-library, @blockml/cli, and @blockml/core at this CLI's versions.
@@ -143,7 +143,7 @@ export const INIT_HELP = `Usage: machineblocks init <package-fqn> [--src dir] [-
        machineblocks init --help
 
 When: turn a directory into a MachineBlocks project. Scaffolds a BlockML project,
-then records the MachineBlocks profile, writes a default ConfigSet, and copies
+then records the MachineBlocks profile, copies the core DefaultConfigSet as ConfigSet, and copies
 the core demo bricks.
 
 PACKAGE-FQN is a dotted package identifier (not …Library).
@@ -174,14 +174,19 @@ An existing @machineblocks/render-target entry is removed and replaced by
 @machineblocks/scad-render-target in the same dependency field.
 The project Library.bml gains com.machineblocks.bml.Library, and its
 dependencies type becomes a list when it holds more than one library.
-The package gains DefaultConfigSet.bml beside Library.bml when that file
-is absent. The block extends com.machineblocks.bml.core.ConfigSet and
-holds one ConfigProfile. That profile's bml:id and name are default. It
-sets no other properties. An existing DefaultConfigSet.bml stays put.
+The project gains a config child package of PACKAGE-FQN. Init copies
+DefaultConfigSet.bml from the template config package of
+@machineblocks/core and writes it as ConfigSet.bml. The copied file
+rewrites the core template config package identifier to PACKAGE-FQN.config and
+renames the block from DefaultConfigSet to ConfigSet. Other package
+identifiers stay. Init does not parse or regenerate the file, so later
+changes to the core template become the starting content of the next
+init. An existing ConfigSet.bml in the project config package stays put.
+A missing core DefaultConfigSet.bml exits 1.
 The project gains a bricks child package of PACKAGE-FQN. Init copies every
-file from the bricks package beside the Library of @machineblocks/core,
+file from the template bricks package of @machineblocks/core,
 including files added to that package later. It does not name the demo
-files. Copied .bml files rewrite the core bricks package identifier to
+files. Copied .bml files rewrite the core template bricks package identifier to
 PACKAGE-FQN.bricks. Other package identifiers stay. An existing file in
 the project bricks package stays put. A missing core bricks package
 exits 1.

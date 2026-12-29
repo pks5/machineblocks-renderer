@@ -24,7 +24,7 @@
     Publishable MachineBlocks root library (com.machineblocks.bml.Library). Groups shared domain
     ValueTypes, Units, MemberGroups (com.machineblocks.bml.group.*), ScadAnnotation, curated
     documentation blocks under com.machineblocks.bml.documentation.{concept,mbml,scad}, brick
-    types (com.machineblocks.bml.bricks.*), calibration, and examples. Membership is the nearest
+    types (com.machineblocks.bml.template.bricks.*), calibration, and examples. Membership is the nearest
     Library.bml by directory, not a catalog list.
 
     Prospectively this repository is split. Everything SCAD-specific moves to its own

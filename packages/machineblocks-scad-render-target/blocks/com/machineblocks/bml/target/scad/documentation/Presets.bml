@@ -14,8 +14,8 @@
   <documentation>
     ScadBlockPresetsProcessor handles a block whose baseType chain includes
     com.machineblocks.bml.core.BlockPresets. A concrete catalog closes T on the
-    target block, for example BlockPresets(com.machineblocks.bml.bricks.Standard)
-    as com.machineblocks.bml.bricks.StandardPresets. presets holds instances of T.
+    target block, for example BlockPresets(com.machineblocks.bml.template.bricks.Standard)
+    as com.machineblocks.bml.template.bricks.StandardPresets. presets holds instances of T.
     basePresets stays on Block and names sibling entries in that composition.
 
     The merge of basePresets is resolvePresets of @blockml/framework, the
@@ -37,9 +37,9 @@
     - The FQN path of the catalog block itself with extension .json, in the
       catalog's own package.
 
-    com.machineblocks.bml.bricks.StandardPresets writes
-    com/machineblocks/bml/bricks/Standard.json and
-    com/machineblocks/bml/bricks/StandardPresets.json.
+    com.machineblocks.bml.template.bricks.StandardPresets writes
+    com/machineblocks/bml/template/bricks/Standard.json and
+    com/machineblocks/bml/template/bricks/StandardPresets.json.
     Two catalogs that close on the same T share the path of T. The host
     reports MB_TARGET_COLLISION and writes nothing.
 

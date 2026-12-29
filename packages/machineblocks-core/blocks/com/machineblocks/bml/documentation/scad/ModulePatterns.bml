@@ -22,7 +22,7 @@
     
     Pattern 2 — Simple / Semantic Block: named module with getters, block-specific defaults, and
     a focused customizer; still one mb_block() realization at the leaf. Example: Standard brick
-    (com.machineblocks.bml.bricks.Standard) — every NativeBlock property via mb_param_*.
+    (com.machineblocks.bml.template.bricks.Standard) — every NativeBlock property via mb_param_*.
     
     Pattern 3 — Composite Block: outer mb_block(base=false, studs=false) with size = outer bbox;
     children() hold parts with direction/offset. Assembly preview, render-group gating, and
@@ -53,7 +53,7 @@
        *
        * Name: MachineBlock Standard Brick
        * Filename: Standard.scad
-       * FQN: com.machineblocks.scad.bricks.Standard
+       * FQN: com.machineblocks.scad.template.bricks.Standard
        *
        * Copyright (c) 2022 - 2025 Jan Philipp Knoeller <pk@pksoftware.de>
        *
@@ -275,7 +275,7 @@
       
       /*
        * Main Module Definition
-       * com.machineblocks.scad.bricks.Standard
+       * com.machineblocks.scad.template.bricks.Standard
        *
        * CompositeBlock with a single NativeBlock child — no wrapper mb_block()
        * generated (1 child rule). Each NativeBlock property is extracted via
@@ -284,7 +284,7 @@
        */
       module mb__com__machineblocks__scad__bricks__Standard(config = undef, settings = undef) {
       
-          blockId             = mb_param_id(config, settings, "com.machineblocks.scad.bricks.Standard");
+          blockId             = mb_param_id(config, settings, "com.machineblocks.scad.template.bricks.Standard");
           size                = mb_param_size(config, settings, [4, 2, 3]);
           baseRoundingRadius  = mb_param_baseRoundingRadius(config, settings, 0);
           baseCutoutType      = mb_param_baseCutoutType(config, settings);

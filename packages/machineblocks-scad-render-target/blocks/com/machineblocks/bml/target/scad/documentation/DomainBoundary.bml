@@ -30,7 +30,7 @@
     - com.machineblocks.bml.documentation.scad.ScadDecisionRules
     - com.machineblocks.bml.core.NativeBlock — parameter inventory
     - com.machineblocks.bml.core.ConfigSet — profile collection and the config function
-    - com.machineblocks.bml.config.DefaultConfigSet — example set
+    - com.machineblocks.bml.template.config.DefaultConfigSet — example set
     - com.machineblocks.bml.type.* — type shapes
     - com.machineblocks.bml.examples.* — example BML
 
@@ -40,7 +40,7 @@
     - pattern/ — SVG assets the library imports relative to lib/
     - scad/ in the repository — generated SCAD of the core examples, including
       examples/Cross.scad, examples/Connector.scad, and
-      config/DefaultConfigSet.scad. Not part of the npm package.
+      template/config/DefaultConfigSet.scad. Not part of the npm package.
 
     Do not move those files into this package. When an example .scad and this
     target's emit rules diverge, the BML example plus this library are the

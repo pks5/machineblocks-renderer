@@ -16,12 +16,15 @@ const BLOCKML_CORE = "@blockml/core";
 const MACHINEBLOCKS_LIBRARY = "com.machineblocks.bml.Library";
 const MACHINEBLOCKS_NAMESPACE = "com.machineblocks.bml";
 const BLOCK_LIBRARY_BASE = "org.blockml.bml.core.BlockLibrary";
-const CONFIG_SET = "com.machineblocks.bml.core.ConfigSet";
-const CONFIG_PROFILE = "com.machineblocks.bml.core.ConfigProfile";
-const DEFAULT_CONFIG_SET = "DefaultConfigSet";
-const DEFAULT_PROFILE = "default";
+const DEFAULT_CONFIG_SET_FILE = "DefaultConfigSet.bml";
+const CONFIG_SET_FILE = "ConfigSet.bml";
+const DEFAULT_CONFIG_SET_NAME = "DefaultConfigSet";
+const CONFIG_SET_NAME = "ConfigSet";
+const TEMPLATE_SEGMENT = "template";
+const CONFIG_SEGMENT = "config";
+const CONFIG_PACKAGE = `${MACHINEBLOCKS_NAMESPACE}.${TEMPLATE_SEGMENT}.${CONFIG_SEGMENT}`;
 const DEMO_BRICKS_SEGMENT = "bricks";
-const DEMO_BRICKS_PACKAGE = `${MACHINEBLOCKS_NAMESPACE}.${DEMO_BRICKS_SEGMENT}`;
+const DEMO_BRICKS_PACKAGE = `${MACHINEBLOCKS_NAMESPACE}.${TEMPLATE_SEGMENT}.${DEMO_BRICKS_SEGMENT}`;
 export function runInit(args, rootDir) {
     const scaffold = initProject({
         packageFqn: args.packageFqn,
@@ -202,41 +205,33 @@ function ensureLibraryDependency(rootDir, srcDir, packageFqn) {
     writeFileSync(libraryPath, emitted.text, "utf8");
     return { code: 0, lines: [`Updated ${display}`] };
 }
+/** Copies the core DefaultConfigSet template, rewrites its package, and names the project block ConfigSet. */
 function ensureDefaultConfigSet(rootDir, srcDir, packageFqn) {
-    const filePath = join(rootDir, srcDir, ...packageFqn.split("."), `${DEFAULT_CONFIG_SET}.bml`);
+    const sourceFile = coreConfigSetFile();
+    if (sourceFile === undefined) {
+        return { code: 1, lines: [`DefaultConfigSet template not found in ${MACHINEBLOCKS_CORE}.`] };
+    }
+    const targetPackage = `${packageFqn}.${CONFIG_SEGMENT}`;
+    const filePath = join(rootDir, srcDir, ...targetPackage.split("."), CONFIG_SET_FILE);
     const display = displayPath(filePath, rootDir);
     if (existsSync(filePath)) {
         return { code: 0, lines: [`Skipped existing ${display}`] };
     }
-    const builder = BomBuilder.create({
-        type: `${packageFqn}.${DEFAULT_CONFIG_SET}`,
-        name: DEFAULT_CONFIG_SET,
-        baseType: CONFIG_SET,
-        is: "A default config profile set",
-        filePath,
-    });
-    builder.addAggregation({ name: "profiles", typeFqn: CONFIG_PROFILE, override: true });
-    builder.addCompositionChild("profiles", CONFIG_PROFILE);
-    const document = builder.seal();
-    const aggregation = profilesAggregation(document.block);
-    const child = aggregation?.composition?.children[0];
-    if (!aggregation || !child || child.kind !== "blockInstance") {
-        return { code: 1, lines: [`Failed to build ${display}`] };
+    try {
+        mkdirSync(dirname(filePath), { recursive: true });
+        const rewritten = readFileSync(sourceFile, "utf8")
+            .split(CONFIG_PACKAGE)
+            .join(targetPackage)
+            .split(DEFAULT_CONFIG_SET_NAME)
+            .join(CONFIG_SET_NAME);
+        writeFileSync(filePath, rewritten, "utf8");
     }
-    delete aggregation.type;
-    child.instance.id = profileLiteral(DEFAULT_PROFILE);
-    child.instance.memberValues.name = { ...profileLiteral(DEFAULT_PROFILE), authoredPlacement: "attribute" };
-    const emitted = serialize(document);
-    if (!emitted.success || emitted.text === null) {
-        return { code: 1, lines: [`Failed to serialize ${display}`] };
+    catch {
+        return { code: 1, lines: [`Failed to copy ConfigSet into ${display}`] };
     }
-    writeFileSync(filePath, emitted.text, "utf8");
     return { code: 0, lines: [`Created ${display}`] };
 }
-function profileLiteral(value) {
-    return { kind: "literal", value, typeFqn: CONFIG_PROFILE };
-}
-/** Copies every file from the core bricks package and rewrites that package to the project. */
+/** Copies every file from the core template bricks package and rewrites that package to the project. */
 function ensureDemoBricks(rootDir, srcDir, packageFqn) {
     const sourceDir = coreBricksDir();
     if (sourceDir === undefined) {
@@ -271,7 +266,23 @@ function ensureDemoBricks(rootDir, srcDir, packageFqn) {
     }
     return { code: 0, lines };
 }
+function coreConfigSetFile() {
+    const libraryDir = coreLibraryDir();
+    if (libraryDir === undefined) {
+        return undefined;
+    }
+    const filePath = join(libraryDir, TEMPLATE_SEGMENT, CONFIG_SEGMENT, DEFAULT_CONFIG_SET_FILE);
+    return existsSync(filePath) ? filePath : undefined;
+}
 function coreBricksDir() {
+    const libraryDir = coreLibraryDir();
+    if (libraryDir === undefined) {
+        return undefined;
+    }
+    const bricksDir = join(libraryDir, TEMPLATE_SEGMENT, DEMO_BRICKS_SEGMENT);
+    return existsSync(bricksDir) ? bricksDir : undefined;
+}
+function coreLibraryDir() {
     try {
         const require = createRequire(import.meta.url);
         const coreRoot = dirname(require.resolve(`${MACHINEBLOCKS_CORE}/package.json`));
@@ -280,8 +291,8 @@ function coreBricksDir() {
         if (library === undefined || library.trim() === "") {
             return undefined;
         }
-        const bricksDir = join(dirname(join(coreRoot, library)), DEMO_BRICKS_SEGMENT);
-        return existsSync(bricksDir) ? bricksDir : undefined;
+        const libraryDir = dirname(join(coreRoot, library));
+        return existsSync(libraryDir) ? libraryDir : undefined;
     }
     catch {
         return undefined;
@@ -299,10 +310,6 @@ function listFiles(dir, prefix = "") {
         }
     }
     return files.sort();
-}
-function profilesAggregation(block) {
-    const member = block.members.find((entry) => entry.kind === "aggregation" && entry.name === "profiles");
-    return member?.kind === "aggregation" ? member : undefined;
 }
 function dependsOn(block, typeFqn) {
     const aggregation = dependenciesAggregation(block);

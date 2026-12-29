@@ -2,15 +2,15 @@
 
   Name: StandardPresets
   Filename: StandardPresets.bml
-  FQN: com.machineblocks.bml.bricks.StandardPresets
+  FQN: com.machineblocks.bml.template.bricks.StandardPresets
 
-  Named property presets for com.machineblocks.bml.bricks.Standard (Standard.bml).
+  Named property presets for com.machineblocks.bml.template.bricks.Standard (Standard.bml).
   Extends BlockPresets(Standard). Preset instances live in presets; basePresets
   resolves within that composition. Customizer JSON uses Standard's manifestation
   filename.-->
 <bricks:StandardPresets xmlns="http://blockml.org/bml"
   xmlns:bml="org.blockml.bml.annotation.BmlAnnotation"
-  xmlns:bricks="com.machineblocks.bml.bricks"
+  xmlns:bricks="com.machineblocks.bml.template.bricks"
   xmlns:mbcore="com.machineblocks.bml.core">
 
   <baseType>

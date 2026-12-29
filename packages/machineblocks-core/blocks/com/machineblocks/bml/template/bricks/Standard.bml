@@ -2,7 +2,7 @@
 
   Name: MachineBlock Standard Brick
   Filename: Standard.bml
-  FQN: com.machineblocks.bml.bricks.Standard
+  FQN: com.machineblocks.bml.template.bricks.Standard
 
   Copyright (c) 2022 - 2025 Jan Philipp Knoeller <pk@pksoftware.de>
 
@@ -12,7 +12,7 @@
 <bricks:Standard xmlns="http://blockml.org/bml"
   xmlns:type="org.blockml.bml.type"
   xmlns:unit="org.blockml.bml.unit"
-  xmlns:bricks="com.machineblocks.bml.bricks"
+  xmlns:bricks="com.machineblocks.bml.template.bricks"
   xmlns:mbcore="com.machineblocks.bml.core"
   xmlns:mbt="com.machineblocks.bml.type"
   xmlns:mbunit="com.machineblocks.bml.unit">

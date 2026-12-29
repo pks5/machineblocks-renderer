@@ -3,7 +3,7 @@
   FQN: com.machineblocks.bml.core.ConfigSet
   Abstract — a concrete profile collection extends ConfigSet.-->
 <mbcore:ConfigSet xmlns="http://blockml.org/bml"
-  xmlns:config="com.machineblocks.bml.config"
+  xmlns:config="com.machineblocks.bml.template.config"
   xmlns:mbcore="com.machineblocks.bml.core"
   xmlns:scad="com.machineblocks.bml.documentation.scad">
 
@@ -19,9 +19,9 @@
     The customizer of a generated Block File selects one profile from that set.
     
     Manifestation replaces the bml package segment with scad, as for any other Block.
-    com.machineblocks.bml.config.MyConfigSet becomes the file
-    com/machineblocks/scad/config/MyConfigSet.scad and the function
-    mb__com__machineblocks__scad__config__MyConfigSet__func__config.
+    com.machineblocks.bml.template.config.MyConfigSet becomes the file
+    com/machineblocks/scad/template/config/MyConfigSet.scad and the function
+    mb__com__machineblocks__scad__template__config__MyConfigSet__func__config.
     The function name is mb__ plus the manifestation FQN, dots written as __,
     then __func__config — the same scheme as other functions on a Block.
     
