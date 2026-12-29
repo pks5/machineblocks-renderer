@@ -1,6 +1,6 @@
 {
   "name": "@machineblocks/cli",
-  "version": "3.0.5",
+  "version": "3.0.6",
   "description": "MachineBlocks host CLI — simplified BlockML entry that renders BML to SCAD",
   "license": "Apache-2.0",
   "publishConfig": {
@@ -37,10 +37,10 @@
     "@blockml/framework": "^0.9.27",
     "@blockml/parser": "^0.9.27",
     "@blockml/serializer": "^0.9.27",
-    "@machineblocks/core": "^3.0.5",
-    "@machineblocks/geometry-engine": "^3.0.5",
-    "@machineblocks/render": "^3.0.5",
-    "@machineblocks/scad-render-target": "^3.0.5",
+    "@machineblocks/core": "^3.0.6",
+    "@machineblocks/geometry-engine": "^3.0.6",
+    "@machineblocks/render": "^3.0.6",
+    "@machineblocks/scad-render-target": "^3.0.6",
     "@machineblocks/scad-library": "^3.0.2"
   },
   "engines": {

@@ -13,7 +13,7 @@
     The MachineBlocks shared compile library catalog
   </is>
   <version>
-    3.0.5
+    3.0.6
   </version>
   <documentation>
     Publishable compile-support library (com.machineblocks.bml.render.Library).
