@@ -814,6 +814,7 @@ describe("machineblocks init", () => {
     expect(again.lines.join("\n")).toContain("Skipped existing com.machineblocks.bml.Library");
     expect(again.lines.join("\n")).toContain("Skipped existing blocks/com/example/bml/config/ConfigSet.bml");
     expect(again.lines.join("\n")).toContain("Skipped existing blocks/com/example/bml/bricks/");
+    expect(again.lines.join("\n")).toContain("Skipped existing blocks/com/example/bml/calibration/");
     expect(readFileSync(join(root, "blocks/com/example/bml/Library.bml"), "utf8")).toBe(library);
     expect(readFileSync(join(root, "blocks/com/example/bml/config/ConfigSet.bml"), "utf8")).toBe(configSet);
     expect(readFileSync(join(root, "package.json"), "utf8")).toBe(pkg);
@@ -834,6 +835,12 @@ describe("machineblocks init", () => {
     expect(readPackage(root).devDependencies?.["@machineblocks/cli"]).toBe(cliRange());
     expect(readFileSync(join(root, "blocks/com/example/bml/config/ConfigSet.bml"), "utf8")).toContain(
       "<config:ConfigSet",
+    );
+    expect(readFileSync(join(root, "blocks/com/example/bml/bricks/Standard.bml"), "utf8")).toContain(
+      "com.example.bml.bricks",
+    );
+    expect(readFileSync(join(root, "blocks/com/example/bml/calibration/Calibrator.bml"), "utf8")).toContain(
+      "com.example.bml.calibration",
     );
   });
 
@@ -868,24 +875,22 @@ describe("machineblocks init", () => {
 
   it("copies every core bricks file into a project bricks package", async () => {
     const root = emptyDir();
-    const sourceDir = join(
-      dirname(fileURLToPath(import.meta.url)),
-      "../../machineblocks-core/blocks/com/machineblocks/bml/template/bricks",
-    );
-    const sourceFiles = readdirSync(sourceDir).filter((name) => name.endsWith(".bml")).sort();
+    const sourceDir = coreTemplateDir("bricks");
+    const sourceFiles = listTemplateFiles(sourceDir);
 
     const result = await execute(["init", "com.acme.mybricks", "--no-install"], root);
 
     expect(result.code).toBe(0);
     expect(sourceFiles.length).toBeGreaterThan(0);
-    for (const name of sourceFiles) {
-      const copied = readFileSync(join(root, "blocks/com/acme/mybricks/bricks", name), "utf8");
-      const original = readFileSync(join(sourceDir, name), "utf8");
-      expect(copied).toBe(original.split("com.machineblocks.bml.template.bricks").join("com.acme.mybricks.bricks"));
-      expect(copied).toContain("com.acme.mybricks.bricks");
-      expect(copied).not.toContain("com.machineblocks.bml.template.bricks");
-      expect(result.lines.join("\n")).toContain(`Created blocks/com/acme/mybricks/bricks/${name}`);
-    }
+    expectCopiedTemplatePackage({
+      root,
+      sourceDir,
+      sourceFiles,
+      sourcePackage: "com.machineblocks.bml.template.bricks",
+      targetDir: "blocks/com/acme/mybricks/bricks",
+      targetPackage: "com.acme.mybricks.bricks",
+      lines: result.lines,
+    });
 
     const keep = join(root, "blocks/com/acme/mybricks/bricks", sourceFiles[0]!);
     writeFileSync(keep, "keep\n");
@@ -897,27 +902,29 @@ describe("machineblocks init", () => {
 
   it("copies every core calibration template into a project calibration package", async () => {
     const root = emptyDir();
-    const sourceDir = join(
-      dirname(fileURLToPath(import.meta.url)),
-      "../../machineblocks-core/blocks/com/machineblocks/bml/template/calibration",
-    );
-    const sourceFiles = readdirSync(sourceDir).filter((name) => name.endsWith(".bml")).sort();
+    const sourceDir = coreTemplateDir("calibration");
+    const sourceFiles = listTemplateFiles(sourceDir);
 
     const result = await execute(["init", "com.acme.mybricks", "--no-install"], root);
 
     expect(result.code).toBe(0);
     expect(sourceFiles.length).toBeGreaterThan(0);
-    for (const name of sourceFiles) {
-      const copied = readFileSync(join(root, "blocks/com/acme/mybricks/calibration", name), "utf8");
-      const original = readFileSync(join(sourceDir, name), "utf8");
-      expect(copied).toBe(
-        original.split("com.machineblocks.bml.template.calibration").join("com.acme.mybricks.calibration"),
-      );
-      expect(copied).toContain("com.acme.mybricks.calibration");
-      expect(copied).not.toContain("com.machineblocks.bml.template.calibration");
-      expect(copied).toContain("com.machineblocks.bml.calibration");
-      expect(result.lines.join("\n")).toContain(`Created blocks/com/acme/mybricks/calibration/${name}`);
-    }
+    expectCopiedTemplatePackage({
+      root,
+      sourceDir,
+      sourceFiles,
+      sourcePackage: "com.machineblocks.bml.template.calibration",
+      targetDir: "blocks/com/acme/mybricks/calibration",
+      targetPackage: "com.acme.mybricks.calibration",
+      lines: result.lines,
+    });
+    expect(listTemplateFiles(join(root, "blocks/com/acme/mybricks/calibration"))).toEqual(sourceFiles);
+    const bricks = readFileSync(join(root, "blocks/com/acme/mybricks/calibration/CalibrationBricks.bml"), "utf8");
+    const calibrator = readFileSync(join(root, "blocks/com/acme/mybricks/calibration/Calibrator.bml"), "utf8");
+    expect(bricks).toContain("mbcal:CalibrationBricks");
+    expect(bricks).not.toContain("brick1x1");
+    expect(calibrator).toContain("mbcal:Calibrator");
+    expect(calibrator).not.toContain("samples_stud");
 
     const keep = join(root, "blocks/com/acme/mybricks/calibration", sourceFiles[0]!);
     writeFileSync(keep, "keep\n");
@@ -929,10 +936,7 @@ describe("machineblocks init", () => {
 
   it("copies the core DefaultConfigSet template as ConfigSet and leaves an existing ConfigSet in place", async () => {
     const root = emptyDir();
-    const source = join(
-      dirname(fileURLToPath(import.meta.url)),
-      "../../machineblocks-core/blocks/com/machineblocks/bml/template/config/DefaultConfigSet.bml",
-    );
+    const source = join(coreTemplateDir("config"), "DefaultConfigSet.bml");
 
     const result = await execute(["init", "com.example.bml", "--no-install"], root);
 
@@ -947,6 +951,7 @@ describe("machineblocks init", () => {
     expect(text).toContain("<config:ConfigSet");
     expect(text).not.toContain("com.machineblocks.bml.template.config");
     expect(text).not.toContain("DefaultConfigSet");
+    expectOtherCorePackagesStay(original, text, "com.machineblocks.bml.template.config");
     expect(existsSync(join(root, "blocks/com/example/bml/config/DefaultConfigSet.bml"))).toBe(false);
     expect(result.lines.join("\n")).toContain("Created blocks/com/example/bml/config/ConfigSet.bml");
 
@@ -976,6 +981,12 @@ describe("machineblocks init", () => {
     expect(existsSync(join(root, "src/com/example/bml/config/ConfigSet.bml"))).toBe(true);
     expect(existsSync(join(root, "src/com/example/bml/bricks"))).toBe(true);
     expect(existsSync(join(root, "src/com/example/bml/calibration"))).toBe(true);
+    expect(readFileSync(join(root, "src/com/example/bml/config/ConfigSet.bml"), "utf8")).toContain("com.example.bml.config");
+    expect(readFileSync(join(root, "src/com/example/bml/bricks/Standard.bml"), "utf8")).toContain("com.example.bml.bricks");
+    expect(readFileSync(join(root, "src/com/example/bml/calibration/Calibrator.bml"), "utf8")).toContain(
+      "com.example.bml.calibration",
+    );
+    expect(existsSync(join(root, "blocks"))).toBe(false);
   });
 
   it("accepts a package FQN without a bml segment and does not warn", async () => {
@@ -986,6 +997,15 @@ describe("machineblocks init", () => {
     expect(result.code).toBe(0);
     expect(result.lines.join("\n")).not.toContain("bml segment");
     expect(readFileSync(join(root, "blocks/com/example/models/Library.bml"), "utf8")).toContain("<mb:Library");
+    expect(readFileSync(join(root, "blocks/com/example/models/config/ConfigSet.bml"), "utf8")).toContain(
+      "com.example.models.config",
+    );
+    expect(readFileSync(join(root, "blocks/com/example/models/bricks/Standard.bml"), "utf8")).toContain(
+      "com.example.models.bricks",
+    );
+    expect(readFileSync(join(root, "blocks/com/example/models/calibration/Calibrator.bml"), "utf8")).toContain(
+      "com.example.models.calibration",
+    );
   });
 
   it("adds MachineBlocks CLI instructions when it generates AGENTS.md", async () => {
@@ -1340,6 +1360,63 @@ function emptyDir(): string {
   const root = mkdtempSync(join(tmpdir(), "mb-cli-"));
   directories.push(root);
   return root;
+}
+
+function coreTemplateDir(segment: string): string {
+  return join(
+    dirname(fileURLToPath(import.meta.url)),
+    "../../machineblocks-core/blocks/com/machineblocks/bml/template",
+    segment,
+  );
+}
+
+function listTemplateFiles(dir: string, prefix = ""): string[] {
+  const files: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const relativeFile = prefix === "" ? entry.name : join(prefix, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...listTemplateFiles(join(dir, entry.name), relativeFile));
+    } else if (entry.isFile()) {
+      files.push(relativeFile);
+    }
+  }
+  return files.sort();
+}
+
+function expectOtherCorePackagesStay(original: string, copied: string, templatePackage: string): void {
+  const identifiers = original.match(/com\.machineblocks\.bml(?:\.[A-Za-z0-9_]+)+/g) ?? [];
+  for (const identifier of new Set(identifiers)) {
+    if (identifier === templatePackage || identifier.startsWith(`${templatePackage}.`)) {
+      continue;
+    }
+    expect(copied).toContain(identifier);
+  }
+}
+
+function expectCopiedTemplatePackage(options: {
+  root: string;
+  sourceDir: string;
+  sourceFiles: string[];
+  sourcePackage: string;
+  targetDir: string;
+  targetPackage: string;
+  lines: string[];
+}): void {
+  for (const name of options.sourceFiles) {
+    const copiedPath = join(options.root, options.targetDir, name);
+    const original = readFileSync(join(options.sourceDir, name));
+    if (name.endsWith(".bml")) {
+      const expected = original.toString("utf8").split(options.sourcePackage).join(options.targetPackage);
+      const copied = readFileSync(copiedPath, "utf8");
+      expect(copied).toBe(expected);
+      expect(copied).toContain(options.targetPackage);
+      expect(copied).not.toContain(options.sourcePackage);
+      expectOtherCorePackagesStay(original.toString("utf8"), copied, options.sourcePackage);
+    } else {
+      expect(readFileSync(copiedPath)).toEqual(original);
+    }
+    expect(options.lines.join("\n")).toContain(`Created ${options.targetDir}/${name}`);
+  }
 }
 
 interface PackageJson {
